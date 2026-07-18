@@ -1,0 +1,10 @@
+[project]
+name = "terminal-dashboard"
+version = "1.0.0"
+description = "TERMINAL-DASHBOARD"
+requires-python = ">=3.11"
+dependencies = []
+
+[tool.terminal-dashboard]
+main = "src/yesko_dashboard/dashboard.py"
+background_service = false

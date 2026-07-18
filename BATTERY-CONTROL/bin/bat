@@ -1,0 +1,211 @@
+#!/usr/bin/env bash
+set -Eeuo pipefail
+
+if [[ -t 0 && -t 1 && "${YESKO_STANDALONE_CHILD:-}" != "1" && "${YESKO_DASHBOARD_CHILD:-}" != "1" ]]; then
+  case "${1:-status}" in
+    help|--help|-h) ;;
+    *)
+      script_path="$(readlink -f -- "${BASH_SOURCE[0]}")"
+      project_root="$(cd -- "$(dirname -- "$script_path")/../.." && pwd)"
+      exec python3 "$project_root/DASHBOARD/src/yesko_dashboard/standalone.py" \
+        "BATTERY-CONTROL" "wave" -- "$script_path" "$@"
+      ;;
+  esac
+fi
+
+BATTERY_NAME="${BATTERY_NAME:-BAT0}"
+BATTERY_DIR="/sys/class/power_supply/${BATTERY_NAME}"
+START_FILE="${BATTERY_DIR}/charge_control_start_threshold"
+END_FILE="${BATTERY_DIR}/charge_control_end_threshold"
+CAPACITY_FILE="${BATTERY_DIR}/capacity"
+STATUS_FILE="${BATTERY_DIR}/status"
+
+FULL_START=95
+FULL_END=100
+DEFAULT_SAFE_START=75
+DEFAULT_SAFE_END=80
+
+real_user="${SUDO_USER:-$(id -un)}"
+if [[ "$real_user" == "root" ]]; then
+  real_home="${HOME:-/root}"
+else
+  real_home="$(getent passwd "$real_user" | cut -d: -f6)"
+fi
+STATE_DIR="${real_home}/.config/charge-100"
+STATE_FILE="${STATE_DIR}/state.env"
+
+die() {
+  printf 'error: %s\n' "$*" >&2
+  exit 1
+}
+
+need_battery_support() {
+  [[ -d "$BATTERY_DIR" ]] || die "battery not found: ${BATTERY_DIR}"
+  [[ -f "$START_FILE" && -f "$END_FILE" ]] || die "charge threshold files not found for ${BATTERY_NAME}"
+}
+
+read_value() {
+  local file="$1"
+  tr -dc '0-9' < "$file"
+}
+
+current_start() {
+  read_value "$START_FILE"
+}
+
+current_end() {
+  read_value "$END_FILE"
+}
+
+current_capacity() {
+  [[ -f "$CAPACITY_FILE" ]] && read_value "$CAPACITY_FILE" || printf '?'
+}
+
+current_status() {
+  [[ -f "$STATUS_FILE" ]] && cat "$STATUS_FILE" || printf '?'
+}
+
+require_write_access() {
+  if [[ -w "$START_FILE" && -w "$END_FILE" ]]; then
+    return
+  fi
+  if command -v sudo >/dev/null 2>&1; then
+    exec sudo -- env YESKO_STANDALONE_CHILD=1 "$0" "$@"
+  fi
+  if command -v pkexec >/dev/null 2>&1; then
+    exec pkexec env YESKO_STANDALONE_CHILD=1 "$0" "$@"
+  fi
+  die "root permission required to write battery thresholds"
+}
+
+write_threshold() {
+  local value="$1"
+  local file="$2"
+  printf '%s\n' "$value" > "$file"
+}
+
+set_thresholds() {
+  local target_start="$1"
+  local target_end="$2"
+  local old_start old_end
+  old_start="$(current_start)"
+  old_end="$(current_end)"
+
+  if (( target_start > old_end )); then
+    write_threshold "$target_end" "$END_FILE"
+    write_threshold "$target_start" "$START_FILE"
+  elif (( target_end < old_start )); then
+    write_threshold "$target_start" "$START_FILE"
+    write_threshold "$target_end" "$END_FILE"
+  else
+    write_threshold "$target_start" "$START_FILE"
+    write_threshold "$target_end" "$END_FILE"
+  fi
+}
+
+save_safe_state() {
+  local safe_start="$1"
+  local safe_end="$2"
+  mkdir -p "$STATE_DIR"
+  {
+    printf 'SAFE_START=%s\n' "$safe_start"
+    printf 'SAFE_END=%s\n' "$safe_end"
+  } > "$STATE_FILE"
+  if [[ "$(id -u)" == "0" && "$real_user" != "root" ]]; then
+    chown -R "$real_user:$real_user" "$STATE_DIR" 2>/dev/null || true
+  fi
+}
+
+save_current_safe_state_if_needed() {
+  local start end
+  start="$(current_start)"
+  end="$(current_end)"
+
+  if (( end < 100 )); then
+    save_safe_state "$start" "$end"
+    return
+  fi
+  if [[ ! -f "$STATE_FILE" ]]; then
+    save_safe_state "$DEFAULT_SAFE_START" "$DEFAULT_SAFE_END"
+  fi
+}
+
+load_safe_state() {
+  SAFE_START="$DEFAULT_SAFE_START"
+  SAFE_END="$DEFAULT_SAFE_END"
+  if [[ -f "$STATE_FILE" ]]; then
+    # shellcheck disable=SC1090
+    source "$STATE_FILE"
+  fi
+  [[ "${SAFE_START:-}" =~ ^[0-9]+$ ]] || SAFE_START="$DEFAULT_SAFE_START"
+  [[ "${SAFE_END:-}" =~ ^[0-9]+$ ]] || SAFE_END="$DEFAULT_SAFE_END"
+  (( SAFE_START >= 0 && SAFE_START <= 99 )) || SAFE_START="$DEFAULT_SAFE_START"
+  (( SAFE_END >= 1 && SAFE_END <= 100 )) || SAFE_END="$DEFAULT_SAFE_END"
+  (( SAFE_START < SAFE_END )) || {
+    SAFE_START="$DEFAULT_SAFE_START"
+    SAFE_END="$DEFAULT_SAFE_END"
+  }
+}
+
+show_status() {
+  local start end capacity status mode
+  start="$(current_start)"
+  end="$(current_end)"
+  capacity="$(current_capacity)"
+  status="$(current_status)"
+  if (( end >= 100 )); then
+    mode="100 mode: ON"
+  else
+    mode="100 mode: OFF"
+  fi
+  printf '%s\n' "$mode"
+  printf 'battery: %s%%, %s\n' "$capacity" "$status"
+  printf 'thresholds: start %s%%, stop %s%%\n' "$start" "$end"
+  if [[ -f "$STATE_FILE" ]]; then
+    load_safe_state
+    printf 'saved safe limit: start %s%%, stop %s%%\n' "$SAFE_START" "$SAFE_END"
+  fi
+}
+
+usage() {
+  cat <<'EOF'
+usage:
+  100 on       allow charging to 100%
+  100 off      restore saved safe charge limit
+  100 status   show current battery threshold state
+
+notes:
+  on  = set start 95%, stop 100%
+  off = restore saved limit, fallback 75%/80%
+EOF
+}
+
+main() {
+  need_battery_support
+  case "${1:-status}" in
+    on)
+      require_write_access "$@"
+      save_current_safe_state_if_needed
+      set_thresholds "$FULL_START" "$FULL_END"
+      show_status
+      ;;
+    off)
+      require_write_access "$@"
+      load_safe_state
+      set_thresholds "$SAFE_START" "$SAFE_END"
+      show_status
+      ;;
+    status)
+      show_status
+      ;;
+    help|--help|-h)
+      usage
+      ;;
+    *)
+      usage >&2
+      exit 2
+      ;;
+  esac
+}
+
+main "$@"

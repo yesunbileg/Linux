@@ -1,0 +1,51 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+action="${1:-}"
+active_class="${TOUCHPAD_ACTIVE_CLASS:-}"
+
+case "$action" in
+  back)
+    mods="ALT"
+    key="Left"
+    ;;
+  forward)
+    mods="ALT"
+    key="Right"
+    ;;
+  enter)
+    mods=""
+    key="Return"
+    ;;
+  copy|paste)
+    if [[ -z "$active_class" ]]; then
+      active_class="$(hyprctl activewindow -j | jq -r '.class // .initialClass // empty')"
+    fi
+
+    case "${active_class,,}" in
+      kitty|foot|alacritty|org.wezfurlong.wezterm|com.mitchellh.ghostty)
+        mods="CTRL SHIFT"
+        ;;
+      *)
+        mods="CTRL"
+        ;;
+    esac
+
+    if [[ "$action" == "copy" ]]; then
+      key="C"
+    else
+      key="V"
+    fi
+    ;;
+  *)
+    printf 'usage: touchpad-action {back|forward|copy|paste|enter}\n' >&2
+    exit 2
+    ;;
+esac
+
+if [[ "${TOUCHPAD_DRY_RUN:-0}" == "1" ]]; then
+  printf '%s,%s\n' "$mods" "$key"
+  exit 0
+fi
+
+hyprctl dispatch sendshortcut "$mods, $key, activewindow" >/dev/null

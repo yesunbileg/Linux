@@ -1,0 +1,13 @@
+[Unit]
+Description=TERMINAL-DASHBOARD four-finger touchpad Enter tap
+After=graphical-session.target
+PartOf=graphical-session.target
+
+[Service]
+Type=simple
+ExecStart=%h/.local/bin/touchpad-four-finger-tap
+Restart=on-failure
+RestartSec=3
+
+[Install]
+WantedBy=default.target

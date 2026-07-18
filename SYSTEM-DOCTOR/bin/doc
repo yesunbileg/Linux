@@ -1,0 +1,170 @@
+#!/usr/bin/env python3
+"""SYSTEM-DOCTOR diagnostics for TERMINAL-DASHBOARD."""
+
+from __future__ import annotations
+
+import os
+import shutil
+import sys
+from pathlib import Path
+
+
+PROJECT_ROOT = Path(__file__).resolve().parents[1]
+WORKSPACE_ROOT = PROJECT_ROOT.parent
+DASHBOARD_PROJECT = WORKSPACE_ROOT / "DASHBOARD"
+TERMINAL_HOTKEYS_PROJECT = WORKSPACE_ROOT / "TERMINAL-HOTKEYS"
+TOUCHPAD_PROJECT = WORKSPACE_ROOT / "TOUCHPAD-GESTURES"
+YOUTUBE_DOWNLOADER_PROJECT = WORKSPACE_ROOT / "YOUTUBE-DOWNLOADER"
+BATTERY_PROJECT = WORKSPACE_ROOT / "BATTERY-CONTROL"
+CANVAS_TREE_UPDATER_PROJECT = WORKSPACE_ROOT / "CANVAS-TREE-UPDATER"
+SYNCTHING_PROJECT = WORKSPACE_ROOT / "SYNCTHING-MANAGER"
+
+HOTKEY_MODULE = TERMINAL_HOTKEYS_PROJECT / "lib" / "yesko" / "hotkey.py"
+TOUCHPAD_TOOL = TOUCHPAD_PROJECT / "bin" / "tpg"
+TOUCHPAD_ACTION = TOUCHPAD_PROJECT / "bin" / "touchpad-action"
+YTD_TOOL = YOUTUBE_DOWNLOADER_PROJECT / "bin" / "ytd"
+BATTERY_TOOL = BATTERY_PROJECT / "bin" / "bat"
+CANVAS_TOOL = CANVAS_TREE_UPDATER_PROJECT / "ctu"
+SYNC_TOOL = SYNCTHING_PROJECT / "bin" / "syn"
+DASHBOARD_BRANDING = DASHBOARD_PROJECT / "src" / "yesko_dashboard" / "branding.py"
+PET_POSES_DIR = DASHBOARD_PROJECT / "assets" / "pet" / "poses"
+TOUCHPAD_CONFIG = TOUCHPAD_PROJECT / "config" / "runtime" / "touchpad-gestures.conf"
+TOUCHPAD_PARENT_CONFIG = Path.home() / ".config" / "hypr" / "hyprland" / "gestures.conf"
+TOUCHPAD_SOURCE_LINE = f"source = {TOUCHPAD_CONFIG}"
+YT_CONFIG = Path.home() / ".config" / "yt-downloader" / "folders.txt"
+BATTERY_CONFIG = Path.home() / ".config" / "charge-100" / "state.env"
+CANVAS_PATH = Path("/mnt/work/obsidian/YESKO File Map.canvas")
+
+CSI = "\x1b["
+RESET = f"{CSI}0m"
+BOLD = f"{CSI}1m"
+DIM = f"{CSI}2m"
+CYAN = f"{CSI}36m"
+RED = f"{CSI}31m"
+GREEN = f"{CSI}32m"
+YELLOW = f"{CSI}33m"
+
+
+def command_exists(name: str) -> bool:
+    return shutil.which(name) is not None
+
+
+def doctor() -> int:
+    try:
+        touchpad_source = TOUCHPAD_PARENT_CONFIG.read_text(encoding="utf-8")
+    except OSError:
+        touchpad_source = ""
+
+    checks: list[tuple[str, bool, str]] = [
+        ("Terminal hotkeys", HOTKEY_MODULE.is_file(), str(HOTKEY_MODULE)),
+        ("Dashboard branding", DASHBOARD_BRANDING.is_file(), str(DASHBOARD_BRANDING)),
+        (
+            "Dashboard pet poses",
+            len(tuple(PET_POSES_DIR.glob("*.png"))) == 10,
+            str(PET_POSES_DIR),
+        ),
+        ("Touchpad manager", os.access(TOUCHPAD_TOOL, os.X_OK), str(TOUCHPAD_TOOL)),
+        ("YouTube downloader", os.access(YTD_TOOL, os.X_OK), str(YTD_TOOL)),
+        ("Battery controller", os.access(BATTERY_TOOL, os.X_OK), str(BATTERY_TOOL)),
+        ("Canvas tree updater", os.access(CANVAS_TOOL, os.X_OK), str(CANVAS_TOOL)),
+        ("Syncthing manager", os.access(SYNC_TOOL, os.X_OK), str(SYNC_TOOL)),
+        ("Touchpad action helper", os.access(TOUCHPAD_ACTION, os.X_OK), str(TOUCHPAD_ACTION)),
+        ("Touchpad gesture state", TOUCHPAD_CONFIG.is_file(), str(TOUCHPAD_CONFIG)),
+        (
+            "Hyprland gesture source",
+            TOUCHPAD_SOURCE_LINE in touchpad_source.splitlines(),
+            str(TOUCHPAD_PARENT_CONFIG),
+        ),
+        ("Python", command_exists("python3"), shutil.which("python3") or "missing"),
+        ("hyprctl", command_exists("hyprctl"), shutil.which("hyprctl") or "missing"),
+        ("jq", command_exists("jq"), shutil.which("jq") or "missing"),
+        ("yt-dlp", command_exists("yt-dlp"), shutil.which("yt-dlp") or "missing"),
+        ("ffmpeg", command_exists("ffmpeg"), shutil.which("ffmpeg") or "missing"),
+        ("ffprobe", command_exists("ffprobe"), shutil.which("ffprobe") or "missing"),
+        ("Kitty image helper", command_exists("kitten"), shutil.which("kitten") or "missing"),
+        ("Syncthing CLI", command_exists("syncthing"), shutil.which("syncthing") or "missing"),
+        ("Codex launcher", command_exists("codex"), shutil.which("codex") or "missing"),
+        ("Codex 1 launcher", command_exists("codex1"), shutil.which("codex1") or "missing"),
+        ("Gemini launcher", command_exists("gemini"), shutil.which("gemini") or "missing"),
+        ("Hermes launcher", command_exists("hermes"), shutil.which("hermes") or "missing"),
+    ]
+
+    print()
+    print(f"{BOLD}{CYAN}SYSTEM-DOCTOR{RESET}")
+    print()
+
+    failures = 0
+    for label, passed, detail in checks:
+        if passed:
+            marker = f"{GREEN}PASS{RESET}"
+        else:
+            marker = f"{RED}FAIL{RESET}"
+            failures += 1
+        print(f"  [{marker}] {label:<28} {detail}")
+
+    print()
+    print(f"  {DIM}Config files{RESET}")
+    print(f"  YouTube  : {YT_CONFIG}")
+    print(f"  Battery  : {BATTERY_CONFIG}")
+    print(f"  Canvas   : {CANVAS_PATH}")
+    print(f"  Touchpad : {TOUCHPAD_CONFIG}")
+
+    print()
+    if command_exists("wl-paste"):
+        print(f"  [{GREEN}PASS{RESET}] Optional wl-paste")
+    else:
+        print(f"  [{YELLOW}INFO{RESET}] Optional wl-paste not found")
+
+    print()
+    print(f"Result: {len(checks) - failures} passed, {failures} failed")
+    return 0 if failures == 0 else 1
+
+
+def self_test() -> int:
+    assert PROJECT_ROOT.name == "SYSTEM-DOCTOR"
+    assert YTD_TOOL.name == "ytd"
+    assert BATTERY_TOOL.name == "bat"
+    assert CANVAS_TOOL.name == "ctu"
+    assert SYNC_TOOL.name == "syn"
+    assert TOUCHPAD_TOOL.name == "tpg"
+    assert TOUCHPAD_ACTION.name == "touchpad-action"
+    assert DASHBOARD_BRANDING.name == "branding.py"
+    assert PET_POSES_DIR.name == "poses"
+    print("PASS: SYSTEM-DOCTOR self-test")
+    return 0
+
+
+def main() -> int:
+    args = sys.argv[1:]
+    if args == ["--self-test"]:
+        return self_test()
+    if (
+        os.environ.get("YESKO_STANDALONE_CHILD") != "1"
+        and os.environ.get("YESKO_DASHBOARD_CHILD") != "1"
+        and not args
+        and sys.stdin.isatty()
+        and sys.stdout.isatty()
+    ):
+        runner = (
+            DASHBOARD_PROJECT / "src" / "yesko_dashboard" / "standalone.py"
+        )
+        os.execvpe(
+            sys.executable,
+            [
+                sys.executable,
+                str(runner),
+                "SYSTEM-DOCTOR",
+                "question",
+                "--",
+                str(Path(__file__).resolve()),
+            ],
+            os.environ.copy(),
+        )
+    if not args:
+        return doctor()
+    print("usage: doc [--self-test]", file=sys.stderr)
+    return 2
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

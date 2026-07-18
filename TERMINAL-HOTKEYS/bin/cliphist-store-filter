@@ -1,0 +1,21 @@
+#!/usr/bin/env bash
+set -eu
+
+readonly RUNTIME_DIR="${XDG_RUNTIME_DIR:-/run/user/${UID}}"
+readonly TRANSACTION_DIR="${RUNTIME_DIR}/text-hotkey-clipboard-transaction"
+readonly EVENTS_FILE="${TRANSACTION_DIR}/history-events"
+readonly PID_FILE="${TRANSACTION_DIR}/pid"
+
+owner=""
+if [[ -r "${PID_FILE}" ]]; then
+    IFS= read -r owner < "${PID_FILE}" || true
+fi
+
+if [[ "${owner}" =~ ^[0-9]+$ ]] && kill -0 "${owner}" 2>/dev/null; then
+    # Drain the watched text, acknowledge the event, and do not store it.
+    IFS= read -r -d '' _ || true
+    printf '%s\n' "${CLIPBOARD_STATE:-data}" >> "${EVENTS_FILE}"
+    exit 0
+fi
+
+exec cliphist store
