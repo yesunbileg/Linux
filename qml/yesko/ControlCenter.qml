@@ -104,15 +104,15 @@ Item {
         anchors.leftMargin: nav.anchors.margins + anchors.margins
         anchors.margins: Tokens.padding.extraLarge
         nState: nState
-        backend: backend
+        backend: root.backend
     }
 
     AuthDialog {
-        backend: backend
+        backend: root.backend
     }
 
     CloseTaskDialog {
-        backend: backend
+        backend: root.backend
         visible: root.closeConfirmVisible
         onContinueTask: {
             root.closeConfirmVisible = false;
@@ -126,8 +126,8 @@ Item {
     }
 
     ConfirmationDialog {
-        backend: backend
-        visible: backend.confirmationVisible
+        backend: root.backend
+        visible: root.backend.confirmationVisible
     }
 
     Behavior on blobColour { CAnim {} }
