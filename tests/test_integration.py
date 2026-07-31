@@ -65,6 +65,9 @@ class IntegrationTests(unittest.TestCase):
         backend = (ROOT / "qml/yesko/Backend.qml").read_text(encoding="utf-8")
         self.assertIn("operationModule", backend)
         self.assertIn("operationStartedAt", backend)
+        curve = (ROOT / "qml/yesko/components/PointerCurve.qml").read_text(encoding="utf-8")
+        self.assertIn("updateFromPoint", curve)
+        self.assertIn("pointer_set", (ROOT / "qml/yesko/pages/ModulePage.qml").read_text(encoding="utf-8"))
 
 
 if __name__ == "__main__":

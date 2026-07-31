@@ -135,17 +135,12 @@ PageBase {
                 }
 
                 SectionHeader { text: "Pointer movement" }
-                StyledText {
-                    Layout.fillWidth: true
-                    text: "Adaptive acceleration makes slow movements precise and fast movements travel farther."
-                    color: Colours.palette.m3onSurfaceVariant
-                    wrapMode: Text.Wrap
-                }
+                PointerCurve { id: pointerCurve; backend: root.backend; enabled: !root.backend.busy }
                 RowLayout {
                     Layout.fillWidth: true
-                    TextButton { text: "Precise / flat"; type: root.backend.moduleData("touchpad").pointer?.accel_profile === "flat" ? TextButton.Filled : TextButton.Tonal; enabled: !root.backend.busy; onClicked: root.backend.runAction("touchpad", "pointer_set", { profile: "flat", sensitivity: "1.0" }) }
-                    TextButton { text: "Adaptive / faster"; type: root.backend.moduleData("touchpad").pointer?.accel_profile === "adaptive" ? TextButton.Filled : TextButton.Tonal; enabled: !root.backend.busy; onClicked: root.backend.runAction("touchpad", "pointer_set", { profile: "adaptive", sensitivity: "0.3" }) }
-                    TextButton { text: "Reset"; type: TextButton.Text; enabled: !root.backend.busy; onClicked: root.backend.runAction("touchpad", "pointer_set", { profile: "flat", sensitivity: "1.0" }) }
+                    TextButton { text: "Apply adaptive curve"; type: TextButton.Filled; enabled: !root.backend.busy; onClicked: root.backend.runAction("touchpad", "pointer_set", { profile: "adaptive", sensitivity: root.backend.formValue("pointer", "sensitivity", "0.30") }) }
+                    TextButton { text: "Use precise 1:1"; type: TextButton.Tonal; enabled: !root.backend.busy; onClicked: { root.backend.setFormValue("pointer", "profile", "flat"); root.backend.setFormValue("pointer", "sensitivity", "1.00"); root.backend.runAction("touchpad", "pointer_set", { profile: "flat", sensitivity: "1.0" }); } }
+                    TextButton { text: "Reset"; type: TextButton.Text; enabled: !root.backend.busy; onClicked: { root.backend.setFormValue("pointer", "profile", "flat"); root.backend.setFormValue("pointer", "sensitivity", "1.00"); root.backend.runAction("touchpad", "pointer_set", { profile: "flat", sensitivity: "1.0" }); } }
                 }
 
                 SectionHeader { text: "Saved snippets" }
