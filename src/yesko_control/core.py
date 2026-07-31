@@ -183,10 +183,12 @@ def touchpad_status() -> dict[str, Any]:
     lua_text = user_lua.read_text(encoding="utf-8") if user_lua.exists() else ""
     sensitivity = re.search(r"sensitivity\s*=\s*(-?\d+(?:\.\d+)?)", lua_text)
     profile = re.search(r"accel_profile\s*=\s*[\"'](flat|adaptive)[\"']", lua_text)
+    scroll_factor = re.search(r"scroll_factor\s*=\s*(\d+(?:\.\d+)?)", lua_text)
     payload["pointer"] = {
         "sensitivity": float(sensitivity.group(1)) if sensitivity else 1.0,
         "accel_profile": profile.group(1) if profile else "flat",
         "adaptive": profile.group(1) == "adaptive" if profile else False,
+        "scroll_factor": float(scroll_factor.group(1)) if scroll_factor else 0.3,
     }
     return payload
 
@@ -221,6 +223,32 @@ def _set_pointer_settings(profile: str, sensitivity: float) -> dict[str, Any]:
         raise ControlError(reload_result.output or "Hyprland could not reload the pointer settings")
     return {"ok": True, "module": "touchpad", "action": "pointer_set", "state": "success",
             "pointer": {"accel_profile": profile, "sensitivity": sensitivity}, "updated_at": utc_now()}
+
+
+def _set_scroll_factor(factor: float) -> dict[str, Any]:
+    if not 0.1 <= factor <= 2.0:
+        raise ControlError("scroll factor must be between 0.1 and 2.0")
+    path = Path.home() / ".config" / "caelestia" / "hypr-user.lua"
+    try:
+        text = path.read_text(encoding="utf-8")
+    except OSError as error:
+        raise ControlError(f"Hyprland user configuration could not be read: {error}") from error
+    updated, count = re.subn(r"(scroll_factor\s*=\s*)\d+(?:\.\d+)?", lambda match: match.group(1) + f"{factor:g}", text, count=1)
+    if count == 0:
+        raise ControlError("touchpad scroll factor was not found in hypr-user.lua")
+    fd, temporary = tempfile.mkstemp(prefix=f".{path.name}.", dir=path.parent)
+    try:
+        with os.fdopen(fd, "w", encoding="utf-8") as handle:
+            handle.write(updated)
+            handle.flush()
+            os.fsync(handle.fileno())
+        os.replace(temporary, path)
+    finally:
+        Path(temporary).unlink(missing_ok=True)
+    reload_result = run_command(["hyprctl", "reload"], timeout=8)
+    if not reload_result.ok:
+        raise ControlError(reload_result.output or "Hyprland could not reload the scroll settings")
+    return {"ok": True, "module": "touchpad", "action": "scroll_set", "state": "success", "scroll_factor": factor, "updated_at": utc_now()}
 
 
 def media_status() -> dict[str, Any]:
@@ -507,6 +535,12 @@ def action(module: str, name: str, params: Mapping[str, str], *, auth_stdin: boo
         except ValueError as error:
             raise ControlError("pointer sensitivity must be numeric") from error
         return _set_pointer_settings(params.get("profile", "adaptive"), sensitivity)
+    elif module == "touchpad" and name == "scroll_set":
+        try:
+            factor = float(params.get("factor", "0.3"))
+        except ValueError as error:
+            raise ControlError("scroll factor must be numeric") from error
+        return _set_scroll_factor(factor)
     elif module == "media":
         if name == "show":
             return _update_floating(visible=True)

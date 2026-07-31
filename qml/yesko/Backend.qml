@@ -26,7 +26,7 @@ Item {
         downloads: { url: "", output: "", mode: "video-1080", extras: "none", type: "video", quality: "Best", subs: "false", thumbnail: "false", cover: "false" },
         align: { source: "", anchor: "center", anchor_x: "", foot_line: "", preset: "", range: "", fps: "" },
         hotkeys: { key: "", text: "", id: "" },
-        pointer: { profile: "adaptive", sensitivity: "0.30" }
+        pointer: { profile: "adaptive", sensitivity: "0.30", scroll_factor: "0.30" }
     })
     property bool authVisible
     property bool confirmationVisible

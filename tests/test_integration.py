@@ -66,9 +66,14 @@ class IntegrationTests(unittest.TestCase):
         self.assertIn("operationModule", backend)
         self.assertIn("operationStartedAt", backend)
         curve = (ROOT / "qml/yesko/components/PointerCurve.qml").read_text(encoding="utf-8")
+        scroll = (ROOT / "qml/yesko/components/ScrollCurve.qml").read_text(encoding="utf-8")
+        module_page = (ROOT / "qml/yesko/pages/ModulePage.qml").read_text(encoding="utf-8")
         self.assertIn("updateFromPoint", curve)
-        self.assertIn("pointer_set", (ROOT / "qml/yesko/pages/ModulePage.qml").read_text(encoding="utf-8"))
+        self.assertIn("pointer_set", module_page)
         self.assertIn("onWheel", curve)
+        self.assertIn("onWheel", scroll)
+        self.assertIn("scroll_set", module_page)
+        self.assertIn('scroll_factor: "0.30"', (ROOT / "qml/yesko/Backend.qml").read_text(encoding="utf-8"))
 
 
 if __name__ == "__main__":

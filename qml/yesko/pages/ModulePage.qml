@@ -142,6 +142,13 @@ PageBase {
                     TextButton { text: "Use precise 1:1"; type: TextButton.Tonal; enabled: !root.backend.busy; onClicked: { root.backend.setFormValue("pointer", "profile", "flat"); root.backend.setFormValue("pointer", "sensitivity", "1.00"); root.backend.runAction("touchpad", "pointer_set", { profile: "flat", sensitivity: "1.0" }); } }
                     TextButton { text: "Reset"; type: TextButton.Text; enabled: !root.backend.busy; onClicked: { root.backend.setFormValue("pointer", "profile", "flat"); root.backend.setFormValue("pointer", "sensitivity", "1.00"); root.backend.runAction("touchpad", "pointer_set", { profile: "flat", sensitivity: "1.0" }); } }
                 }
+                SectionHeader { text: "Scroll movement" }
+                ScrollCurve { id: scrollCurve; backend: root.backend; enabled: !root.backend.busy }
+                RowLayout {
+                    Layout.fillWidth: true
+                    TextButton { text: "Apply scroll speed"; type: TextButton.Filled; enabled: !root.backend.busy; onClicked: root.backend.runAction("touchpad", "scroll_set", { factor: root.backend.formValue("pointer", "scroll_factor", "0.30") }) }
+                    TextButton { text: "Reset scroll"; type: TextButton.Text; enabled: !root.backend.busy; onClicked: { root.backend.setFormValue("pointer", "scroll_factor", "0.30"); root.backend.runAction("touchpad", "scroll_set", { factor: "0.30" }); } }
+                }
 
                 SectionHeader { text: "Saved snippets" }
                 Repeater {
