@@ -10,7 +10,7 @@ Singleton {
     property bool reopenOnFinish
     readonly property bool isOpen: activeWindow !== null
 
-    function open(autoOpen: bool = false): void {
+    function open(autoOpen = false): void {
         if (activeWindow) {
             return;
         }

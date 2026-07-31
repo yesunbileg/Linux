@@ -24,21 +24,45 @@ PageBase {
         SectionHeader { first: true; text: "Zugeer Align" }
         RowLayout {
             Layout.fillWidth: true
-            ColumnLayout { Layout.fillWidth: true; StyledText { text: "PNG frame folder"; color: Colours.palette.m3onSurfaceVariant }; StyledTextField { id: source; Layout.fillWidth: true; text: root.backend.formValue("align", "source"); placeholderText: "Select a folder"; leadingIcon: "folder_open"; enabled: !root.backend.busy; onTextEdited: root.backend.setFormValue("align", "source", text) } }
+            ColumnLayout {
+                Layout.fillWidth: true
+                StyledText { text: "PNG frame folder"; color: Colours.palette.m3onSurfaceVariant }
+                StyledTextField { id: source; Layout.fillWidth: true; text: root.backend.formValue("align", "source"); placeholderText: "Select a folder"; leadingIcon: "folder_open"; enabled: !root.backend.busy; onTextEdited: root.backend.setFormValue("align", "source", text) }
+            }
             TextButton { text: "Browse"; type: TextButton.Tonal; enabled: !root.backend.busy; onClicked: sourcePicker.open() }
         }
         StyledText { text: "Anchor"; color: Colours.palette.m3onSurfaceVariant }
         StyledTextField { id: anchor; Layout.fillWidth: true; text: root.backend.formValue("align", "anchor"); placeholderText: "left or center"; leadingIcon: "align_horizontal_center"; enabled: !root.backend.busy; onTextEdited: root.backend.setFormValue("align", "anchor", text) }
         RowLayout {
             Layout.fillWidth: true
-            ColumnLayout { Layout.fillWidth: true; StyledText { text: "Anchor X"; color: Colours.palette.m3onSurfaceVariant }; StyledTextField { id: anchorX; Layout.fillWidth: true; text: root.backend.formValue("align", "anchor_x"); placeholderText: "Optional"; enabled: !root.backend.busy; onTextEdited: root.backend.setFormValue("align", "anchor_x", text) } }
-            ColumnLayout { Layout.fillWidth: true; StyledText { text: "Foot line"; color: Colours.palette.m3onSurfaceVariant }; StyledTextField { id: footLine; Layout.fillWidth: true; text: root.backend.formValue("align", "foot_line"); placeholderText: "Optional"; enabled: !root.backend.busy; onTextEdited: root.backend.setFormValue("align", "foot_line", text) } }
+            ColumnLayout {
+                Layout.fillWidth: true
+                StyledText { text: "Anchor X"; color: Colours.palette.m3onSurfaceVariant }
+                StyledTextField { id: anchorX; Layout.fillWidth: true; text: root.backend.formValue("align", "anchor_x"); placeholderText: "Optional"; enabled: !root.backend.busy; onTextEdited: root.backend.setFormValue("align", "anchor_x", text) }
+            }
+            ColumnLayout {
+                Layout.fillWidth: true
+                StyledText { text: "Foot line"; color: Colours.palette.m3onSurfaceVariant }
+                StyledTextField { id: footLine; Layout.fillWidth: true; text: root.backend.formValue("align", "foot_line"); placeholderText: "Optional"; enabled: !root.backend.busy; onTextEdited: root.backend.setFormValue("align", "foot_line", text) }
+            }
         }
         RowLayout {
             Layout.fillWidth: true
-            ColumnLayout { Layout.fillWidth: true; StyledText { text: "Preset"; color: Colours.palette.m3onSurfaceVariant }; StyledTextField { id: preset; Layout.fillWidth: true; text: root.backend.formValue("align", "preset"); placeholderText: "Optional: jump"; enabled: !root.backend.busy; onTextEdited: root.backend.setFormValue("align", "preset", text) } }
-            ColumnLayout { Layout.fillWidth: true; StyledText { text: "Range"; color: Colours.palette.m3onSurfaceVariant }; StyledTextField { id: range; Layout.fillWidth: true; text: root.backend.formValue("align", "range"); placeholderText: "Optional: 1:5"; enabled: !root.backend.busy; onTextEdited: root.backend.setFormValue("align", "range", text) } }
-            ColumnLayout { Layout.fillWidth: true; StyledText { text: "Preview FPS"; color: Colours.palette.m3onSurfaceVariant }; StyledTextField { id: fps; Layout.fillWidth: true; text: root.backend.formValue("align", "fps"); placeholderText: "Optional"; enabled: !root.backend.busy; onTextEdited: root.backend.setFormValue("align", "fps", text) } }
+            ColumnLayout {
+                Layout.fillWidth: true
+                StyledText { text: "Preset"; color: Colours.palette.m3onSurfaceVariant }
+                StyledTextField { id: preset; Layout.fillWidth: true; text: root.backend.formValue("align", "preset"); placeholderText: "Optional: jump"; enabled: !root.backend.busy; onTextEdited: root.backend.setFormValue("align", "preset", text) }
+            }
+            ColumnLayout {
+                Layout.fillWidth: true
+                StyledText { text: "Range"; color: Colours.palette.m3onSurfaceVariant }
+                StyledTextField { id: range; Layout.fillWidth: true; text: root.backend.formValue("align", "range"); placeholderText: "Optional: 1:5"; enabled: !root.backend.busy; onTextEdited: root.backend.setFormValue("align", "range", text) }
+            }
+            ColumnLayout {
+                Layout.fillWidth: true
+                StyledText { text: "Preview FPS"; color: Colours.palette.m3onSurfaceVariant }
+                StyledTextField { id: fps; Layout.fillWidth: true; text: root.backend.formValue("align", "fps"); placeholderText: "Optional"; enabled: !root.backend.busy; onTextEdited: root.backend.setFormValue("align", "fps", text) }
+            }
         }
         RowLayout {
             Layout.alignment: Qt.AlignRight

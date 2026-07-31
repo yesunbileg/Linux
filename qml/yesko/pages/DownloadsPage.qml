@@ -31,7 +31,11 @@ PageBase {
         StyledTextField { id: url; Layout.fillWidth: true; text: root.backend.formValue("downloads", "url"); placeholderText: "https://…"; leadingIcon: "link"; enabled: !root.backend.busy; onTextEdited: root.backend.setFormValue("downloads", "url", text) }
         RowLayout {
             Layout.fillWidth: true
-            ColumnLayout { Layout.fillWidth: true; StyledText { text: "Output folder"; color: Colours.palette.m3onSurfaceVariant }; StyledTextField { id: output; Layout.fillWidth: true; text: root.backend.formValue("downloads", "output"); placeholderText: "Default: ~/Downloads"; leadingIcon: "folder"; enabled: !root.backend.busy; onTextEdited: root.backend.setFormValue("downloads", "output", text) } }
+            ColumnLayout {
+                Layout.fillWidth: true
+                StyledText { text: "Output folder"; color: Colours.palette.m3onSurfaceVariant }
+                StyledTextField { id: output; Layout.fillWidth: true; text: root.backend.formValue("downloads", "output"); placeholderText: "Default: ~/Downloads"; leadingIcon: "folder"; enabled: !root.backend.busy; onTextEdited: root.backend.setFormValue("downloads", "output", text) }
+            }
             TextButton { text: "Browse"; type: TextButton.Tonal; enabled: !root.backend.busy; onClicked: outputPicker.open() }
         }
         StyledText { text: "Format / quality"; color: Colours.palette.m3onSurfaceVariant }

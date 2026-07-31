@@ -69,7 +69,7 @@ Item {
 
     function canStart(): bool { return !busy; }
 
-    function begin(kind: string, label: string, moduleName: string = ""): bool {
+    function begin(kind: string, label: string, moduleName = ""): bool {
         if (!canStart())
             return false;
         operationKind = kind;
@@ -93,7 +93,7 @@ Item {
         changed();
     }
 
-    function formValue(form: string, key: string, fallback: string = ""): string {
+    function formValue(form: string, key: string, fallback = ""): string {
         return formState[form]?.[key] ?? fallback;
     }
 
@@ -167,7 +167,7 @@ Item {
     }
 
     function requestConfirmation(moduleName: string, actionName: string, values: var, privileged: bool,
-                                 title: string, detail: string, impact: string, rollbackText: string, isUpdate: bool = false): void {
+                                 title: string, detail: string, impact: string, rollbackText: string, isUpdate = false): void {
         if (!canStart())
             return;
         pendingModule = moduleName;

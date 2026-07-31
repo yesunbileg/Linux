@@ -194,7 +194,11 @@ PageBase {
                     CheckBox { text: "Cover image"; checked: root.backend.formValue("downloads", "cover") === "true"; enabled: !root.backend.busy; onToggled: root.backend.setFormValue("downloads", "cover", checked ? "true" : "false") }
                 }
                 StyledText { text: "Save folder"; color: Colours.palette.m3onSurfaceVariant }
-                RowLayout { Layout.fillWidth: true; StyledTextField { id: mediaOutput; Layout.fillWidth: true; text: root.backend.formValue("downloads", "output"); placeholderText: "Default: ~/Downloads"; enabled: !root.backend.busy; onTextEdited: root.backend.setFormValue("downloads", "output", text) }; TextButton { text: "Choose folder"; enabled: !root.backend.busy; onClicked: mediaPicker.open() } }
+                RowLayout {
+                    Layout.fillWidth: true
+                    StyledTextField { id: mediaOutput; Layout.fillWidth: true; text: root.backend.formValue("downloads", "output"); placeholderText: "Default: ~/Downloads"; enabled: !root.backend.busy; onTextEdited: root.backend.setFormValue("downloads", "output", text) }
+                    TextButton { text: "Choose folder"; enabled: !root.backend.busy; onClicked: mediaPicker.open() }
+                }
                 TextButton { text: "Start download"; type: TextButton.Filled; enabled: /^https?:\/\/[^\s]+$/.test(mediaUrl.text) && !root.backend.busy; onClicked: root.backend.runTask("downloads", "download", { url: mediaUrl.text, output: mediaOutput.text, mode: mediaType.currentIndex === 1 ? "audio-m4a" : mediaType.currentIndex === 2 ? "playlist" : mediaQuality.currentIndex === 0 ? "video-best" : mediaQuality.currentIndex === 1 ? "video-1080" : mediaQuality.currentIndex === 2 ? "video-720" : "video-480", extras: root.downloadExtras() }) }
                 FolderDialog { id: mediaPicker; title: "Select save folder"; onAccepted: { mediaOutput.text = decodeURIComponent(selectedFolder.toString().replace("file://", "")); root.backend.setFormValue("downloads", "output", mediaOutput.text) } }
             }
