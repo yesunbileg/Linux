@@ -150,9 +150,12 @@ int main(int argc, char **argv) {
     int status = 0;
     while (waitpid(child_pid, &status, 0) < 0 && errno == EINTR) {}
     child_pid = -1;
-    /* Policy changes must start with a fresh user ticket. Keep the update
-       authorization ticket because the package updater immediately reuses it. */
-    if (!(strcmp(argv[1], "updates") == 0 && strcmp(argv[2], "authorize") == 0)) {
+    /* Keep the authenticated ticket for timeout choices: the user explicitly
+       selected a window during which subsequent sudo commands should work
+       without another prompt. Other policy mutations invalidate the ticket. */
+    bool keep_ticket = strcmp(argv[1], "network") == 0 &&
+        (strcmp(argv[2], "sudo_5") == 0 || strcmp(argv[2], "sudo_15") == 0 || strcmp(argv[2], "sudo_30") == 0);
+    if (!keep_ticket && !(strcmp(argv[1], "updates") == 0 && strcmp(argv[2], "authorize") == 0)) {
         pid_t invalidator = fork();
         if (invalidator == 0) {
             execl("/usr/bin/sudo", "/usr/bin/sudo", "-k", (char *)NULL);
