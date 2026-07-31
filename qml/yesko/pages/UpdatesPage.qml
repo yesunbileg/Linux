@@ -44,6 +44,7 @@ PageBase {
             model: root.steps
             delegate: InfoRow {
                 required property int index
+                required property var modelData
                 first: index === 0
                 last: index === root.steps.length - 1
                 label: modelData
