@@ -39,12 +39,14 @@ Item {
             StyledText {
                 Layout.fillWidth: true
                 text: root.backend.confirmationTitle
+                color: Colours.palette.m3onSurface
+                opacity: 1
                 horizontalAlignment: Text.AlignHCenter
                 font: Tokens.font.title.large
             }
-            StyledText { Layout.fillWidth: true; text: root.backend.confirmationText; wrapMode: Text.Wrap; font: Tokens.font.body.large }
-            StyledText { Layout.fillWidth: true; text: "What changes:\n" + root.backend.confirmationImpact; wrapMode: Text.Wrap; color: Colours.palette.m3onSurfaceVariant; font: Tokens.font.body.small }
-            StyledText { Layout.fillWidth: true; text: "Recovery:\n" + root.backend.confirmationRollback; wrapMode: Text.Wrap; color: Colours.palette.m3onSurfaceVariant; font: Tokens.font.body.small }
+            StyledText { Layout.fillWidth: true; text: root.backend.confirmationText || "Review this action before continuing."; wrapMode: Text.Wrap; color: Colours.palette.m3onSurface; opacity: 1; font: Tokens.font.body.large }
+            StyledText { Layout.fillWidth: true; text: "What changes:\n" + (root.backend.confirmationImpact || "System settings may change."); wrapMode: Text.Wrap; color: Colours.palette.m3onSurfaceVariant; opacity: 1; font: Tokens.font.body.small }
+            StyledText { Layout.fillWidth: true; text: "Recovery:\n" + (root.backend.confirmationRollback || "Review the backup and rollback options before confirming."); wrapMode: Text.Wrap; color: Colours.palette.m3onSurfaceVariant; opacity: 1; font: Tokens.font.body.small }
             RowLayout {
                 Layout.alignment: Qt.AlignRight
                 TextButton { text: "Cancel"; type: TextButton.Text; onClicked: root.backend.cancelConfirmation() }
