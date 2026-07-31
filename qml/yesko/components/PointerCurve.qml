@@ -40,6 +40,7 @@ Item {
             Layout.preferredHeight: 112
             Rectangle { anchors.fill: parent; radius: Tokens.rounding.small; color: Colours.tPalette.m3surfaceContainerHigh; border.width: 1; border.color: Colours.palette.m3outlineVariant }
             Canvas {
+                id: curveCanvas
                 anchors.fill: parent
                 anchors.margins: 12
                 onPaint: {
@@ -52,7 +53,7 @@ Item {
                     ctx.lineWidth = 3;
                     ctx.beginPath(); ctx.moveTo(0, height); ctx.quadraticCurveTo(width * 0.58, height - root.sensitivity * height * 0.42, width, 0); ctx.stroke();
                 }
-                Connections { target: root; function onSensitivityChanged() { parent.requestPaint(); } }
+                Connections { target: root; function onSensitivityChanged() { curveCanvas.requestPaint(); } }
             }
             Rectangle {
                 id: point

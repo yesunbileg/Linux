@@ -198,17 +198,13 @@ def _set_pointer_settings(profile: str, sensitivity: float) -> dict[str, Any]:
         raise ControlError("pointer sensitivity must be between -1.0 and 1.0")
     if not shutil.which("hyprctl"):
         raise ControlError("Hyprland control is unavailable")
-    live_profile = run_command(["hyprctl", "keyword", "input:accel_profile", profile], timeout=5)
-    live_sensitivity = run_command(["hyprctl", "keyword", "input:sensitivity", f"{sensitivity:g}"], timeout=5)
-    if not live_profile.ok or not live_sensitivity.ok:
-        raise ControlError(live_profile.output or live_sensitivity.output or "Hyprland pointer settings could not be changed")
     path = Path.home() / ".config" / "caelestia" / "hypr-user.lua"
     try:
         text = path.read_text(encoding="utf-8")
     except OSError as error:
         raise ControlError(f"Hyprland user configuration could not be read: {error}") from error
-    updated, profile_count = re.subn(r"(accel_profile\s*=\s*)[\"'](?:flat|adaptive)[\"']", rf'\1"{profile}"', text, count=1)
-    updated, sensitivity_count = re.subn(r"(sensitivity\s*=\s*)-?\d+(?:\.\d+)?", rf"\1{sensitivity:g}", updated, count=1)
+    updated, profile_count = re.subn(r"(accel_profile\s*=\s*)[\"'](?:flat|adaptive)[\"']", lambda match: match.group(1) + f'"{profile}"', text, count=1)
+    updated, sensitivity_count = re.subn(r"(sensitivity\s*=\s*)-?\d+(?:\.\d+)?", lambda match: match.group(1) + f"{sensitivity:g}", updated, count=1)
     if profile_count == 0 or sensitivity_count == 0:
         raise ControlError("Hyprland pointer settings were not found in hypr-user.lua")
     fd, temporary = tempfile.mkstemp(prefix=f".{path.name}.", dir=path.parent)
@@ -220,6 +216,9 @@ def _set_pointer_settings(profile: str, sensitivity: float) -> dict[str, Any]:
         os.replace(temporary, path)
     finally:
         Path(temporary).unlink(missing_ok=True)
+    reload_result = run_command(["hyprctl", "reload"], timeout=8)
+    if not reload_result.ok:
+        raise ControlError(reload_result.output or "Hyprland could not reload the pointer settings")
     return {"ok": True, "module": "touchpad", "action": "pointer_set", "state": "success",
             "pointer": {"accel_profile": profile, "sensitivity": sensitivity}, "updated_at": utc_now()}
 
