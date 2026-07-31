@@ -1,0 +1,106 @@
+pragma ComponentBehavior: Bound
+
+import QtQuick
+import QtQuick.Layouts
+import Caelestia.Config
+import qs.components
+import qs.components.containers
+import qs.components.controls
+import qs.services
+import qs.modules.nexus as NexusModule
+
+ColumnLayout {
+    id: root
+    required property NexusModule.NexusState nState
+    spacing: Tokens.spacing.large
+
+    SearchBar {
+        id: search
+        Layout.fillWidth: true
+        placeholderText: "Search YESKO tools"
+        font: Tokens.font.body.large
+        bg.color: Colours.tPalette.m3surfaceContainerLowest
+        bg.border.color: Colours.palette.m3outlineVariant
+        searchIcon.fontStyle: Tokens.font.icon.medium
+        searchIcon.anchors.leftMargin: Tokens.padding.largeIncreased
+        clearIcon.font: Tokens.font.icon.medium
+        clearIcon.padding: Tokens.padding.extraSmall
+    }
+
+    VerticalFadeFlickable {
+        Layout.fillWidth: true
+        Layout.fillHeight: true
+        topMargin: Tokens.padding.large
+        bottomMargin: Tokens.padding.large
+        contentHeight: list.implicitHeight
+
+        ColumnLayout {
+            id: list
+            anchors.left: parent.left
+            anchors.right: parent.right
+            spacing: Tokens.spacing.extraSmall
+
+            Repeater {
+                model: PageRegistry.pages
+
+                StyledRect {
+                    id: item
+                    required property var modelData
+                    required property int index
+                    readonly property bool matches: !search.text.length || (modelData.label + " " + modelData.description).toLowerCase().includes(search.text.toLowerCase())
+                    readonly property bool selected: index === root.nState.currentPageIdx
+                    readonly property bool categoryStart: index === 0 || PageRegistry.pages[index - 1].category !== modelData.category
+                    readonly property bool categoryEnd: index === PageRegistry.pages.length - 1 || PageRegistry.pages[index + 1].category !== modelData.category
+
+                    visible: matches
+                    Layout.fillWidth: true
+                    Layout.topMargin: index !== 0 && categoryStart ? Tokens.spacing.medium : 0
+                    implicitHeight: visible ? row.implicitHeight + Tokens.padding.large * 2 : 0
+                    color: selected ? Colours.palette.m3secondaryContainer : Colours.layer(Colours.palette.m3surfaceContainerHigh, 2)
+                    topLeftRadius: selected ? Tokens.rounding.extraLargeIncreased : categoryStart ? Tokens.rounding.extraLarge : Tokens.rounding.extraSmall
+                    topRightRadius: topLeftRadius
+                    bottomLeftRadius: selected ? Tokens.rounding.extraLargeIncreased : categoryEnd ? Tokens.rounding.extraLarge : Tokens.rounding.extraSmall
+                    bottomRightRadius: bottomLeftRadius
+
+                    StateLayer {
+                        anchors.fill: parent
+                        topLeftRadius: parent.topLeftRadius
+                        topRightRadius: parent.topRightRadius
+                        bottomLeftRadius: parent.bottomLeftRadius
+                        bottomRightRadius: parent.bottomRightRadius
+                        onClicked: root.nState.currentPageIdx = item.index
+                    }
+
+                    RowLayout {
+                        id: row
+                        anchors.fill: parent
+                        anchors.margins: Tokens.padding.large
+                        spacing: Tokens.spacing.medium
+
+                        StyledRect {
+                            Layout.fillHeight: true
+                            implicitWidth: height
+                            radius: Tokens.rounding.full
+                            color: item.selected ? Colours.palette.m3primary : Colours.palette.m3secondaryContainer
+                            MaterialIcon {
+                                anchors.centerIn: parent
+                                text: item.modelData.icon
+                                color: item.selected ? Colours.palette.m3onPrimary : Colours.palette.m3onSecondaryContainer
+                                fontStyle: Tokens.font.icon.medium
+                                fill: 1
+                            }
+                        }
+                        ColumnLayout {
+                            Layout.fillWidth: true
+                            spacing: 0
+                            StyledText { Layout.fillWidth: true; text: item.modelData.label; font: Tokens.font.body.medium; elide: Text.ElideRight }
+                            StyledText { Layout.fillWidth: true; text: item.modelData.description; color: Colours.palette.m3onSurfaceVariant; font: Tokens.font.label.small; elide: Text.ElideRight }
+                        }
+                    }
+
+                    Behavior on color { CAnim {} }
+                }
+            }
+        }
+    }
+}

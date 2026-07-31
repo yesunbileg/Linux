@@ -1,0 +1,190 @@
+from __future__ import annotations
+
+import json
+import os
+import signal
+import subprocess
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+
+ROOT = Path(__file__).resolve().parents[1]
+CLI = ROOT / "bin" / "yesko-control"
+sys.path.insert(0, str(ROOT / "src"))
+
+from yesko_control.core import redact, run_command
+
+
+class BackendContractTests(unittest.TestCase):
+    def run_cli(self, *args: str, env: dict[str, str] | None = None, input_text: str | None = None) -> subprocess.CompletedProcess[str]:
+        merged = os.environ.copy()
+        merged["YESKO_CONTROL_ROOT"] = str(ROOT)
+        if env:
+            merged.update(env)
+        return subprocess.run([str(CLI), *args], input=input_text, text=True, stdout=subprocess.PIPE,
+                              stderr=subprocess.PIPE, env=merged, check=False, timeout=30)
+
+    def test_every_status_has_json_contract(self) -> None:
+        for module in ("hotkeys", "touchpad", "media", "downloads", "battery", "network", "updates", "tools", "health"):
+            with self.subTest(module=module):
+                result = self.run_cli("status", module, "--json")
+                payload = json.loads(result.stdout)
+                self.assertEqual(payload["module"], module)
+                self.assertIn("state", payload)
+                self.assertIn("ok", payload)
+
+    def test_snapshot_is_one_shot_json(self) -> None:
+        result = self.run_cli("snapshot", "--json")
+        payload = json.loads(result.stdout)
+        self.assertEqual(payload["contract"], 1)
+        self.assertEqual(set(payload["modules"]), {"hotkeys", "touchpad", "media", "downloads", "battery", "network", "updates", "tools", "health"})
+        self.assertIsNone(payload["overview"]["running_task"])
+
+    def test_task_loading_progress_and_success(self) -> None:
+        with tempfile.TemporaryDirectory() as temp:
+            temp_path = Path(temp)
+            fake = temp_path / "downloader"
+            fake.write_text("#!/usr/bin/env python3\nprint('PROGRESS 50%')\nprint('PASS result.mp4')\n", encoding="utf-8")
+            fake.chmod(0o755)
+            manifest = json.loads((ROOT / "manifest.json").read_text(encoding="utf-8"))
+            manifest["commands"]["downloader"] = str(fake)
+            manifest_path = temp_path / "manifest.json"
+            manifest_path.write_text(json.dumps(manifest), encoding="utf-8")
+            result = self.run_cli(
+                "task", "downloads", "download", "--param", "url=https://example.test/video",
+                "--param", f"output={temp}", "--json-lines",
+                env={"YESKO_CONTROL_MANIFEST": str(manifest_path)},
+            )
+            events = [json.loads(line) for line in result.stdout.splitlines()]
+            self.assertEqual(events[0]["state"], "loading")
+            self.assertTrue(any(event.get("event") == "progress" for event in events))
+            self.assertEqual(events[-1]["state"], "success")
+
+    def test_task_error_state_is_structured(self) -> None:
+        with tempfile.TemporaryDirectory() as temp:
+            temp_path = Path(temp)
+            fake = temp_path / "downloader"
+            fake.write_text("#!/usr/bin/env python3\nprint('partial output')\nraise SystemExit(9)\n", encoding="utf-8")
+            fake.chmod(0o755)
+            manifest = json.loads((ROOT / "manifest.json").read_text(encoding="utf-8"))
+            manifest["commands"]["downloader"] = str(fake)
+            manifest_path = temp_path / "manifest.json"
+            manifest_path.write_text(json.dumps(manifest), encoding="utf-8")
+            result = self.run_cli("task", "downloads", "download", "--param", "url=https://example.test/fail",
+                                  "--param", f"output={temp}", "--json-lines",
+                                  env={"YESKO_CONTROL_MANIFEST": str(manifest_path)})
+            events = [json.loads(line) for line in result.stdout.splitlines()]
+            self.assertEqual(result.returncode, 1)
+            self.assertEqual(events[-1]["state"], "error")
+            self.assertEqual(events[-1]["exit_code"], 9)
+
+    def test_task_cancel_terminates_transient_process_group(self) -> None:
+        with tempfile.TemporaryDirectory() as temp:
+            temp_path = Path(temp)
+            child_pid = temp_path / "child.pid"
+            fake = temp_path / "downloader"
+            fake.write_text(
+                "#!/usr/bin/env python3\n"
+                "import os, time\n"
+                f"open({str(child_pid)!r}, 'w').write(str(os.getpid()))\n"
+                "print('runner ready', flush=True)\n"
+                "time.sleep(30)\n",
+                encoding="utf-8",
+            )
+            fake.chmod(0o755)
+            manifest = json.loads((ROOT / "manifest.json").read_text(encoding="utf-8"))
+            manifest["commands"]["downloader"] = str(fake)
+            manifest_path = temp_path / "manifest.json"
+            manifest_path.write_text(json.dumps(manifest), encoding="utf-8")
+            env = os.environ.copy()
+            env.update({"YESKO_CONTROL_ROOT": str(ROOT), "YESKO_CONTROL_MANIFEST": str(manifest_path)})
+            process = subprocess.Popen(
+                [str(CLI), "task", "downloads", "download", "--param", "url=https://example.test/slow",
+                 "--param", f"output={temp}", "--json-lines"],
+                text=True, stdout=subprocess.PIPE, stderr=subprocess.PIPE, env=env,
+            )
+            assert process.stdout is not None
+            first = process.stdout.readline()
+            second = process.stdout.readline()
+            self.assertIn('"state":"loading"', first)
+            self.assertIn("runner ready", second)
+            pid = int(child_pid.read_text(encoding="utf-8"))
+            process.terminate()
+            stdout, stderr = process.communicate(timeout=8)
+            events = [json.loads(line) for line in (first + second + stdout).splitlines()]
+            self.assertEqual(events[-1]["state"], "cancelled")
+            with self.assertRaises(ProcessLookupError):
+                os.kill(pid, 0)
+
+    def test_invalid_task_returns_error_without_shell_execution(self) -> None:
+        result = self.run_cli("task", "downloads", "download", "--param", "url=$(touch /tmp/should-not-exist)", "--json-lines")
+        payload = json.loads(result.stdout)
+        self.assertEqual(result.returncode, 2)
+        self.assertFalse(payload["ok"])
+        self.assertFalse(Path("/tmp/should-not-exist").exists())
+
+    def test_password_is_only_forwarded_on_stdin(self) -> None:
+        with tempfile.TemporaryDirectory() as temp:
+            temp_path = Path(temp)
+            record = temp_path / "record.json"
+            broker = temp_path / "broker"
+            broker.write_text(
+                "#!/usr/bin/env python3\n"
+                "import json, os, sys\n"
+                "secret=sys.stdin.readline().rstrip('\\n')\n"
+                "leaked=secret in (' '.join(sys.argv) + '\\n' + '\\n'.join(f'{k}={v}' for k,v in os.environ.items()))\n"
+                "open(os.environ['BROKER_RECORD'],'w').write(json.dumps({'argv':sys.argv[1:],'leaked':leaked}))\n"
+                "print('authorized')\n",
+                encoding="utf-8",
+            )
+            broker.chmod(0o755)
+            secret = "unit-test-password-7391"
+            result = self.run_cli(
+                "action", "network", "dns_on", "--auth-stdin", "--json",
+                env={"YESKO_AUTH_BROKER": str(broker), "BROKER_RECORD": str(record)}, input_text=secret + "\n",
+            )
+            payload = json.loads(result.stdout)
+            audit = json.loads(record.read_text(encoding="utf-8"))
+            self.assertTrue(payload["ok"])
+            self.assertEqual(audit["argv"], ["network", "dns_on"])
+            self.assertFalse(audit["leaked"])
+            self.assertNotIn(secret, result.stdout + result.stderr)
+
+    def test_privileged_action_rejects_missing_auth_channel(self) -> None:
+        result = self.run_cli("action", "battery", "safe", "--json")
+        self.assertEqual(result.returncode, 2)
+        self.assertIn("requires --auth-stdin", result.stdout)
+
+    def test_broker_rejects_arbitrary_commands_before_reading_password(self) -> None:
+        broker = ROOT / "libexec" / "yesko-auth-broker"
+        result = subprocess.run([str(broker), "shell", "anything"], input="ignored\n", text=True,
+                                stdout=subprocess.PIPE, stderr=subprocess.PIPE, check=False)
+        self.assertEqual(result.returncode, 64)
+        self.assertIn("not allowlisted", result.stderr)
+
+    def test_broker_empty_password_is_cancelled_without_sudo(self) -> None:
+        broker = ROOT / "libexec" / "yesko-auth-broker"
+        result = subprocess.run([str(broker), "updates", "authorize"], input="", text=True,
+                                stdout=subprocess.PIPE, stderr=subprocess.PIPE, check=False)
+        self.assertEqual(result.returncode, 65)
+        self.assertIn("empty or too long", result.stderr)
+
+    def test_timeout_and_log_redaction(self) -> None:
+        result = run_command([sys.executable, "-c", "import time; time.sleep(1)"], timeout=0.05)
+        self.assertEqual(result.returncode, 124)
+        secret = "never-log-this-418"
+        self.assertEqual(redact(f"password={secret}", [secret]), "password=****")
+
+    def test_native_broker_contains_only_fixed_command_routes(self) -> None:
+        source = (ROOT / "libexec" / "yesko-auth-broker.c").read_text(encoding="utf-8")
+        self.assertIn('strcmp(argv[1], "battery")', source)
+        self.assertIn('strcmp(argv[1], "network")', source)
+        self.assertIn('strcmp(argv[1], "updates")', source)
+        self.assertNotIn("/bin/sh", source)
+        self.assertNotIn("system(", source)
+
+
+if __name__ == "__main__":
+    unittest.main()

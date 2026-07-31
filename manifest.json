@@ -1,0 +1,50 @@
+{
+  "schema": 1,
+  "name": "YESKO Control Center",
+  "version": "1.0.0",
+  "caelestia": {
+    "minimum_shell": "2.2.0",
+    "required_qml": [
+      "modules/nexus/Nexus.qml",
+      "modules/nexus/common/PageBase.qml",
+      "modules/nexus/common/ToggleRow.qml",
+      "components/controls/SearchBar.qml"
+    ]
+  },
+  "integration": {
+    "qml_source": "qml/yesko",
+    "qml_target": "~/.config/quickshell/caelestia/modules/yesko",
+    "shell": "~/.config/quickshell/caelestia/shell.qml",
+    "hyprland": "~/.config/hypr/hyprland/keybinds.conf",
+    "hyprland_lua": "~/.config/hypr/hyprland/keybinds.lua",
+    "shortcut": "bind = Super, Y, global, caelestia:yesko"
+  },
+  "commands": {
+    "hotkeys": "/mnt/work/PROJECTS/TERMINAL-DASHBOARD/TERMINAL-HOTKEYS/bin/thk",
+    "hotkey_module": "/mnt/work/PROJECTS/TERMINAL-DASHBOARD/TERMINAL-HOTKEYS/lib/yesko/hotkey.py",
+    "touchpad": "/mnt/work/PROJECTS/TERMINAL-DASHBOARD/TOUCHPAD-GESTURES/bin/tpg",
+    "downloader": "/mnt/work/PROJECTS/TERMINAL-DASHBOARD/YOUTUBE-DOWNLOADER/bin/ytd",
+    "battery": "/mnt/work/PROJECTS/TERMINAL-DASHBOARD/BATTERY-CONTROL/bin/bat",
+    "dns": "/mnt/work/PROJECTS/TERMINAL-DASHBOARD/DNS-NETWORK-CONTROL/bin/dnsctl",
+    "sudo_session": "/mnt/work/PROJECTS/TERMINAL-DASHBOARD/SUDO-SESSION-CONTROL/bin/sudo-session",
+    "doctor": "/mnt/work/PROJECTS/TERMINAL-DASHBOARD/SYSTEM-DOCTOR/bin/doc",
+    "align": "/mnt/work/PROJECTS/TERMINAL-DASHBOARD/ZUGEER-ALIGN/bin/zugeer-align",
+    "lyrics_library": "/mnt/work/PROJECTS/TERMINAL-DASHBOARD/CAELESTIA-CONTROL/bin/lyrics-library"
+  },
+  "state": {
+    "floating_lyrics": "/mnt/work/PROJECTS/TERMINAL-DASHBOARD/CAELESTIA-CONTROL/config/floating-lyrics.json",
+    "other_checklist": "/mnt/work/PROJECTS/TERMINAL-DASHBOARD/DASHBOARD/config/runtime/other-checklist.json"
+  },
+  "snapshot": {
+    "root": "/mnt/work/ARCHIVE/system/custom-layer",
+    "paths": [
+      "~/.config/quickshell/caelestia",
+      "~/.config/caelestia",
+      "~/.config/hypr",
+      "~/.config/systemd/user",
+      "~/YESKO-CONTROL-CENTER/manifest.json",
+      "~/YESKO-CONTROL-CENTER/patches",
+      "~/YESKO-CONTROL-CENTER/runtime"
+    ]
+  }
+}
