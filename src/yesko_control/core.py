@@ -179,7 +179,49 @@ def touchpad_status() -> dict[str, Any]:
     except json.JSONDecodeError:
         detail = {}
     payload.update(detail=detail, enabled=detail.get("state") == "enabled")
+    user_lua = Path.home() / ".config" / "caelestia" / "hypr-user.lua"
+    lua_text = user_lua.read_text(encoding="utf-8") if user_lua.exists() else ""
+    sensitivity = re.search(r"sensitivity\s*=\s*(-?\d+(?:\.\d+)?)", lua_text)
+    profile = re.search(r"accel_profile\s*=\s*[\"'](flat|adaptive)[\"']", lua_text)
+    payload["pointer"] = {
+        "sensitivity": float(sensitivity.group(1)) if sensitivity else 1.0,
+        "accel_profile": profile.group(1) if profile else "flat",
+        "adaptive": profile.group(1) == "adaptive" if profile else False,
+    }
     return payload
+
+
+def _set_pointer_settings(profile: str, sensitivity: float) -> dict[str, Any]:
+    if profile not in {"flat", "adaptive"}:
+        raise ControlError("pointer profile must be flat or adaptive")
+    if not -1.0 <= sensitivity <= 1.0:
+        raise ControlError("pointer sensitivity must be between -1.0 and 1.0")
+    if not shutil.which("hyprctl"):
+        raise ControlError("Hyprland control is unavailable")
+    live_profile = run_command(["hyprctl", "keyword", "input:accel_profile", profile], timeout=5)
+    live_sensitivity = run_command(["hyprctl", "keyword", "input:sensitivity", f"{sensitivity:g}"], timeout=5)
+    if not live_profile.ok or not live_sensitivity.ok:
+        raise ControlError(live_profile.output or live_sensitivity.output or "Hyprland pointer settings could not be changed")
+    path = Path.home() / ".config" / "caelestia" / "hypr-user.lua"
+    try:
+        text = path.read_text(encoding="utf-8")
+    except OSError as error:
+        raise ControlError(f"Hyprland user configuration could not be read: {error}") from error
+    updated, profile_count = re.subn(r"(accel_profile\s*=\s*)[\"'](?:flat|adaptive)[\"']", rf'\1"{profile}"', text, count=1)
+    updated, sensitivity_count = re.subn(r"(sensitivity\s*=\s*)-?\d+(?:\.\d+)?", rf"\1{sensitivity:g}", updated, count=1)
+    if profile_count == 0 or sensitivity_count == 0:
+        raise ControlError("Hyprland pointer settings were not found in hypr-user.lua")
+    fd, temporary = tempfile.mkstemp(prefix=f".{path.name}.", dir=path.parent)
+    try:
+        with os.fdopen(fd, "w", encoding="utf-8") as handle:
+            handle.write(updated)
+            handle.flush()
+            os.fsync(handle.fileno())
+        os.replace(temporary, path)
+    finally:
+        Path(temporary).unlink(missing_ok=True)
+    return {"ok": True, "module": "touchpad", "action": "pointer_set", "state": "success",
+            "pointer": {"accel_profile": profile, "sensitivity": sensitivity}, "updated_at": utc_now()}
 
 
 def media_status() -> dict[str, Any]:
@@ -460,6 +502,12 @@ def action(module: str, name: str, params: Mapping[str, str], *, auth_stdin: boo
         command = [_command("hotkeys"), f"--{name}"]
     elif module == "touchpad" and name in {"enable", "disable"}:
         command = [_command("touchpad"), f"--{name}"]
+    elif module == "touchpad" and name == "pointer_set":
+        try:
+            sensitivity = float(params.get("sensitivity", "0"))
+        except ValueError as error:
+            raise ControlError("pointer sensitivity must be numeric") from error
+        return _set_pointer_settings(params.get("profile", "adaptive"), sensitivity)
     elif module == "media":
         if name == "show":
             return _update_floating(visible=True)
