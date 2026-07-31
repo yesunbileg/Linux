@@ -7,8 +7,8 @@ import qs.services
 Item {
     id: root
     required property var backend
-    property real sensitivity: Number(backend.formValue("pointer", "sensitivity", "0.3"))
-    property string profile: backend.formValue("pointer", "profile", "adaptive")
+    property real sensitivity: Number(backend.moduleData("touchpad").pointer?.sensitivity ?? backend.formValue("pointer", "sensitivity", "0.3"))
+    property string profile: backend.moduleData("touchpad").pointer?.accel_profile ?? backend.formValue("pointer", "profile", "adaptive")
     property bool enabled: true
     implicitHeight: 178
     Layout.fillWidth: true
@@ -17,6 +17,11 @@ Item {
     function pointY() { return curve.height - ((sensitivity + 1) / 2) * curve.height; }
     function updateFromPoint(y) {
         const next = clamp(1 - (y / curve.height) * 2, -1, 1);
+        sensitivity = Math.round(next * 20) / 20;
+        backend.setFormValue("pointer", "sensitivity", sensitivity.toFixed(2));
+    }
+    function adjustByWheel(delta) {
+        const next = clamp(Number(sensitivity) + delta * 0.05, -1, 1);
         sensitivity = Math.round(next * 20) / 20;
         backend.setFormValue("pointer", "sensitivity", sensitivity.toFixed(2));
     }
@@ -51,6 +56,7 @@ Item {
             }
             Rectangle {
                 id: point
+                z: 2
                 width: 18; height: 18; radius: 9
                 x: curve.width * 0.58 - width / 2
                 y: root.pointY() - height / 2
@@ -63,9 +69,20 @@ Item {
                     onPositionChanged: if (pressed) root.updateFromPoint(root.clamp(point.y + mouseY - height / 2, 0, curve.height - height))
                 }
             }
+            MouseArea {
+                anchors.fill: parent
+                z: 1
+                acceptedButtons: Qt.NoButton
+                onWheel: function(wheel) {
+                    if (!root.enabled)
+                        return;
+                    root.adjustByWheel(wheel.angleDelta.y > 0 ? 1 : -1);
+                    wheel.accepted = true;
+                }
+            }
             Text { anchors.left: parent.left; anchors.bottom: parent.bottom; anchors.margins: 8; text: "slower"; color: Colours.palette.m3outline; font.pixelSize: 11 }
             Text { anchors.right: parent.right; anchors.top: parent.top; anchors.margins: 8; text: "faster"; color: Colours.palette.m3outline; font.pixelSize: 11 }
         }
-        StyledText { text: "Drag the point. Adaptive mode makes fast movements travel farther."; color: Colours.palette.m3onSurfaceVariant; font: Tokens.font.label.small }
+        StyledText { text: "Drag the point or scroll over the graph. Adaptive mode makes fast movements travel farther."; color: Colours.palette.m3onSurfaceVariant; font: Tokens.font.label.small }
     }
 }

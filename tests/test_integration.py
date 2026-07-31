@@ -68,6 +68,7 @@ class IntegrationTests(unittest.TestCase):
         curve = (ROOT / "qml/yesko/components/PointerCurve.qml").read_text(encoding="utf-8")
         self.assertIn("updateFromPoint", curve)
         self.assertIn("pointer_set", (ROOT / "qml/yesko/pages/ModulePage.qml").read_text(encoding="utf-8"))
+        self.assertIn("onWheel", curve)
 
 
 if __name__ == "__main__":
