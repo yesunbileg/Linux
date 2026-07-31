@@ -297,13 +297,6 @@ Item {
         changed();
     }
 
-    function notifyResult(result: var): void {
-        if (result.state === "success")
-            Toaster.toast("Done", "The YESKO action completed.", "check_circle");
-        else if (result.state === "error" || result.state === "cancelled")
-            Toaster.toast(result.state === "cancelled" ? "Task stopped" : "Action failed", "Your previous state was kept where possible.", result.state === "cancelled" ? "cancel" : "error");
-    }
-
     Component.onDestruction: cancelCurrent()
 
     Process {
@@ -332,7 +325,6 @@ Item {
             root.output = result.output ?? result.error ?? actionErr.text;
             root.taskState = result.state ?? (code === 0 ? "success" : "error");
             result.state = root.taskState;
-            root.notifyResult(result);
             root.finish();
             if (root.statusModule)
                 root.refreshStatus(root.statusModule);
@@ -350,7 +342,6 @@ Item {
             root.output = result.output ?? result.error ?? authErr.text;
             root.taskState = result.state ?? (code === 0 ? "success" : "error");
             result.state = root.taskState;
-            root.notifyResult(result);
             root.finish();
             if (root.statusModule)
                 root.refreshStatus(root.statusModule);

@@ -70,7 +70,7 @@ Item {
     }
 
     ConnectedRect {
-        visible: root.backend.busy || root.backend.taskState !== "idle"
+        visible: root.backend.busy
         anchors.right: closeRect.left
         anchors.rightMargin: Tokens.spacing.small
         anchors.top: parent.top
