@@ -16,9 +16,9 @@ PageBase {
         spacing: Tokens.spacing.extraSmall / 2
 
         SectionHeader { first: true; text: "Diagnostics" }
-        ActionRow { first: true; label: "Full diagnostics"; description: "Run every non-interactive YESKO component check"; icon: "health_and_safety"; onTriggered: root.backend.runTask("health", "full", {}) }
-        ActionRow { label: "Touchpad component"; description: "Validate gesture configuration and dependencies"; icon: "touch_app"; onTriggered: root.backend.runTask("health", "touchpad", {}) }
-        ActionRow { last: true; label: "Hotkey component"; description: "Probe the live hotkey path without pasting"; icon: "keyboard"; onTriggered: root.backend.runTask("health", "hotkeys", {}) }
+        ActionRow { first: true; actionEnabled: !root.backend.busy; label: "Full diagnostics"; description: "Run every non-interactive YESKO component check"; icon: "health_and_safety"; onTriggered: root.backend.runTask("health", "full", {}) }
+        ActionRow { actionEnabled: !root.backend.busy; label: "Touchpad component"; description: "Validate gesture configuration and dependencies"; icon: "touch_app"; onTriggered: root.backend.runTask("health", "touchpad", {}) }
+        ActionRow { last: true; actionEnabled: !root.backend.busy; label: "Hotkey component"; description: "Probe the live hotkey path without pasting"; icon: "keyboard"; onTriggered: root.backend.runTask("health", "hotkeys", {}) }
 
         OutputCard { backend: root.backend }
     }

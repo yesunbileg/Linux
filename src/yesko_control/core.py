@@ -160,7 +160,15 @@ def hotkeys_status() -> dict[str, Any]:
     lua_text = user_lua.read_text(encoding="utf-8") if user_lua.exists() else ""
     enabled = any("TERMINAL-HOTKEYS/hypr/text-hotkeys.lua" in line and not line.lstrip().startswith("-- YESKO_DISABLED")
                   for line in lua_text.splitlines())
-    payload.update(enabled=enabled, count=len(lines), bindings=lines)
+    snippet_dir = Path(_command("hotkey_module")).resolve().parents[2] / "config" / "runtime" / "snippets"
+    snippets = []
+    for path in sorted(snippet_dir.glob("alt-*.txt")):
+        try:
+            text = path.read_text(encoding="utf-8").strip()
+        except OSError:
+            continue
+        snippets.append({"id": path.stem, "key": path.stem[4:].upper(), "text": text})
+    payload.update(enabled=enabled, count=len(lines), bindings=lines, snippets=snippets)
     return payload
 
 

@@ -14,13 +14,28 @@ Item {
     property string taskState: "idle"
     property string taskStage: ""
     property bool busy
+    property string operationKind: ""
+    property string operationLabel: ""
+    property var formState: ({
+        downloads: { url: "", output: "", mode: "video-1080", extras: "none" },
+        align: { source: "", anchor: "center", anchor_x: "", foot_line: "", preset: "", range: "", fps: "" },
+        hotkeys: { key: "", text: "", id: "" }
+    })
     property bool authVisible
+    property bool confirmationVisible
+    property string confirmationTitle: "Confirm action"
+    property string confirmationText: ""
+    property string confirmationImpact: ""
+    property string confirmationRollback: ""
+    property bool confirmationPrivileged
     property string pendingModule: ""
     property string pendingAction: ""
     property var pendingParams: ({})
     property bool pendingIsUpdate
+    property string authPurpose: ""
 
     signal changed
+    signal operationFinished
 
     function parse(raw: string): var {
         try {
@@ -46,10 +61,42 @@ Item {
         return snapshotData.modules?.[moduleName] ?? {};
     }
 
-    function refreshSnapshot(): void {
-        if (snapshotProc.running)
-            return;
+    function canStart(): bool { return !busy; }
+
+    function begin(kind: string, label: string): bool {
+        if (!canStart())
+            return false;
+        operationKind = kind;
+        operationLabel = label;
         busy = true;
+        return true;
+    }
+
+    function finish(): void {
+        if (!busy)
+            return;
+        busy = false;
+        operationKind = "";
+        operationLabel = "";
+        operationFinished();
+        changed();
+    }
+
+    function formValue(form: string, key: string, fallback: string = ""): string {
+        return formState[form]?.[key] ?? fallback;
+    }
+
+    function setFormValue(form: string, key: string, value: string): void {
+        const next = JSON.parse(JSON.stringify(formState));
+        if (!next[form])
+            next[form] = {};
+        next[form][key] = value;
+        formState = next;
+    }
+
+    function refreshSnapshot(): void {
+        if (snapshotProc.running || !begin("snapshot", "Refreshing status"))
+            return;
         snapshotProc.exec([executable, "snapshot", "--json"]);
     }
 
@@ -61,21 +108,93 @@ Item {
     }
 
     function runAction(moduleName: string, actionName: string, values: var): void {
-        if (actionProc.running)
+        if (!begin("action", moduleName + " · " + actionName))
             return;
-        busy = true;
+        runActionConfirmed(moduleName, actionName, values);
+    }
+
+    function runActionConfirmed(moduleName: string, actionName: string, values: var): void {
         output = "";
         const command = params([executable, "action", moduleName, actionName], values ?? {});
         command.push("--json");
         actionProc.exec(command);
     }
 
+    function purposeFor(moduleName: string, actionName: string): string {
+        const purposes = {
+            "battery/full": "Change the battery charge limit to 100%.",
+            "battery/safe": "Restore the battery's 80% protection limit.",
+            "battery/auto": "Enable automatic 100% to 80% battery protection.",
+            "battery/install_timer": "Install the battery auto-switch system timer.",
+            "network/dns_on": "Enable the managed NextDNS and Quad9 DNS policy.",
+            "network/dns_off": "Disable the managed DNS policy.",
+            "network/dns_rollback": "Restore the previous managed DNS configuration.",
+            "network/sudo_5": "Set the managed sudo cache timeout to 5 minutes.",
+            "network/sudo_15": "Set the managed sudo cache timeout to 15 minutes.",
+            "network/sudo_30": "Set the managed sudo cache timeout to 30 minutes.",
+            "network/sudo_reset": "Remove the YESKO sudo timeout policy.",
+            "updates/run": "Run the Caelestia package update and reapply the YESKO layer."
+        };
+        return purposes[moduleName + "/" + actionName] ?? "Authorize this system action.";
+    }
+
     function requestAuth(moduleName: string, actionName: string, values: var, isUpdate: bool): void {
+        if (!canStart() && operationKind !== "confirmation")
+            return;
         pendingModule = moduleName;
         pendingAction = actionName;
         pendingParams = values ?? {};
         pendingIsUpdate = isUpdate ?? false;
+        authPurpose = purposeFor(moduleName, actionName);
+        operationKind = "auth";
+        operationLabel = authPurpose;
+        busy = true;
         authVisible = true;
+    }
+
+    function requestConfirmation(moduleName: string, actionName: string, values: var, privileged: bool,
+                                 title: string, detail: string, impact: string, rollbackText: string, isUpdate: bool = false): void {
+        if (!canStart())
+            return;
+        pendingModule = moduleName;
+        pendingAction = actionName;
+        pendingParams = values ?? {};
+        pendingIsUpdate = isUpdate;
+        confirmationPrivileged = privileged;
+        confirmationTitle = title;
+        confirmationText = detail;
+        confirmationImpact = impact;
+        confirmationRollback = rollbackText;
+        confirmationVisible = true;
+        operationKind = "confirmation";
+        operationLabel = title;
+        busy = true;
+    }
+
+    function confirmAction(): void {
+        if (!confirmationVisible)
+            return;
+        confirmationVisible = false;
+        if (confirmationPrivileged) {
+            requestAuth(pendingModule, pendingAction, pendingParams, pendingIsUpdate);
+            return;
+        }
+        const moduleName = pendingModule;
+        const actionName = pendingAction;
+        const values = pendingParams;
+        pendingModule = "";
+        pendingAction = "";
+        pendingParams = {};
+        runActionConfirmed(moduleName, actionName, values);
+    }
+
+    function cancelConfirmation(): void {
+        confirmationVisible = false;
+        pendingModule = "";
+        pendingAction = "";
+        pendingParams = {};
+        pendingIsUpdate = false;
+        finish();
     }
 
     function cancelAuth(): void {
@@ -83,14 +202,15 @@ Item {
         pendingAction = "";
         pendingParams = {};
         pendingIsUpdate = false;
+        authPurpose = "";
         authVisible = false;
+        finish();
     }
 
     function submitPassword(password: string): void {
         if (!password.length)
             return;
         authVisible = false;
-        busy = true;
         output = "";
         if (pendingIsUpdate) {
             taskState = "loading";
@@ -111,28 +231,34 @@ Item {
     }
 
     function runTask(moduleName: string, actionName: string, values: var): void {
-        if (taskProc.running)
+        if (!begin("task", moduleName + " · " + actionName))
             return;
         output = "";
         taskState = "loading";
         taskStage = actionName;
-        busy = true;
         const command = params([executable, "task", moduleName, actionName], values ?? {});
         command.push("--json-lines");
         taskProc.exec(command);
     }
 
     function runUpdateOperation(operation: string): void {
-        if (actionProc.running)
+        if (!begin("update", "Update · " + operation))
             return;
-        busy = true;
         output = "";
         actionProc.exec([executable, "update", operation, "--json"]);
     }
 
-    function cancelTask(): void {
-        if (taskProc.running)
-            taskProc.signal(15);
+    function cancelTask(): void { cancelCurrent(); }
+
+    function cancelCurrent(): void {
+        for (const process of [snapshotProc, actionProc, authProc, taskProc]) {
+            if (process.running)
+                process.signal(15);
+        }
+        if (authVisible)
+            cancelAuth();
+        if (confirmationVisible)
+            cancelConfirmation();
     }
 
     function consumeEvent(raw: string): void {
@@ -145,31 +271,24 @@ Item {
             output += (output.length ? "\n" : "") + event.message;
         if (event.error)
             output += (output.length ? "\n" : "") + event.error;
-        if (event.event === "finished") {
-            busy = false;
-            if (statusModule)
-                refreshStatus(statusModule);
-        }
         changed();
     }
+
+    Component.onDestruction: cancelCurrent()
 
     Process {
         id: snapshotProc
         stdout: StdioCollector { id: snapshotOut }
         onExited: (code, status) => {
             root.snapshotData = root.parse(snapshotOut.text);
-            root.busy = false;
-            root.changed();
+            root.finish();
         }
     }
 
     Process {
         id: statusProc
         stdout: StdioCollector { id: statusOut }
-        onExited: (code, status) => {
-            root.statusData = root.parse(statusOut.text);
-            root.changed();
-        }
+        onExited: root.statusData = root.parse(statusOut.text)
     }
 
     Process {
@@ -180,10 +299,9 @@ Item {
             const result = root.parse(actionOut.text);
             root.output = result.output ?? result.error ?? actionErr.text;
             root.taskState = result.state ?? (code === 0 ? "success" : "error");
-            root.busy = false;
+            root.finish();
             if (root.statusModule)
                 root.refreshStatus(root.statusModule);
-            root.changed();
         }
     }
 
@@ -196,10 +314,9 @@ Item {
             const result = root.parse(authOut.text);
             root.output = result.output ?? result.error ?? authErr.text;
             root.taskState = result.state ?? (code === 0 ? "success" : "error");
-            root.busy = false;
+            root.finish();
             if (root.statusModule)
                 root.refreshStatus(root.statusModule);
-            root.changed();
         }
     }
 
@@ -220,16 +337,7 @@ Item {
         onExited: (code, status) => {
             if (root.taskState === "loading")
                 root.taskState = code === 0 ? "success" : (code === 143 ? "cancelled" : "error");
-            root.busy = false;
-            root.changed();
-        }
-    }
-
-    Component.onCompleted: refreshSnapshot()
-    Component.onDestruction: {
-        for (const process of [snapshotProc, statusProc, actionProc, authProc, taskProc]) {
-            if (process.running)
-                process.signal(15);
+            root.finish();
         }
     }
 }

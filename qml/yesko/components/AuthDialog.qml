@@ -51,14 +51,14 @@ Item {
 
             StyledText {
                 Layout.fillWidth: true
-                text: "Authentication required"
+                text: "Authorization required"
                 horizontalAlignment: Text.AlignHCenter
                 font: Tokens.font.title.large
             }
 
             StyledText {
                 Layout.fillWidth: true
-                text: "Your password is sent only to sudo over stdin and is never saved."
+                text: root.backend.authPurpose + "\n\nYour password is sent only to sudo over stdin and is never saved."
                 wrapMode: Text.Wrap
                 horizontalAlignment: Text.AlignHCenter
                 color: Colours.palette.m3onSurfaceVariant

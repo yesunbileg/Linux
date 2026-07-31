@@ -10,11 +10,13 @@ import qs.modules.yesko.components
 Item {
     id: root
 
+    required property var backend
+    property bool closeConfirmVisible
+
     readonly property NexusModule.NexusState nState: NexusModule.NexusState {
         id: nState
-        onClose: root.close()
+        onClose: root.requestClose()
     }
-    readonly property Backend backend: Backend { id: backend }
     property color blobColour: Colours.tPalette.m3surfaceContainerLow
     signal close
 
@@ -59,9 +61,25 @@ Item {
         label.fill: 0
         inactiveOnColour: hovered ? Colours.palette.m3error : Colours.palette.m3onSurfaceVariant
         stateLayer.opacity: 0
-        onClicked: root.close()
+        onClicked: root.requestClose()
         label.scale: pressed ? 0.8 : 1
         Behavior on label.scale { Anim {} }
+    }
+
+    ConnectedRect {
+        visible: root.backend.busy
+        anchors.right: closeRect.left
+        anchors.rightMargin: Tokens.spacing.small
+        anchors.top: parent.top
+        implicitWidth: taskText.implicitWidth + cancelTask.implicitWidth + Tokens.padding.large
+        implicitHeight: Math.max(taskText.implicitHeight, cancelTask.implicitHeight) + Tokens.padding.small
+        RowLayout {
+            anchors.fill: parent
+            anchors.margins: Tokens.padding.small
+            MaterialIcon { text: "pending_actions"; color: Colours.palette.m3primary }
+            StyledText { id: taskText; text: root.backend.operationLabel + " · " + (root.backend.taskState || "running"); color: Colours.palette.m3onSurface; elide: Text.ElideRight; Layout.maximumWidth: 260 }
+            TextButton { id: cancelTask; text: "Stop"; type: TextButton.Text; onClicked: root.backend.cancelCurrent() }
+        }
     }
 
     NavPane {
@@ -89,5 +107,31 @@ Item {
         backend: backend
     }
 
+    CloseTaskDialog {
+        backend: backend
+        visible: root.closeConfirmVisible
+        onContinueTask: {
+            root.closeConfirmVisible = false;
+            WindowFactory.hideForTask();
+        }
+        onStopAndClose: {
+            root.closeConfirmVisible = false;
+            root.backend.cancelCurrent();
+            WindowFactory.close();
+        }
+    }
+
+    ConfirmationDialog {
+        backend: backend
+        visible: backend.confirmationVisible
+    }
+
     Behavior on blobColour { CAnim {} }
+
+    function requestClose(): void {
+        if (root.backend.busy)
+            root.closeConfirmVisible = true;
+        else
+            WindowFactory.close();
+    }
 }

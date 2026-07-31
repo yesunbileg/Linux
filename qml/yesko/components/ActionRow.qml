@@ -18,6 +18,7 @@ ConnectedRect {
     property bool dangerous
     property bool first
     property bool last
+    property bool actionEnabled: true
     signal triggered
 
     Layout.fillWidth: true
@@ -59,6 +60,7 @@ ConnectedRect {
         }
 
         TextButton {
+            enabled: root.actionEnabled
             text: root.buttonText
             type: root.dangerous ? TextButton.Filled : TextButton.Tonal
             onClicked: root.triggered()

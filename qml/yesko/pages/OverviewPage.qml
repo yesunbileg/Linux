@@ -48,6 +48,7 @@ PageBase {
             description: "Take a new one-shot snapshot"
             icon: "refresh"
             buttonText: "Refresh"
+            actionEnabled: !root.backend.busy
             onTriggered: root.backend.refreshSnapshot()
         }
     }

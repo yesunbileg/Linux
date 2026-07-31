@@ -6,18 +6,29 @@ import Quickshell
 Singleton {
     id: root
     property var activeWindow: null
+    readonly property Backend backend: Backend { id: backend }
+    property bool reopenOnFinish
     readonly property bool isOpen: activeWindow !== null
 
-    function open(): void {
+    function open(autoOpen: bool = false): void {
         if (activeWindow) {
             return;
         }
+        if (!autoOpen)
+            reopenOnFinish = false;
+        if (!backend.busy)
+            backend.refreshSnapshot();
         activeWindow = component.createObject(dummy);
     }
 
     function close(): void {
         if (activeWindow)
             activeWindow.destroy();
+    }
+
+    function hideForTask(): void {
+        reopenOnFinish = backend.busy;
+        close();
     }
 
     function toggle(): void {
@@ -38,6 +49,16 @@ Singleton {
             activeWindow = null;
     }
 
+    Connections {
+        target: root.backend
+        function onOperationFinished(): void {
+            if (root.reopenOnFinish) {
+                root.reopenOnFinish = false;
+                root.open(true);
+            }
+        }
+    }
+
     QtObject { id: dummy }
-    Component { id: component; YeskoWindow {} }
+    Component { id: component; YeskoWindow { backend: root.backend } }
 }

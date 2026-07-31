@@ -7,6 +7,7 @@ import qs.services
 FloatingWindow {
     id: win
     property alias currentPage: control.nState.currentPageIdx
+    property var backend: WindowFactory.backend
 
     color: Colours.tPalette.m3surface
     surfaceFormat.opaque: false
@@ -26,6 +27,7 @@ FloatingWindow {
     ControlCenter {
         id: control
         anchors.fill: parent
+        backend: win.backend
         nState.screen: win.screen
         nState.isWindow: true
         onClose: win.destroy()

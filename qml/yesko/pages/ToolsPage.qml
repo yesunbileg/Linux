@@ -24,20 +24,21 @@ PageBase {
         SectionHeader { first: true; text: "Zugeer Align" }
         RowLayout {
             Layout.fillWidth: true
-            StyledTextField { id: source; Layout.fillWidth: true; placeholderText: "PNG frame folder"; leadingIcon: "folder_open" }
-            TextButton { text: "Browse"; type: TextButton.Tonal; onClicked: sourcePicker.open() }
+            ColumnLayout { Layout.fillWidth: true; StyledText { text: "PNG frame folder"; color: Colours.palette.m3onSurfaceVariant }; StyledTextField { id: source; Layout.fillWidth: true; text: root.backend.formValue("align", "source"); placeholderText: "Select a folder"; leadingIcon: "folder_open"; enabled: !root.backend.busy; onTextEdited: root.backend.setFormValue("align", "source", text) } }
+            TextButton { text: "Browse"; type: TextButton.Tonal; enabled: !root.backend.busy; onClicked: sourcePicker.open() }
         }
-        StyledTextField { id: anchor; Layout.fillWidth: true; text: "center"; placeholderText: "Anchor: left or center"; leadingIcon: "align_horizontal_center" }
+        StyledText { text: "Anchor"; color: Colours.palette.m3onSurfaceVariant }
+        StyledTextField { id: anchor; Layout.fillWidth: true; text: root.backend.formValue("align", "anchor"); placeholderText: "left or center"; leadingIcon: "align_horizontal_center"; enabled: !root.backend.busy; onTextEdited: root.backend.setFormValue("align", "anchor", text) }
         RowLayout {
             Layout.fillWidth: true
-            StyledTextField { id: anchorX; Layout.fillWidth: true; placeholderText: "Anchor X (optional)" }
-            StyledTextField { id: footLine; Layout.fillWidth: true; placeholderText: "Foot line (optional)" }
+            ColumnLayout { Layout.fillWidth: true; StyledText { text: "Anchor X"; color: Colours.palette.m3onSurfaceVariant }; StyledTextField { id: anchorX; Layout.fillWidth: true; text: root.backend.formValue("align", "anchor_x"); placeholderText: "Optional"; enabled: !root.backend.busy; onTextEdited: root.backend.setFormValue("align", "anchor_x", text) } }
+            ColumnLayout { Layout.fillWidth: true; StyledText { text: "Foot line"; color: Colours.palette.m3onSurfaceVariant }; StyledTextField { id: footLine; Layout.fillWidth: true; text: root.backend.formValue("align", "foot_line"); placeholderText: "Optional"; enabled: !root.backend.busy; onTextEdited: root.backend.setFormValue("align", "foot_line", text) } }
         }
         RowLayout {
             Layout.fillWidth: true
-            StyledTextField { id: preset; Layout.fillWidth: true; placeholderText: "Preset (optional: jump)" }
-            StyledTextField { id: range; Layout.fillWidth: true; placeholderText: "Range (optional: 1:5)" }
-            StyledTextField { id: fps; Layout.fillWidth: true; placeholderText: "Preview FPS" }
+            ColumnLayout { Layout.fillWidth: true; StyledText { text: "Preset"; color: Colours.palette.m3onSurfaceVariant }; StyledTextField { id: preset; Layout.fillWidth: true; text: root.backend.formValue("align", "preset"); placeholderText: "Optional: jump"; enabled: !root.backend.busy; onTextEdited: root.backend.setFormValue("align", "preset", text) } }
+            ColumnLayout { Layout.fillWidth: true; StyledText { text: "Range"; color: Colours.palette.m3onSurfaceVariant }; StyledTextField { id: range; Layout.fillWidth: true; text: root.backend.formValue("align", "range"); placeholderText: "Optional: 1:5"; enabled: !root.backend.busy; onTextEdited: root.backend.setFormValue("align", "range", text) } }
+            ColumnLayout { Layout.fillWidth: true; StyledText { text: "Preview FPS"; color: Colours.palette.m3onSurfaceVariant }; StyledTextField { id: fps; Layout.fillWidth: true; text: root.backend.formValue("align", "fps"); placeholderText: "Optional"; enabled: !root.backend.busy; onTextEdited: root.backend.setFormValue("align", "fps", text) } }
         }
         RowLayout {
             Layout.alignment: Qt.AlignRight
@@ -58,10 +59,10 @@ PageBase {
         }
 
         SectionHeader { text: "Launchers" }
-        ActionRow { first: true; label: "Syncthing"; description: "Open the local Web UI"; icon: "sync"; buttonText: "Open"; onTriggered: root.backend.runAction("tools", "syncthing", {}) }
-        ActionRow { label: "Codex"; description: "Open the installed Codex CLI"; icon: "smart_toy"; buttonText: "Open"; onTriggered: root.backend.runAction("tools", "ai_codex", {}) }
-        ActionRow { label: "Claude"; description: "Open the installed Claude CLI"; icon: "smart_toy"; buttonText: "Open"; onTriggered: root.backend.runAction("tools", "ai_claude", {}) }
-        ActionRow { last: true; label: "Gemini"; description: "Open the installed Gemini CLI"; icon: "smart_toy"; buttonText: "Open"; onTriggered: root.backend.runAction("tools", "ai_gemini", {}) }
+        ActionRow { first: true; actionEnabled: !root.backend.busy; label: "Syncthing"; description: "Open the local Web UI"; icon: "sync"; buttonText: "Open"; onTriggered: root.backend.runAction("tools", "syncthing", {}) }
+        ActionRow { actionEnabled: !root.backend.busy; label: "Codex"; description: "Open the installed Codex CLI"; icon: "smart_toy"; buttonText: "Open"; onTriggered: root.backend.runAction("tools", "ai_codex", {}) }
+        ActionRow { actionEnabled: !root.backend.busy; label: "Claude"; description: "Open the installed Claude CLI"; icon: "smart_toy"; buttonText: "Open"; onTriggered: root.backend.runAction("tools", "ai_claude", {}) }
+        ActionRow { last: true; actionEnabled: !root.backend.busy; label: "Gemini"; description: "Open the installed Gemini CLI"; icon: "smart_toy"; buttonText: "Open"; onTriggered: root.backend.runAction("tools", "ai_gemini", {}) }
 
         SectionHeader { text: "Other checklist" }
         Repeater {
@@ -82,7 +83,7 @@ PageBase {
         FolderDialog {
             id: sourcePicker
             title: "Select PNG frame folder"
-            onAccepted: source.text = decodeURIComponent(selectedFolder.toString().replace("file://", ""))
+            onAccepted: { source.text = decodeURIComponent(selectedFolder.toString().replace("file://", "")); root.backend.setFormValue("align", "source", source.text) }
         }
     }
 
