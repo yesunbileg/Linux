@@ -10,6 +10,8 @@ Item {
     required property var backend
     anchors.fill: parent
     z: 105
+    focus: visible
+    Keys.onEscapePressed: root.backend.cancelConfirmation()
 
     Rectangle { anchors.fill: parent; color: Qt.rgba(0, 0, 0, 0.48) }
 

@@ -19,6 +19,7 @@ ConnectedRect {
     property bool first
     property bool last
     property bool actionEnabled: true
+    property bool reducedMotion: false
     signal triggered
 
     Layout.fillWidth: true
@@ -61,6 +62,8 @@ ConnectedRect {
 
         TextButton {
             enabled: root.actionEnabled
+            scale: pressed && !root.reducedMotion ? 0.98 : 1
+            Behavior on scale { NumberAnimation { duration: pressed ? 70 : 140; easing.type: Easing.OutCubic } }
             text: root.buttonText
             type: root.dangerous ? TextButton.Filled : TextButton.Tonal
             onClicked: root.triggered()

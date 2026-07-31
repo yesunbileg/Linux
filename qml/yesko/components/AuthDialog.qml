@@ -12,6 +12,8 @@ Item {
     anchors.fill: parent
     z: 100
     visible: backend.authVisible
+    focus: visible
+    Keys.onEscapePressed: root.close()
 
     function close(): void {
         password.text = "";
@@ -22,7 +24,7 @@ Item {
         anchors.fill: parent
         color: Qt.rgba(0, 0, 0, 0.48)
 
-        TapHandler { onTapped: root.close() }
+        // Modal authentication must not close when the backdrop is clicked.
     }
 
     StyledRect {

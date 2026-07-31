@@ -9,10 +9,19 @@ import qs.modules.yesko.components
 PageBase {
     id: root
     required property var backend
-    title: "Caelestia & Updates"
+    title: "Maintenance"
 
     readonly property var data: backend.moduleData("updates")
     readonly property var versions: data.versions ?? ({})
+    readonly property list<var> steps: ["Password confirmed", "Backup created", "Compatibility checked", "Updating Caelestia", "Restoring YESKO integration", "Final check"]
+
+    function stepState(index: int): string {
+        if (!root.backend.busy && root.backend.taskState === "success") return "Completed"
+        if (!root.backend.busy && root.backend.taskState === "error" && index <= 1) return "Failed"
+        if (root.backend.busy && index === 0 && root.backend.operationKind === "auth") return "Running"
+        if (root.backend.busy && index === 3) return "Running"
+        return "Waiting"
+    }
 
     ColumnLayout {
         anchors.horizontalCenter: parent.horizontalCenter
@@ -31,6 +40,17 @@ PageBase {
         InfoRow { last: true; label: "Rollback"; icon: "restore"; value: root.data.rollback_available ? "Available" : "Unavailable" }
 
         SectionHeader { text: "Update workflow" }
+        Repeater {
+            model: root.steps
+            delegate: InfoRow {
+                required property int index
+                first: index === 0
+                last: index === root.steps.length - 1
+                label: modelData
+                icon: root.stepState(index) === "Completed" ? "check_circle" : root.stepState(index) === "Failed" ? "error" : root.stepState(index) === "Running" ? "pending" : "schedule"
+                value: root.stepState(index)
+            }
+        }
         ActionRow {
             first: true
             label: "Compatibility preflight"
@@ -49,6 +69,14 @@ PageBase {
             onTriggered: root.backend.runUpdateOperation("reapply")
         }
         ActionRow {
+            label: "Create a backup"
+            description: "Save the current YESKO integration before changing it"
+            icon: "backup"
+            buttonText: "Create backup"
+            actionEnabled: !root.backend.busy
+            onTriggered: root.backend.runUpdateOperation("backup")
+        }
+        ActionRow {
             label: "Full GUI update"
             description: "Snapshot, update, reapply and verify"
             icon: "system_update"
@@ -65,10 +93,13 @@ PageBase {
             buttonText: "Rollback"
             dangerous: true
             actionEnabled: !root.backend.busy
-            onTriggered: root.backend.requestConfirmation("updates", "rollback", {}, false, "Rollback latest update", "Restore the latest complete custom-layer snapshot.", "Managed Caelestia, Hyprland integration, manifests, and runtime state from the snapshot.", "The current state is preserved until another snapshot is created.")
+            onTriggered: root.backend.requestConfirmation("updates", "rollback", {}, false, "Rollback latest update", "Restore the latest complete custom-layer snapshot from " + (root.data.last_backup ?? "the latest backup") + ".", "Managed Caelestia, Hyprland integration, manifests, and runtime state from the snapshot.", "The current state is preserved until another snapshot is created.")
         }
 
-        OutputCard { backend: root.backend }
+        SectionHeader { text: "Diagnostics" }
+        ActionRow { first: true; last: true; actionEnabled: !root.backend.busy; label: "Run system diagnostics"; description: "Check the installed YESKO components"; icon: "health_and_safety"; buttonText: "Run diagnostics"; onTriggered: root.backend.runTask("health", "full", {}) }
+
+        OutputCard { backend: root.backend; moduleName: "updates" }
     }
 
     Component.onCompleted: backend.refreshStatus("updates")

@@ -9,9 +9,12 @@ Item {
     required property var backend
     property int lastPage
     property int offset
+    property bool reducedMotion: false
     property Item currentItem
+    property int loadGeneration: 0
 
     function loadPage(index: int): void {
+        const generation = ++root.loadGeneration;
         if (currentItem)
             currentItem.destroy();
         const component = PageCompRegistry.pages[index];
@@ -20,6 +23,11 @@ Item {
             backend: root.backend
         });
         const attach = () => {
+            if (generation !== root.loadGeneration) {
+                if (incubator.object)
+                    incubator.object.destroy();
+                return;
+            }
             incubator.object.anchors.fill = container;
             root.currentItem = incubator.object;
         };
@@ -45,7 +53,10 @@ Item {
             transition.complete();
             root.offset = root.Tokens.padding.extraLarge * (root.nState.currentPageIdx > root.lastPage ? 1 : -1);
             root.lastPage = root.nState.currentPageIdx;
-            transition.start();
+            if (root.reducedMotion)
+                root.loadPage(root.nState.currentPageIdx);
+            else
+                transition.start();
         }
     }
 

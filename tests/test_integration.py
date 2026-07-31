@@ -53,6 +53,19 @@ class IntegrationTests(unittest.TestCase):
                                 text=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, check=False)
         self.assertEqual(result.returncode, 0, result.stdout)
 
+    def test_user_navigation_and_safety_contract(self) -> None:
+        registry = (ROOT / "qml/yesko/PageRegistry.qml").read_text(encoding="utf-8")
+        self.assertEqual(registry.count("{ label:"), 7)
+        self.assertIn('label: "Input"', registry)
+        self.assertIn('label: "Maintenance"', registry)
+        tools = (ROOT / "qml/yesko/pages/ToolsPage.qml").read_text(encoding="utf-8")
+        self.assertNotIn("Other checklist", tools)
+        output = (ROOT / "qml/yesko/components/OutputCard.qml").read_text(encoding="utf-8")
+        self.assertIn("Show technical details", output)
+        backend = (ROOT / "qml/yesko/Backend.qml").read_text(encoding="utf-8")
+        self.assertIn("operationModule", backend)
+        self.assertIn("operationStartedAt", backend)
+
 
 if __name__ == "__main__":
     unittest.main()

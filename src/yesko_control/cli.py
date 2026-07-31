@@ -8,7 +8,7 @@ import sys
 from typing import Any
 
 from .core import ControlError, action, snapshot, status, stream_task
-from .update import preflight, reapply, rollback, run_update
+from .update import create_snapshot, preflight, reapply, rollback, run_update
 
 
 def _params(values: list[str]) -> dict[str, str]:
@@ -47,7 +47,7 @@ def parser() -> argparse.ArgumentParser:
     task.add_argument("--param", action="append", default=[])
     task.add_argument("--json-lines", action="store_true", required=True)
     update = commands.add_parser("update")
-    update.add_argument("operation", choices=("check", "run", "reapply", "rollback"))
+    update.add_argument("operation", choices=("check", "backup", "run", "reapply", "rollback"))
     update.add_argument("--snapshot")
     update.add_argument("--auth-stdin", action="store_true")
     update.add_argument("--json", action="store_true")
@@ -76,6 +76,8 @@ def main(argv: list[str] | None = None) -> int:
             payload = preflight()
         elif args.operation == "reapply":
             payload = reapply()
+        elif args.operation == "backup":
+            payload = {"ok": True, "action": "backup", "state": "success", "snapshot": str(create_snapshot())}
         elif args.operation == "rollback":
             payload = rollback(args.snapshot)
         else:

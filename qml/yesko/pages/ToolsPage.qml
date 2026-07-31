@@ -64,21 +64,7 @@ PageBase {
         ActionRow { actionEnabled: !root.backend.busy; label: "Claude"; description: "Open the installed Claude CLI"; icon: "smart_toy"; buttonText: "Open"; onTriggered: root.backend.runAction("tools", "ai_claude", {}) }
         ActionRow { last: true; actionEnabled: !root.backend.busy; label: "Gemini"; description: "Open the installed Gemini CLI"; icon: "smart_toy"; buttonText: "Open"; onTriggered: root.backend.runAction("tools", "ai_gemini", {}) }
 
-        SectionHeader { text: "Other checklist" }
-        Repeater {
-            model: root.data.checklist ?? []
-            ToggleRow {
-                required property var modelData
-                required property int index
-                first: index === 0
-                last: index === (root.data.checklist?.length ?? 0) - 1
-                text: modelData.label
-                checked: modelData.checked === true
-                onToggled: root.backend.runAction("tools", "checklist_toggle", { index: index })
-            }
-        }
-
-        OutputCard { backend: root.backend }
+        OutputCard { backend: root.backend; moduleName: "tools" }
 
         FolderDialog {
             id: sourcePicker

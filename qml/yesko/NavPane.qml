@@ -12,7 +12,13 @@ import qs.modules.nexus as NexusModule
 ColumnLayout {
     id: root
     required property NexusModule.NexusState nState
+    required property var backend
     spacing: Tokens.spacing.large
+
+    function focusSearch(): void { search.forceActiveFocus(); }
+
+    Shortcut { sequence: "Ctrl+K"; onActivated: root.focusSearch() }
+    Shortcut { sequence: "Ctrl+R"; onActivated: root.backend.refreshSnapshot() }
 
     SearchBar {
         id: search
@@ -53,10 +59,17 @@ ColumnLayout {
                     readonly property bool categoryEnd: index === PageRegistry.pages.length - 1 || PageRegistry.pages[index + 1].category !== modelData.category
 
                     visible: matches
+                    activeFocusOnTab: true
+                    Keys.onReturnPressed: root.nState.currentPageIdx = item.index
+                    Keys.onSpacePressed: root.nState.currentPageIdx = item.index
+                    Keys.onUpPressed: if (index > 0) root.nState.currentPageIdx = index - 1
+                    Keys.onDownPressed: if (index < PageRegistry.pages.length - 1) root.nState.currentPageIdx = index + 1
                     Layout.fillWidth: true
                     Layout.topMargin: index !== 0 && categoryStart ? Tokens.spacing.medium : 0
                     implicitHeight: visible ? row.implicitHeight + Tokens.padding.large * 2 : 0
                     color: selected ? Colours.palette.m3secondaryContainer : Colours.layer(Colours.palette.m3surfaceContainerHigh, 2)
+                    border.width: activeFocus ? 2 : 0
+                    border.color: Colours.palette.m3primary
                     topLeftRadius: selected ? Tokens.rounding.extraLargeIncreased : categoryStart ? Tokens.rounding.extraLarge : Tokens.rounding.extraSmall
                     topRightRadius: topLeftRadius
                     bottomLeftRadius: selected ? Tokens.rounding.extraLargeIncreased : categoryEnd ? Tokens.rounding.extraLarge : Tokens.rounding.extraSmall

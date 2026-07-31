@@ -537,7 +537,7 @@ def task_command(module: str, name: str, params: Mapping[str, str]) -> list[str]
             raise ControlError("a valid http(s) URL is required")
         mode = params.get("mode", "video-1080")
         extras = params.get("extras", "none")
-        if mode not in {"video-1080", "video-720", "video-best", "audio-m4a", "audio-mp3", "playlist"}:
+        if mode not in {"video-1080", "video-720", "video-480", "video-best", "audio-m4a", "audio-mp3", "playlist"}:
             raise ControlError("invalid download mode")
         if extras not in {"none", "thumbnail", "subs", "thumbnail-subs", "cover", "cover-thumbnail"}:
             raise ControlError("invalid download extras")

@@ -35,10 +35,19 @@ PageBase {
         InfoRow { label: "Last update check"; icon: "update"; value: root.overview.last_update ?? "Not checked" }
         InfoRow { last: true; label: "Last backup"; icon: "backup"; value: root.overview.last_backup ?? "No backup yet" }
 
-        SectionHeader { text: "Control Center" }
-        InfoRow { first: true; label: "Refresh policy"; icon: "refresh"; value: "Open / manual / after action" }
-        InfoRow { label: "Background polling"; icon: "timer_off"; value: "None" }
-        InfoRow { last: true; label: "Terminal fallback"; icon: "terminal"; value: "yesko unchanged" }
+        SectionHeader { text: "Needs attention" }
+        StyledRect {
+            Layout.fillWidth: true
+            visible: (root.backend.moduleData("battery").end_threshold ?? 80) !== 80 || root.backend.moduleData("network").health !== "pass"
+            color: Colours.tPalette.m3surfaceContainerHigh
+            radius: Tokens.rounding.large
+            implicitHeight: attentionText.implicitHeight + Tokens.padding.large * 2
+            StyledText { id: attentionText; anchors.fill: parent; anchors.margins: Tokens.padding.large; text: (root.backend.moduleData("battery").end_threshold ?? 80) !== 80 ? "Battery protection is disabled. Open Power to choose Safe 80%." : "Network status needs attention. Open Network & Security to test DNS."; wrapMode: Text.Wrap; color: Colours.palette.m3onSurfaceVariant }
+        }
+
+        SectionHeader { text: "Quick actions" }
+        ActionRow { first: true; actionEnabled: !root.backend.busy; label: "Lock sudo"; description: "End the current administrator session"; icon: "lock"; buttonText: "Lock sudo"; onTriggered: root.backend.runAction("network", "sudo_lock", {}) }
+        ActionRow { last: true; actionEnabled: !root.backend.busy; label: "Safe 80% battery"; description: "Protect the battery with the saved safe limit"; icon: "battery_5_bar"; buttonText: "Choose Safe 80%"; dangerous: true; onTriggered: root.backend.requestConfirmation("battery", "safe", {}, true, "Restore 80% protection", "The saved safe charging thresholds will be restored.", "Battery threshold files.", "You can return to full mode from Power.") }
 
         ActionRow {
             Layout.topMargin: Tokens.spacing.large
@@ -51,5 +60,6 @@ PageBase {
             actionEnabled: !root.backend.busy
             onTriggered: root.backend.refreshSnapshot()
         }
+
     }
 }

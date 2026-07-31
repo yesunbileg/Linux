@@ -2,6 +2,7 @@ pragma ComponentBehavior: Bound
 
 import QtQuick
 import Quickshell.Io
+import qs.services
 
 Item {
     id: root
@@ -16,8 +17,13 @@ Item {
     property bool busy
     property string operationKind: ""
     property string operationLabel: ""
+    property string operationModule: ""
+    property string lastOperationModule: ""
+    property string operationStartedAt: ""
+    property real operationProgress: -1
+    property var lastResult: ({})
     property var formState: ({
-        downloads: { url: "", output: "", mode: "video-1080", extras: "none" },
+        downloads: { url: "", output: "", mode: "video-1080", extras: "none", type: "video", quality: "Best", subs: "false", thumbnail: "false", cover: "false" },
         align: { source: "", anchor: "center", anchor_x: "", foot_line: "", preset: "", range: "", fps: "" },
         hotkeys: { key: "", text: "", id: "" }
     })
@@ -63,11 +69,14 @@ Item {
 
     function canStart(): bool { return !busy; }
 
-    function begin(kind: string, label: string): bool {
+    function begin(kind: string, label: string, moduleName: string = ""): bool {
         if (!canStart())
             return false;
         operationKind = kind;
         operationLabel = label;
+        operationModule = moduleName;
+        operationStartedAt = new Date().toLocaleTimeString();
+        operationProgress = -1;
         busy = true;
         return true;
     }
@@ -75,9 +84,11 @@ Item {
     function finish(): void {
         if (!busy)
             return;
+        lastOperationModule = operationModule;
         busy = false;
         operationKind = "";
         operationLabel = "";
+        operationModule = "";
         operationFinished();
         changed();
     }
@@ -95,7 +106,7 @@ Item {
     }
 
     function refreshSnapshot(): void {
-        if (snapshotProc.running || !begin("snapshot", "Refreshing status"))
+        if (snapshotProc.running || !begin("snapshot", "Refreshing status", "overview"))
             return;
         snapshotProc.exec([executable, "snapshot", "--json"]);
     }
@@ -108,7 +119,7 @@ Item {
     }
 
     function runAction(moduleName: string, actionName: string, values: var): void {
-        if (!begin("action", moduleName + " · " + actionName))
+        if (!begin("action", moduleName + " · " + actionName, moduleName))
             return;
         runActionConfirmed(moduleName, actionName, values);
     }
@@ -148,6 +159,9 @@ Item {
         authPurpose = purposeFor(moduleName, actionName);
         operationKind = "auth";
         operationLabel = authPurpose;
+        operationModule = moduleName;
+        operationStartedAt = new Date().toLocaleTimeString();
+        operationProgress = -1;
         busy = true;
         authVisible = true;
     }
@@ -168,6 +182,9 @@ Item {
         confirmationVisible = true;
         operationKind = "confirmation";
         operationLabel = title;
+        operationModule = moduleName;
+        operationStartedAt = new Date().toLocaleTimeString();
+        operationProgress = -1;
         busy = true;
     }
 
@@ -231,7 +248,7 @@ Item {
     }
 
     function runTask(moduleName: string, actionName: string, values: var): void {
-        if (!begin("task", moduleName + " · " + actionName))
+        if (!begin("task", moduleName + " · " + actionName, moduleName))
             return;
         output = "";
         taskState = "loading";
@@ -242,7 +259,7 @@ Item {
     }
 
     function runUpdateOperation(operation: string): void {
-        if (!begin("update", "Update · " + operation))
+        if (!begin("update", "Update · " + operation, "updates"))
             return;
         output = "";
         actionProc.exec([executable, "update", operation, "--json"]);
@@ -267,11 +284,24 @@ Item {
         const event = parse(raw);
         taskState = event.state ?? taskState;
         taskStage = event.stage ?? event.action ?? taskStage;
+        if (event.progress !== undefined)
+            operationProgress = Number(event.progress);
+        else if (operationKind === "update" && event.stage) {
+            const stages = { authentication: 8, snapshot: 20, preflight: 35, update: 60, reapply: 78, verify: 95, complete: 100 };
+            operationProgress = stages[event.stage] ?? operationProgress;
+        }
         if (event.message)
             output += (output.length ? "\n" : "") + event.message;
         if (event.error)
             output += (output.length ? "\n" : "") + event.error;
         changed();
+    }
+
+    function notifyResult(result: var): void {
+        if (result.state === "success")
+            Toaster.toast("Done", "The YESKO action completed.", "check_circle");
+        else if (result.state === "error" || result.state === "cancelled")
+            Toaster.toast(result.state === "cancelled" ? "Task stopped" : "Action failed", "Your previous state was kept where possible.", result.state === "cancelled" ? "cancel" : "error");
     }
 
     Component.onDestruction: cancelCurrent()
@@ -280,7 +310,8 @@ Item {
         id: snapshotProc
         stdout: StdioCollector { id: snapshotOut }
         onExited: (code, status) => {
-            root.snapshotData = root.parse(snapshotOut.text);
+            root.lastResult = root.parse(snapshotOut.text);
+            root.snapshotData = root.lastResult;
             root.finish();
         }
     }
@@ -297,8 +328,11 @@ Item {
         stderr: StdioCollector { id: actionErr }
         onExited: (code, status) => {
             const result = root.parse(actionOut.text);
+            root.lastResult = result;
             root.output = result.output ?? result.error ?? actionErr.text;
             root.taskState = result.state ?? (code === 0 ? "success" : "error");
+            result.state = root.taskState;
+            root.notifyResult(result);
             root.finish();
             if (root.statusModule)
                 root.refreshStatus(root.statusModule);
@@ -312,8 +346,11 @@ Item {
         stderr: StdioCollector { id: authErr }
         onExited: (code, status) => {
             const result = root.parse(authOut.text);
+            root.lastResult = result;
             root.output = result.output ?? result.error ?? authErr.text;
             root.taskState = result.state ?? (code === 0 ? "success" : "error");
+            result.state = root.taskState;
+            root.notifyResult(result);
             root.finish();
             if (root.statusModule)
                 root.refreshStatus(root.statusModule);

@@ -12,6 +12,8 @@ Item {
     signal stopAndClose
     anchors.fill: parent
     z: 110
+    focus: visible
+    Keys.onEscapePressed: root.stopAndClose()
 
     Rectangle { anchors.fill: parent; color: Qt.rgba(0, 0, 0, 0.48) }
 

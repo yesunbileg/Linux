@@ -8,9 +8,12 @@ import qs.services
 StyledRect {
     id: root
     required property var backend
+    property string moduleName: ""
+    property bool detailsVisible: false
 
     Layout.fillWidth: true
-    visible: backend.output.length > 0 || backend.busy || backend.taskState !== "idle"
+    readonly property string shownModule: backend.busy ? backend.operationModule : backend.lastOperationModule
+    visible: (shownModule === moduleName || (moduleName === "media" && shownModule === "downloads") || (moduleName === "hotkeys" && shownModule === "touchpad") || moduleName === "overview") && (backend.output.length > 0 || backend.busy || backend.taskState !== "idle")
     color: Colours.tPalette.m3surfaceContainerHigh
     radius: Tokens.rounding.large
     implicitHeight: layout.implicitHeight + Tokens.padding.large * 2
@@ -39,7 +42,7 @@ StyledRect {
 
             StyledText {
                 Layout.fillWidth: true
-                text: root.backend.busy ? "Working · " + root.backend.taskStage : root.backend.taskState
+                text: root.backend.busy ? "Working · " + root.backend.taskStage : root.backend.taskState === "error" ? "Action failed" : root.backend.taskState === "success" ? "Done ✓" : root.backend.taskState
                 font: Tokens.font.label.medium
             }
 
@@ -53,7 +56,23 @@ StyledRect {
 
         StyledText {
             Layout.fillWidth: true
+            visible: root.backend.taskState === "error"
+            text: "The action could not be completed. Your previous state was kept where possible. Try again or show technical details."
+            wrapMode: Text.Wrap
+            color: Colours.palette.m3error
+            font: Tokens.font.body.medium
+        }
+
+        TextButton {
             visible: root.backend.output.length > 0
+            text: root.detailsVisible ? "Hide technical details" : "Show technical details"
+            type: TextButton.Text
+            onClicked: root.detailsVisible = !root.detailsVisible
+        }
+
+        StyledText {
+            Layout.fillWidth: true
+            visible: root.detailsVisible
             text: root.backend.output
             wrapMode: Text.WrapAnywhere
             color: Colours.palette.m3onSurfaceVariant

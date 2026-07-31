@@ -67,7 +67,7 @@ Item {
     }
 
     ConnectedRect {
-        visible: root.backend.busy
+        visible: root.backend.busy || root.backend.taskState !== "idle"
         anchors.right: closeRect.left
         anchors.rightMargin: Tokens.spacing.small
         anchors.top: parent.top
@@ -77,8 +77,8 @@ Item {
             anchors.fill: parent
             anchors.margins: Tokens.padding.small
             MaterialIcon { text: "pending_actions"; color: Colours.palette.m3primary }
-            StyledText { id: taskText; text: root.backend.operationLabel + " · " + (root.backend.taskState || "running"); color: Colours.palette.m3onSurface; elide: Text.ElideRight; Layout.maximumWidth: 260 }
-            TextButton { id: cancelTask; text: "Stop"; type: TextButton.Text; onClicked: root.backend.cancelCurrent() }
+            StyledText { id: taskText; text: root.backend.busy ? root.backend.operationLabel + " · " + (root.backend.operationProgress >= 0 ? Math.round(root.backend.operationProgress) + "%" : (root.backend.taskStage || "running")) + " · started " + root.backend.operationStartedAt : (root.backend.taskState === "success" ? "Done ✓" : root.backend.taskState === "error" ? "Action failed" : "Task cancelled"); color: root.backend.taskState === "error" ? Colours.palette.m3error : Colours.palette.m3onSurface; elide: Text.ElideRight; Layout.maximumWidth: 330 }
+            TextButton { id: cancelTask; visible: root.backend.busy; text: "Stop task"; type: TextButton.Text; onClicked: root.backend.cancelCurrent() }
         }
     }
 
@@ -89,7 +89,8 @@ Item {
         anchors.left: parent.left
         anchors.margins: Tokens.padding.large
         nState: nState
-        width: Math.min(Tokens.sizes.nexus.maxNavWidth, Math.round(root.width / 3))
+        backend: root.backend
+        width: Math.min(280, Math.max(220, Math.round(root.width * 0.26)))
     }
 
     Pages {
