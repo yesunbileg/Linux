@@ -24,6 +24,7 @@ PageBase {
     readonly property bool audioSelected: backend.formValue("downloads", "type", "video") === "audio"
     readonly property var mediaData: backend.moduleData("media")
     readonly property string currentUrl: backend.formValue("downloads", "url")
+    readonly property string downloadUrl: currentUrl.length ? currentUrl : activeMediaUrl
     readonly property var activePlayer: Players.active
     readonly property string activeMediaUrl: activePlayer ? String(activePlayer.metadata["xesam:url"] ?? "") : ""
     readonly property string activeArtUrl: Players.getArtUrl(activePlayer)
@@ -486,9 +487,9 @@ PageBase {
                 icon: "download"
                 type: IconButton.Filled
                 isRound: true
-                enabled: /^https?:\/\/[^\s]+$/.test(root.currentUrl) && !root.backend.busy
+                disabled: !/^https?:\/\/[^\s]+$/.test(root.downloadUrl) || root.backend.busy
                 onClicked: root.backend.runTask("downloads", "download", {
-                    url: root.currentUrl,
+                    url: root.downloadUrl,
                     output: mediaOutput.text,
                     mode: root.downloadMode(),
                     extras: root.downloadExtras()
