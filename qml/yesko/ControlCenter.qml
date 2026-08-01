@@ -80,7 +80,7 @@ Item {
             anchors.fill: parent
             anchors.margins: Tokens.padding.small
             MaterialIcon { text: "pending_actions"; color: Colours.palette.m3primary }
-            StyledText { id: taskText; text: root.backend.busy ? root.backend.operationLabel + " · " + (root.backend.operationProgress >= 0 ? Math.round(root.backend.operationProgress) + "%" : (root.backend.taskStage || "running")) + " · started " + root.backend.operationStartedAt : (root.backend.taskState === "success" ? "Done ✓" : root.backend.taskState === "error" ? "Action failed" : "Task cancelled"); color: root.backend.taskState === "error" ? Colours.palette.m3error : Colours.palette.m3onSurface; elide: Text.ElideRight; Layout.maximumWidth: 330 }
+            StyledText { id: taskText; text: root.backend.busy ? root.backend.operationLabel + " · " + (root.backend.operationModule === "downloads" ? (root.backend.taskStage || "downloading") : (root.backend.operationProgress >= 0 ? Math.round(root.backend.operationProgress) + "%" : (root.backend.taskStage || "running"))) + " · started " + root.backend.operationStartedAt : (root.backend.taskState === "success" ? "Done ✓" : root.backend.taskState === "error" ? "Action failed" : "Task cancelled"); color: root.backend.taskState === "error" ? Colours.palette.m3error : Colours.palette.m3onSurface; elide: Text.ElideRight; Layout.maximumWidth: 330 }
             TextButton { id: cancelTask; visible: root.backend.busy; text: "Stop task"; type: TextButton.Text; onClicked: root.backend.cancelCurrent() }
         }
     }
