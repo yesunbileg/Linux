@@ -35,13 +35,13 @@ PageBase {
     readonly property string mediaChannel: backend.downloadProbeUrl === currentUrl ? String(backend.downloadProbeData.channel ?? "") : ""
     readonly property bool downloadRunning: backend.busy && backend.operationModule === "downloads"
     readonly property list<MenuItem> videoItems: [
-        MenuItem { text: "MP4 · Best"; activeText: "Video"; activeIcon: "movie"; trailingIcon: "check" },
+        MenuItem { text: "MP4 · Best"; activeText: "Video"; activeIcon: "movie"; trailingIcon: "toggle_on" },
         MenuItem { text: "MP4 · 1080p"; activeText: "Video"; activeIcon: "movie" },
         MenuItem { text: "MP4 · 720p"; activeText: "Video"; activeIcon: "movie" },
         MenuItem { text: "MP4 · 480p"; activeText: "Video"; activeIcon: "movie" }
     ]
     readonly property list<MenuItem> audioItems: [
-        MenuItem { text: "M4A · Best available"; activeText: "Audio"; activeIcon: "audio_file"; trailingIcon: "check" },
+        MenuItem { text: "M4A · Best available"; activeText: "Audio"; activeIcon: "audio_file"; trailingIcon: "toggle_on" },
         MenuItem { text: "MP3 · Best available"; activeText: "Audio"; activeIcon: "audio_file" }
     ]
     readonly property MenuItem activeVideoItem: videoItems.find(item => item.text.endsWith(backend.formValue("downloads", "quality", "Best") === "Best" ? "Best" : backend.formValue("downloads", "quality"))) ?? videoItems[0]
@@ -51,9 +51,9 @@ PageBase {
 
     function updateMenuChecks(): void {
         for (const item of videoItems)
-            item.trailingIcon = item === activeVideoItem ? "check" : "";
+            item.trailingIcon = item === activeVideoItem ? "toggle_on" : "toggle_off";
         for (const item of audioItems)
-            item.trailingIcon = item === activeAudioItem ? "check" : "";
+            item.trailingIcon = item === activeAudioItem ? "toggle_on" : "toggle_off";
     }
 
     function syncActiveMedia(): void {
@@ -201,17 +201,6 @@ PageBase {
                 }
             }
 
-            StyledSwitch {
-                id: videoModeSwitch
-
-                anchors.left: videoSelector.right
-                anchors.leftMargin: Tokens.spacing.extraSmall
-                anchors.verticalCenter: videoSelector.verticalCenter
-                checked: !root.audioSelected
-                enabled: !root.downloadRunning
-                onToggled: root.backend.setFormValue("downloads", "type", "video")
-            }
-
             SplitButton {
                 id: audioSelector
 
@@ -235,17 +224,6 @@ PageBase {
                     root.backend.setFormValue("downloads", "audio_format", item.text.split(" · ")[0]);
                     root.updateMenuChecks();
                 }
-            }
-
-            StyledSwitch {
-                id: audioModeSwitch
-
-                anchors.right: audioSelector.left
-                anchors.rightMargin: Tokens.spacing.extraSmall
-                anchors.verticalCenter: audioSelector.verticalCenter
-                checked: root.audioSelected
-                enabled: !root.downloadRunning
-                onToggled: root.backend.setFormValue("downloads", "type", "audio")
             }
 
             IconButton {
