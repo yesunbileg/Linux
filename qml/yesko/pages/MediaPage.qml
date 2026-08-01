@@ -254,6 +254,97 @@ PageBase {
                 }
             }
 
+            // Keep advanced options in the same visual control strip as the
+            // media selectors and link action. The panel itself opens upward
+            // so it never adds a separate page row.
+            Item {
+                id: advancedDock
+
+                anchors.left: parent.left
+                anchors.bottom: parent.bottom
+                anchors.margins: Tokens.padding.medium
+                implicitWidth: advancedButton.implicitWidth
+                implicitHeight: advancedButton.implicitHeight
+                z: root.advancedExpanded ? 20 : 6
+
+                SplitButton {
+                    id: advancedButton
+
+                    anchors.left: parent.left
+                    anchors.bottom: parent.bottom
+                    type: SplitButton.Tonal
+                    fallbackIcon: "tune"
+                    fallbackText: "Advanced"
+                    menuItems: []
+                    expanded: root.advancedExpanded
+                    menuOnTop: true
+                    stateLayer.onClicked: root.advancedExpanded = !root.advancedExpanded
+                    onExpandedChanged: {
+                        if (expanded !== root.advancedExpanded)
+                            root.advancedExpanded = expanded;
+                    }
+                }
+
+                StyledRect {
+                    id: advancedPanel
+
+                    anchors.left: advancedButton.left
+                    anchors.bottom: advancedButton.top
+                    width: Math.min(root.cappedWidth, 430)
+                    implicitHeight: advancedRows.implicitHeight + Tokens.padding.small * 2
+                    visible: root.advancedExpanded
+                    color: Colours.tPalette.m3surfaceContainerHigh
+                    radius: Tokens.rounding.large
+                    border.width: 1
+                    border.color: Colours.palette.m3outlineVariant
+
+                    ColumnLayout {
+                        id: advancedRows
+
+                        anchors.fill: parent
+                        anchors.margins: Tokens.padding.small
+                        spacing: Tokens.spacing.extraSmall / 2
+
+                        ToggleRow {
+                            first: true
+                            text: "Thumbnail"
+                            subtext: "Save a copy beside the downloaded media"
+                            checked: root.backend.formValue("downloads", "thumbnail") === "true"
+                            enabled: !root.downloadRunning
+                            onToggled: root.backend.setFormValue("downloads", "thumbnail", checked ? "true" : "false")
+                        }
+
+                        ToggleRow {
+                            text: "Lyrics"
+                            subtext: "Show the floating lyrics overlay"
+                            checked: root.mediaData.floating_visible === true
+                            enabled: !root.backend.busy
+                            onToggled: root.backend.runAction("media", checked ? "show" : "hide", {})
+                        }
+
+                        ToggleRow {
+                            visible: !root.audioSelected
+                            last: !root.audioSelected
+                            text: "Subtitles"
+                            subtext: "Download and embed captions when available"
+                            checked: root.backend.formValue("downloads", "subs") === "true"
+                            enabled: !root.downloadRunning
+                            onToggled: root.backend.setFormValue("downloads", "subs", checked ? "true" : "false")
+                        }
+
+                        ToggleRow {
+                            visible: root.audioSelected
+                            last: root.audioSelected
+                            text: "Cover art"
+                            subtext: "Embed the video thumbnail in the audio file"
+                            checked: root.backend.formValue("downloads", "cover") === "true"
+                            enabled: !root.downloadRunning
+                            onToggled: root.backend.setFormValue("downloads", "cover", checked ? "true" : "false")
+                        }
+                    }
+                }
+            }
+
             Loader {
                 anchors.centerIn: parent
                 active: root.backend.downloadProbeBusy
@@ -380,109 +471,20 @@ PageBase {
                 enabled: !root.downloadRunning
                 onClicked: mediaPicker.open()
             }
-        }
 
-        Item {
-            id: advancedDock
-
-            Layout.fillWidth: true
-            implicitHeight: advancedButton.implicitHeight
-            z: root.advancedExpanded ? 20 : 0
-
-            SplitButton {
-                id: advancedButton
-
-                anchors.left: parent.left
-                anchors.bottom: parent.bottom
-                type: SplitButton.Tonal
-                fallbackIcon: "tune"
-                fallbackText: "Advanced"
-                menuItems: []
-                expanded: root.advancedExpanded
-                menuOnTop: true
-                stateLayer.onClicked: root.advancedExpanded = !root.advancedExpanded
-                onExpandedChanged: {
-                    if (expanded !== root.advancedExpanded)
-                        root.advancedExpanded = expanded;
-                }
+            IconButton {
+                icon: "download"
+                tooltipText: root.downloadRunning ? "Downloading…" : "Download"
+                type: IconButton.Filled
+                isRound: true
+                enabled: /^https?:\/\/[^\s]+$/.test(root.currentUrl) && !root.backend.busy
+                onClicked: root.backend.runTask("downloads", "download", {
+                    url: root.currentUrl,
+                    output: mediaOutput.text,
+                    mode: root.downloadMode(),
+                    extras: root.downloadExtras()
+                })
             }
-
-            StyledRect {
-                id: advancedPanel
-
-                anchors.left: advancedButton.left
-                anchors.bottom: advancedButton.top
-                width: Math.min(root.cappedWidth, 430)
-                implicitHeight: advancedRows.implicitHeight + Tokens.padding.small * 2
-                visible: root.advancedExpanded
-                color: Colours.tPalette.m3surfaceContainerHigh
-                radius: Tokens.rounding.large
-                border.width: 1
-                border.color: Colours.palette.m3outlineVariant
-
-                ColumnLayout {
-                    id: advancedRows
-
-                    anchors.fill: parent
-                    anchors.margins: Tokens.padding.small
-                    spacing: Tokens.spacing.extraSmall / 2
-
-                    ToggleRow {
-                        first: true
-                        text: "Thumbnail"
-                        subtext: "Save a copy beside the downloaded media"
-                        checked: root.backend.formValue("downloads", "thumbnail") === "true"
-                        enabled: !root.downloadRunning
-                        onToggled: root.backend.setFormValue("downloads", "thumbnail", checked ? "true" : "false")
-                    }
-
-                    ToggleRow {
-                        text: "Lyrics"
-                        subtext: "Show the floating lyrics overlay"
-                        checked: root.mediaData.floating_visible === true
-                        enabled: !root.backend.busy
-                        onToggled: root.backend.runAction("media", checked ? "show" : "hide", {})
-                    }
-
-                    ToggleRow {
-                        visible: !root.audioSelected
-                        last: !root.audioSelected
-                        text: "Subtitles"
-                        subtext: "Download and embed captions when available"
-                        checked: root.backend.formValue("downloads", "subs") === "true"
-                        enabled: !root.downloadRunning
-                        onToggled: root.backend.setFormValue("downloads", "subs", checked ? "true" : "false")
-                    }
-
-                    ToggleRow {
-                        visible: root.audioSelected
-                        last: root.audioSelected
-                        text: "Cover art"
-                        subtext: "Embed the video thumbnail in the audio file"
-                        checked: root.backend.formValue("downloads", "cover") === "true"
-                        enabled: !root.downloadRunning
-                        onToggled: root.backend.setFormValue("downloads", "cover", checked ? "true" : "false")
-                    }
-                }
-            }
-        }
-
-        IconTextButton {
-            Layout.alignment: Qt.AlignHCenter
-            icon: "download"
-            text: root.downloadRunning ? "Downloading…" : "Download"
-            font: Tokens.font.body.large
-            isRound: true
-            type: IconTextButton.Filled
-            horizontalPadding: Tokens.padding.extraLarge
-            verticalPadding: Tokens.padding.medium
-            disabled: !/^https?:\/\/[^\s]+$/.test(root.currentUrl) || root.backend.busy
-            onClicked: root.backend.runTask("downloads", "download", {
-                url: root.currentUrl,
-                output: mediaOutput.text,
-                mode: root.downloadMode(),
-                extras: root.downloadExtras()
-            })
         }
 
         OutputCard {
