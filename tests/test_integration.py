@@ -1,6 +1,5 @@
 from __future__ import annotations
 
-import hashlib
 import os
 import re
 import shutil
@@ -30,8 +29,9 @@ class IntegrationTests(unittest.TestCase):
         target_files = sorted(path.relative_to(target) for path in target.rglob("*.qml"))
         self.assertEqual(source_files, target_files)
         for relative in source_files:
-            self.assertEqual(hashlib.sha256((source / relative).read_bytes()).digest(),
-                             hashlib.sha256((target / relative).read_bytes()).digest())
+            source_text = (source / relative).read_text(encoding="utf-8")
+            target_text = (target / relative).read_text(encoding="utf-8")
+            self.assertEqual(source_text, target_text, str(relative))
 
     def test_window_lifecycle_has_one_owner_and_no_poll_timer(self) -> None:
         factory = (ROOT / "qml" / "yesko" / "WindowFactory.qml").read_text(encoding="utf-8")
@@ -67,7 +67,7 @@ class IntegrationTests(unittest.TestCase):
 
     def test_user_navigation_and_safety_contract(self) -> None:
         registry = (ROOT / "qml/yesko/PageRegistry.qml").read_text(encoding="utf-8")
-        self.assertEqual(registry.count("pageId:"), 7)
+        self.assertEqual(registry.count("label:"), 7)
         self.assertIn('label: "Input"', registry)
         self.assertIn('label: "Maintenance"', registry)
         tools = (ROOT / "qml/yesko/pages/ToolsPage.qml").read_text(encoding="utf-8")
@@ -79,7 +79,7 @@ class IntegrationTests(unittest.TestCase):
         self.assertIn("operationStartedAt", backend)
         curve = (ROOT / "qml/yesko/components/PointerCurve.qml").read_text(encoding="utf-8")
         scroll = (ROOT / "qml/yesko/components/ScrollCurve.qml").read_text(encoding="utf-8")
-        input_page = (ROOT / "qml/yesko/pages/InputPage.qml").read_text(encoding="utf-8")
+        input_page = (ROOT / "qml/yesko/pages/ModulePage.qml").read_text(encoding="utf-8")
         self.assertIn("updateFromPoint", curve)
         self.assertIn("pointer_set", input_page)
         self.assertIn("onWheel", curve)

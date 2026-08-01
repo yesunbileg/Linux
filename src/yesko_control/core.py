@@ -220,7 +220,7 @@ def _status_human_summary(payload: Mapping[str, Any]) -> str:
         if dns.get("healthy") is False:
             return "DNS needs attention."
         if dns.get("managed") is True:
-            return "Managed DNS is protected."
+            return "Private NextDNS is healthy."
         if dns.get("managed") is False:
             return "Standard DNS is active."
         return "Network status is ready."
@@ -243,11 +243,14 @@ def _action_human_summary(payload: Mapping[str, Any]) -> str:
             ("battery", "safe"): "Safe 80% battery mode is active.",
             ("battery", "full"): "Full 100% battery mode is active.",
             ("battery", "auto"): "Automatic 100% to 80% battery mode is active.",
-            ("network", "dns_on"): "Managed DNS was enabled.",
+            ("battery", "full_timer"): "Temporary Full 100% mode is active.",
+            ("battery", "full_timer_cancel"): "Safe 80% protection was restored.",
+            ("network", "dns_on"): "Private NextDNS was enabled.",
             ("network", "dns_off"): "Standard DNS was restored.",
             ("network", "dns_rollback"): "The previous DNS configuration was restored.",
             ("network", "dns_check"): "DNS test completed.",
-            ("network", "sudo_lock"): "Administrator access was locked now.",
+            ("network", "dns_fallback_on"): "Automatic DNS fallback was enabled.",
+            ("network", "dns_fallback_off"): "Automatic DNS fallback was disabled.",
             ("hotkeys", "snippet_save"): "Text shortcut saved.",
             ("hotkeys", "snippet_delete"): "Text shortcut deleted.",
             ("downloads", "download"): "Download completed.",
@@ -258,7 +261,7 @@ def _action_human_summary(payload: Mapping[str, Any]) -> str:
         return exact.get((module, action), str(payload.get("output") or "Action completed."))
     exact = {
         "battery": "Battery mode could not be changed. The previous confirmed mode remains shown. Review details, then try again.",
-        "network": "The network or security change was not confirmed. Current status will be refreshed before another attempt.",
+        "network": "The DNS change was not confirmed. The previous resolver state remains active.",
         "downloads": "Download did not complete. A partial file may remain in the selected folder. Review details before retrying.",
         "hotkeys": "The text shortcut was not saved. Your unsaved text remains in the editor.",
         "touchpad": "Touchpad settings were not changed. Review details, then try again.",
@@ -445,6 +448,22 @@ def downloads_status() -> dict[str, Any]:
     return _status_from_command("downloads", [_command("downloader"), "--check"])
 
 
+def download_probe(url: str) -> dict[str, Any]:
+    if not is_valid_http_url(url):
+        raise ControlError("a valid http(s) URL with a host and path is required")
+    result = run_command([_command("downloader"), "--probe-json", url], timeout=45)
+    if not result.ok:
+        return command_payload(result, module="downloads", action="probe")
+    try:
+        candidates = [line.strip() for line in result.stdout.splitlines() if line.strip().startswith("{") and line.strip().endswith("}")]
+        detail = json.loads(candidates[-1]) if candidates else {}
+    except (json.JSONDecodeError, IndexError) as error:
+        raise ControlError("video metadata was not returned as JSON") from error
+    if not isinstance(detail, dict):
+        raise ControlError("video metadata response was invalid")
+    return {"ok": True, "module": "downloads", "action": "probe", "state": "success", "detail": detail, "updated_at": utc_now()}
+
+
 def battery_status() -> dict[str, Any]:
     payload = _status_from_command("battery", [_command("battery"), "status"])
     match = re.search(r"battery:\s*([0-9?]+)%?,\s*(.+)", payload["output"], re.I)
@@ -455,6 +474,8 @@ def battery_status() -> dict[str, Any]:
     normalized_output = payload["output"].lower()
     full_mode = "100 mode: on" in normalized_output
     auto_mode = "armed" in normalized_output
+    temporary_match = re.search(r"(?im)^\s*temporary\s+full\s*:\s*([^\n]+)$", payload["output"])
+    temporary_deadline = temporary_match.group(1).strip() if temporary_match else None
     mode = "auto" if auto_mode else "full" if full_mode else "safe" if end_threshold is not None and end_threshold <= 85 else "unknown"
     payload.update(
         capacity=capacity,
@@ -465,6 +486,8 @@ def battery_status() -> dict[str, Any]:
         auto_mode=auto_mode,
         mode=mode,
         protection_active=mode == "safe",
+        temporary_full_active=bool(temporary_deadline and temporary_deadline.lower() != "inactive"),
+        temporary_full_deadline=temporary_deadline,
     )
     return payload
 
@@ -508,6 +531,13 @@ def _normalize_dns_status(result: CommandResult) -> dict[str, Any]:
         ("available", "yes", "ready", "present"),
         ("unavailable", "no", "missing", "none"),
     )
+    fallback_enabled = _explicit_status_bool(
+        output,
+        (r"auto\s+fallback", r"fallback"),
+        ("enabled", "on", "active"),
+        ("disabled", "off", "inactive"),
+    )
+    fallback_state_match = re.search(r"(?im)^\s*fallback\s+state\s*[:=]\s*([^\n]+)$", output)
     summary = (
         "DNS unavailable" if not result.ok
         else "Protected" if managed is True and healthy is True
@@ -519,49 +549,10 @@ def _normalize_dns_status(result: CommandResult) -> dict[str, Any]:
     payload.update(
         managed=managed,
         healthy=healthy,
-        provider=provider_match.group(1).strip() if provider_match else None,
+        provider=provider_match.group(1).strip() if provider_match else ("NextDNS" if managed is True else None),
         rollback_available=rollback_available,
-        summary=summary,
-    )
-    return normalize_ui_payload(payload)
-
-
-def _normalize_sudo_status(result: CommandResult) -> dict[str, Any]:
-    payload = command_payload(result, module="network", action="sudo_status")
-    output = result.output
-    policy_match = re.search(
-        r"(?im)^\s*(?:timeout|policy|cache\s+timeout)\s*[:=]\s*(default|\d+)\s*(?:min(?:ute)?s?)?\s*$",
-        output,
-    )
-    policy_minutes: int | None = None
-    policy_default: bool | None = None
-    if policy_match:
-        value = policy_match.group(1).lower()
-        policy_default = value == "default"
-        policy_minutes = None if policy_default else int(value)
-    cache_active = _explicit_status_bool(
-        output,
-        (r"cache", r"session", r"ticket"),
-        ("active", "valid", "open", "yes"),
-        ("inactive", "invalid", "closed", "expired", "no"),
-    )
-    remaining_match = re.search(
-        r"(?im)^\s*(?:remaining|time\s+remaining)\s*[:=]\s*(\d+)\s*(?:min(?:ute)?s?)\s*$",
-        output,
-    )
-    remaining_minutes = int(remaining_match.group(1)) if remaining_match else None
-    summary = (
-        "Sudo status unavailable" if not result.ok
-        else "Default policy" if policy_default is True
-        else f"{policy_minutes} min policy" if policy_minutes is not None
-        else "Policy unknown"
-    )
-    payload.update(
-        policy_minutes=policy_minutes,
-        policy_default=policy_default,
-        cache_active=cache_active,
-        remaining_minutes=remaining_minutes,
-        remaining_reliable=remaining_minutes is not None,
+        auto_fallback=fallback_enabled,
+        fallback_state=fallback_state_match.group(1).strip() if fallback_state_match else ("private" if managed is True else "standard"),
         summary=summary,
     )
     return normalize_ui_payload(payload)
@@ -569,15 +560,13 @@ def _normalize_sudo_status(result: CommandResult) -> dict[str, Any]:
 
 def network_status() -> dict[str, Any]:
     dns = run_command([_command("dns"), "status"])
-    sudo = run_command([_command("sudo_session"), "status"])
     return {
-        "ok": dns.ok and sudo.ok,
+        "ok": dns.ok,
         "module": "network",
         "action": "status",
-        "state": "ready" if dns.ok and sudo.ok else "degraded",
-        "health": "pass" if dns.ok and sudo.ok else "warn",
+        "state": "ready" if dns.ok else "degraded",
+        "health": "pass" if dns.ok else "warn",
         "dns": _normalize_dns_status(dns),
-        "sudo": _normalize_sudo_status(sudo),
         "updated_at": utc_now(),
     }
 
@@ -784,7 +773,7 @@ def _diagnostic_module(label: str) -> str | None:
         "input": ("input", "hotkey", "hotkeys", "touchpad", "gesture", "keyboard", "snippet"),
         "media": ("media", "lyrics", "download", "downloads", "yt dlp", "audio", "video"),
         "power": ("power", "battery", "charge", "charging"),
-        "network": ("network", "dns", "sudo", "resolver", "internet"),
+        "network": ("network", "dns", "resolver", "internet"),
         "maintenance": ("maintenance", "update", "updates", "overlay", "integration", "caelestia", "quickshell", "backup", "rollback"),
         "tools": ("tools", "tool", "syncthing", "codex", "claude", "gemini", "align"),
         "core": ("core", "overall", "system", "yesko"),
@@ -1017,9 +1006,9 @@ def _set_hotkeys_enabled(enabled: bool) -> dict[str, Any]:
 
 PRIVILEGED_ACTIONS = {
     ("battery", "full"), ("battery", "safe"), ("battery", "auto"), ("battery", "install_timer"),
+    ("battery", "full_timer"), ("battery", "full_timer_cancel"),
     ("network", "dns_on"), ("network", "dns_off"), ("network", "dns_rollback"),
-    ("network", "sudo_5"), ("network", "sudo_15"), ("network", "sudo_30"),
-    ("network", "sudo_reset"),
+    ("network", "dns_fallback_on"), ("network", "dns_fallback_off"),
 }
 
 
@@ -1028,14 +1017,20 @@ def _broker_path() -> str:
     return override or str(project_root() / "libexec" / "yesko-auth-broker")
 
 
-def privileged_action(module: str, action: str) -> dict[str, Any]:
+def privileged_action(module: str, action: str, params: Mapping[str, str] | None = None) -> dict[str, Any]:
     if (module, action) not in PRIVILEGED_ACTIONS:
         raise ControlError("action is not in the privileged allowlist")
     broker = _broker_path()
     if not os.access(broker, os.X_OK):
         raise ControlError("authentication broker is not installed; run yesko-control update reapply")
     # stdin is inherited deliberately: Python never reads or stores the password.
-    result = run_command([broker, module, action], timeout=125, stdin=None)
+    command = [broker, module, action]
+    if action == "full_timer":
+        duration = str((params or {}).get("duration", ""))
+        if not re.fullmatch(r"[1-9][0-9]{0,3}", duration):
+            raise ControlError("temporary full duration must be a positive number of minutes")
+        command.append(duration)
+    result = run_command(command, timeout=125, stdin=None)
     return command_payload(result, module=module, action=action)
 
 
@@ -1043,7 +1038,7 @@ def _action_raw(module: str, name: str, params: Mapping[str, str], *, auth_stdin
     if (module, name) in PRIVILEGED_ACTIONS:
         if not auth_stdin:
             raise ControlError("this action requires --auth-stdin")
-        return privileged_action(module, name)
+        return privileged_action(module, name, params)
 
     command: list[str] | None = None
     if module == "hotkeys" and name in {"snippet_save", "snippet_delete"}:
@@ -1083,8 +1078,12 @@ def _action_raw(module: str, name: str, params: Mapping[str, str], *, auth_stdin
             command = [_command("lyrics_library"), "--list"]
     elif module == "network" and name == "dns_check":
         command = [_command("dns"), "check"]
-    elif module == "network" and name == "sudo_lock":
-        command = [_command("sudo_session"), "lock"]
+    elif module == "network" and name == "dns_fallback_on":
+        command = [_command("dns"), "fallback-on"]
+    elif module == "network" and name == "dns_fallback_off":
+        command = [_command("dns"), "fallback-off"]
+    elif module == "downloads" and name == "probe":
+        return download_probe(params.get("url", ""))
     elif module == "touchpad" and name == "calibrate":
         terminal = shutil.which("foot") or shutil.which("kitty")
         if not terminal:
@@ -1212,7 +1211,12 @@ def stream_task(module: str, name: str, params: Mapping[str, str]) -> Iterator[d
                 clean = redact(line.rstrip())
                 if clean:
                     captured_output.append(clean)
-                    yield {"ok": True, "event": "progress", "module": module, "action": name, "state": "loading", "message": clean}
+                    event: dict[str, Any] = {"ok": True, "event": "progress", "module": module, "action": name, "state": "loading", "message": clean}
+                    progress = re.match(r"^__YESKO_PROGRESS__\|([0-9]+(?:\.[0-9]+)?)\|", clean)
+                    if progress:
+                        event["progress"] = float(progress.group(1))
+                        event["progress_reliable"] = True
+                    yield event
         code = process.wait()
     except KeyboardInterrupt:
         try:

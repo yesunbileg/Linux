@@ -26,7 +26,6 @@
     "downloader": "/mnt/work/PROJECTS/TERMINAL-DASHBOARD/YOUTUBE-DOWNLOADER/bin/ytd",
     "battery": "/mnt/work/PROJECTS/TERMINAL-DASHBOARD/BATTERY-CONTROL/bin/bat",
     "dns": "/mnt/work/PROJECTS/TERMINAL-DASHBOARD/DNS-NETWORK-CONTROL/bin/dnsctl",
-    "sudo_session": "/mnt/work/PROJECTS/TERMINAL-DASHBOARD/SUDO-SESSION-CONTROL/bin/sudo-session",
     "doctor": "/mnt/work/PROJECTS/TERMINAL-DASHBOARD/SYSTEM-DOCTOR/bin/doc",
     "align": "/mnt/work/PROJECTS/TERMINAL-DASHBOARD/ZUGEER-ALIGN/bin/zugeer-align",
     "lyrics_library": "/mnt/work/PROJECTS/TERMINAL-DASHBOARD/CAELESTIA-CONTROL/bin/lyrics-library"
@@ -42,9 +41,9 @@
       "~/.config/caelestia",
       "~/.config/hypr",
       "~/.config/systemd/user",
-      "~/YESKO-CONTROL-CENTER/manifest.json",
-      "~/YESKO-CONTROL-CENTER/patches",
-      "~/YESKO-CONTROL-CENTER/runtime"
+      "/mnt/work/PROJECTS/YESKO-CONTROL-CENTER/manifest.json",
+      "/mnt/work/PROJECTS/YESKO-CONTROL-CENTER/patches",
+      "/mnt/work/PROJECTS/YESKO-CONTROL-CENTER/runtime"
     ]
   }
 }

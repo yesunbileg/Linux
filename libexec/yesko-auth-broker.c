@@ -32,14 +32,15 @@ static bool valid_user(const char *value) {
 
 int main(int argc, char **argv) {
     signal(SIGPIPE, SIG_IGN);
-    if (argc != 3) {
-        fputs("authentication broker: expected module and action\n", stderr);
+    if (argc < 3 || argc > 4) {
+        fputs("authentication broker: expected module, action, and optional value\n", stderr);
         return 64;
     }
 
     const char *tool = NULL;
     const char *arg1 = NULL;
     const char *arg2 = NULL;
+    const char *arg3 = argc == 4 ? argv[3] : NULL;
     const char *env1 = NULL;
     char user_env[160] = {0};
     struct passwd *pw = getpwuid(getuid());
@@ -57,22 +58,16 @@ int main(int argc, char **argv) {
         else if (strcmp(argv[2], "safe") == 0) arg1 = "off";
         else if (strcmp(argv[2], "auto") == 0) arg1 = "auto";
         else if (strcmp(argv[2], "install_timer") == 0) arg1 = "install-auto-switch";
+        else if (strcmp(argv[2], "full_timer") == 0) arg1 = "timed";
+        else if (strcmp(argv[2], "full_timer_cancel") == 0) arg1 = "cancel-timer";
         else tool = NULL;
     } else if (strcmp(argv[1], "network") == 0 && strncmp(argv[2], "dns_", 4) == 0) {
         tool = "/mnt/work/PROJECTS/TERMINAL-DASHBOARD/DNS-NETWORK-CONTROL/bin/dnsctl";
         if (strcmp(argv[2], "dns_on") == 0) arg1 = "on";
         else if (strcmp(argv[2], "dns_off") == 0) arg1 = "off";
         else if (strcmp(argv[2], "dns_rollback") == 0) arg1 = "rollback";
-        else tool = NULL;
-    } else if (strcmp(argv[1], "network") == 0 && strncmp(argv[2], "sudo_", 5) == 0) {
-        tool = "/mnt/work/PROJECTS/TERMINAL-DASHBOARD/SUDO-SESSION-CONTROL/bin/sudo-session";
-        snprintf(user_env, sizeof(user_env), "SUDO_SESSION_USER=%s", user);
-        env1 = user_env;
-        if (strcmp(argv[2], "sudo_5") == 0) { arg1 = "set"; arg2 = "5"; }
-        else if (strcmp(argv[2], "sudo_15") == 0) { arg1 = "set"; arg2 = "15"; }
-        else if (strcmp(argv[2], "sudo_30") == 0) { arg1 = "set"; arg2 = "30"; }
-        else if (strcmp(argv[2], "sudo_lock") == 0) arg1 = "lock";
-        else if (strcmp(argv[2], "sudo_reset") == 0) arg1 = "reset";
+        else if (strcmp(argv[2], "dns_fallback_on") == 0) arg1 = "fallback-on";
+        else if (strcmp(argv[2], "dns_fallback_off") == 0) arg1 = "fallback-off";
         else tool = NULL;
     } else if (strcmp(argv[1], "updates") == 0 && strcmp(argv[2], "authorize") == 0) {
         tool = "/usr/bin/true";
@@ -126,6 +121,7 @@ int main(int argc, char **argv) {
         command[i++] = (char *)tool;
         if (arg1) command[i++] = (char *)arg1;
         if (arg2) command[i++] = (char *)arg2;
+        if (arg3) command[i++] = (char *)arg3;
         command[i] = NULL;
         execv(command[0], command);
         _exit(127);
@@ -150,11 +146,8 @@ int main(int argc, char **argv) {
     int status = 0;
     while (waitpid(child_pid, &status, 0) < 0 && errno == EINTR) {}
     child_pid = -1;
-    /* Keep the authenticated ticket for timeout choices: the user explicitly
-       selected a window during which subsequent sudo commands should work
-       without another prompt. Other policy mutations invalidate the ticket. */
-    bool keep_ticket = strcmp(argv[1], "network") == 0 &&
-        (strcmp(argv[2], "sudo_5") == 0 || strcmp(argv[2], "sudo_15") == 0 || strcmp(argv[2], "sudo_30") == 0);
+    /* Each YESKO privileged action is isolated; do not leave a sudo ticket behind. */
+    bool keep_ticket = false;
     if (!keep_ticket && !(strcmp(argv[1], "updates") == 0 && strcmp(argv[2], "authorize") == 0)) {
         pid_t invalidator = fork();
         if (invalidator == 0) {

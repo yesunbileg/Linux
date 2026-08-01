@@ -1,7 +1,0 @@
-usage: yesko-control [-h] {snapshot,status,action,task,update} ...
-
-positional arguments:
-  {snapshot,status,action,task,update}
-
-options:
-  -h, --help            show this help message and exit

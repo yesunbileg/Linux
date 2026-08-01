@@ -86,17 +86,17 @@ def validate() -> dict[str, object]:
 
     page_registry = QML_ROOT / "PageRegistry.qml"
     if page_registry.exists():
-        ids = re.findall(r'pageId\s*:\s*"([^"]+)"', page_registry.read_text(encoding="utf-8"))
-        expected_ids = ["home", "input", "media", "power", "network", "maintenance", "tools"]
-        if ids != expected_ids:
-            errors.append(f"PageRegistry IDs/order mismatch: {ids}")
+        labels = re.findall(r'label\s*:\s*"([^"]+)"', page_registry.read_text(encoding="utf-8"))
+        expected_labels = ["Home", "Input", "Media", "Power", "Network & Security", "Maintenance", "Tools"]
+        if labels != expected_labels:
+            errors.append(f"PageRegistry labels/order mismatch: {labels}")
     else:
         errors.append("Missing PageRegistry.qml")
 
     required_roots = [
         "Backend.qml", "ControlCenter.qml", "NavPane.qml", "Pages.qml",
         "YeskoIntegration.qml", "YeskoWindow.qml", "WindowFactory.qml",
-        "PageCompRegistry.qml", "PageRegistry.qml", "CommandRegistry.qml",
+        "PageCompRegistry.qml", "PageRegistry.qml",
     ]
     for name in required_roots:
         if not (QML_ROOT / name).exists():

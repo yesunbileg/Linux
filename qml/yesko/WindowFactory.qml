@@ -11,8 +11,9 @@ Singleton {
     readonly property bool isOpen: activeWindow !== null
 
     function open(autoOpen = false): void {
-        if (activeWindow)
+        if (activeWindow) {
             return;
+        }
         if (!autoOpen)
             reopenOnFinish = false;
         if (!backend.busy)
@@ -21,22 +22,13 @@ Singleton {
     }
 
     function close(): void {
-        if (!activeWindow)
-            return;
-        if (typeof activeWindow.requestClose === "function")
-            activeWindow.requestClose();
-        else
-            forceClose();
-    }
-
-    function forceClose(): void {
         if (activeWindow)
             activeWindow.destroy();
     }
 
     function hideForTask(): void {
         reopenOnFinish = backend.busy;
-        forceClose();
+        close();
     }
 
     function toggle(): void {

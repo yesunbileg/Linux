@@ -1,1 +1,0 @@
-38d057a5ccf039e7ac8434f1c9bffc30d3c754e09862efc42a739a8cbcd6950e  artifacts/checkpoints/TASK_03_CHECKPOINT.zip

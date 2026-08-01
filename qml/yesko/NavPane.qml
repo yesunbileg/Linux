@@ -4,203 +4,116 @@ import QtQuick
 import QtQuick.Layouts
 import Caelestia.Config
 import qs.components
+import qs.components.containers
+import qs.components.controls
+import qs.services
 import qs.modules.nexus as NexusModule
-import qs.modules.yesko.components
-import qs.modules.yesko.design
 
-Item {
+ColumnLayout {
     id: root
     required property NexusModule.NexusState nState
     required property var backend
-    property bool compact: width <= DesignMetrics.sidebarRailWidth + DesignMetrics.space8
+    spacing: Tokens.spacing.large
 
-    function pageStatus(page: var): string {
-        if (backend.busy && backend.operationOwnerPage === page.pageId)
-            return "active";
-        const data = backend.moduleData(page.module);
-        const state = String(data?.state ?? data?.health ?? "").toLowerCase();
-        if (["error", "fail", "failed"].includes(state))
-            return "error";
-        if (["warning", "warn", "degraded"].includes(state))
-            return "warning";
-        return "neutral";
+    function focusSearch(): void { search.forceActiveFocus(); }
+
+    Shortcut { sequence: "Ctrl+K"; onActivated: root.focusSearch() }
+    Shortcut { sequence: "Ctrl+R"; onActivated: root.backend.refreshSnapshot() }
+
+    SearchBar {
+        id: search
+        Layout.fillWidth: true
+        placeholderText: "Search YESKO tools"
+        font: Tokens.font.body.large
+        bg.color: Colours.tPalette.m3surfaceContainerLowest
+        bg.border.color: Colours.palette.m3outlineVariant
+        searchIcon.fontStyle: Tokens.font.icon.medium
+        searchIcon.anchors.leftMargin: Tokens.padding.largeIncreased
+        clearIcon.font: Tokens.font.icon.medium
+        clearIcon.padding: Tokens.padding.extraSmall
     }
 
-    function focusPage(index: int): void {
-        const bounded = Math.max(0, Math.min(PageRegistry.pages.length - 1, index));
-        nState.currentPageIdx = bounded;
-        const item = list.itemAtIndex(bounded);
-        if (item)
-            item.forceActiveFocus();
-        list.positionViewAtIndex(bounded, ListView.Contain);
-    }
-
-    GlassPanel {
-        anchors.fill: parent
-        depthLevel: 1
-        contentPadding: DesignMetrics.space12
-        panelRadius: DesignMetrics.radiusMainPanel
+    VerticalFadeFlickable {
+        Layout.fillWidth: true
+        Layout.fillHeight: true
+        topMargin: Tokens.padding.large
+        bottomMargin: Tokens.padding.large
+        contentHeight: list.implicitHeight
 
         ColumnLayout {
-            anchors.fill: parent
-            spacing: DesignMetrics.space12
+            id: list
+            anchors.left: parent.left
+            anchors.right: parent.right
+            spacing: Tokens.spacing.extraSmall
 
-            Item {
-                Layout.fillWidth: true
-                Layout.preferredHeight: 44
-                MaterialIcon {
-                    x: root.compact ? (parent.width - width) / 2 : 0
-                    anchors.verticalCenter: parent.verticalCenter
-                    text: "hub"
-                    color: ThemeRoles.accent
-                    fontStyle: Tokens.font.icon.medium
-                }
-                Text {
-                    visible: !root.compact
-                    anchors.left: parent.left
-                    anchors.leftMargin: 42
-                    anchors.verticalCenter: parent.verticalCenter
-                    text: "YESKO"
-                    color: ThemeRoles.textPrimary
-                    font.pixelSize: DesignMetrics.cardTitleText
-                    font.weight: Font.Bold
-                }
-            }
-
-            ListView {
-                id: list
-                Layout.fillWidth: true
-                Layout.fillHeight: true
+            Repeater {
                 model: PageRegistry.pages
-                spacing: DesignMetrics.space6
-                currentIndex: root.nState.currentPageIdx
-                clip: false
-                keyNavigationEnabled: false
-                activeFocusOnTab: true
-                Accessible.role: Accessible.PageTabList
-                Accessible.name: "YESKO pages"
 
-                delegate: Item {
+                StyledRect {
                     id: item
                     required property var modelData
                     required property int index
-                    width: ListView.view.width
-                    height: 52
-                    activeFocusOnTab: true
+                    readonly property bool matches: !search.text.length || (modelData.label + " " + modelData.description).toLowerCase().includes(search.text.toLowerCase())
                     readonly property bool selected: index === root.nState.currentPageIdx
-                    readonly property string status: root.pageStatus(modelData)
-                    transform: Translate { y: item.selected ? -2 : 0 }
+                    readonly property bool categoryStart: index === 0 || PageRegistry.pages[index - 1].category !== modelData.category
+                    readonly property bool categoryEnd: index === PageRegistry.pages.length - 1 || PageRegistry.pages[index + 1].category !== modelData.category
 
-                    Accessible.role: Accessible.PageTab
-                    Accessible.name: modelData.label
-                    Accessible.description: modelData.description
-                    Accessible.selected: selected
-                    Accessible.focusable: true
-                    Accessible.onPressAction: item.activate()
+                    visible: matches
+                    activeFocusOnTab: true
+                    Keys.onReturnPressed: root.nState.currentPageIdx = item.index
+                    Keys.onSpacePressed: root.nState.currentPageIdx = item.index
+                    Keys.onUpPressed: if (index > 0) root.nState.currentPageIdx = index - 1
+                    Keys.onDownPressed: if (index < PageRegistry.pages.length - 1) root.nState.currentPageIdx = index + 1
+                    Layout.fillWidth: true
+                    Layout.topMargin: index !== 0 && categoryStart ? Tokens.spacing.medium : 0
+                    implicitHeight: visible ? row.implicitHeight + Tokens.padding.large * 2 : 0
+                    color: selected ? Colours.palette.m3secondaryContainer : Colours.layer(Colours.palette.m3surfaceContainerHigh, 2)
+                    border.width: activeFocus ? 2 : 0
+                    border.color: Colours.palette.m3primary
+                    topLeftRadius: selected ? Tokens.rounding.extraLargeIncreased : categoryStart ? Tokens.rounding.extraLarge : Tokens.rounding.extraSmall
+                    topRightRadius: topLeftRadius
+                    bottomLeftRadius: selected ? Tokens.rounding.extraLargeIncreased : categoryEnd ? Tokens.rounding.extraLarge : Tokens.rounding.extraSmall
+                    bottomRightRadius: bottomLeftRadius
 
-                    function activate(): void {
-                        root.nState.currentPageIdx = index;
-                    }
-
-                    Rectangle {
+                    StateLayer {
                         anchors.fill: parent
-                        radius: DesignMetrics.radiusControl
-                        color: item.selected ? ThemeRoles.accentContainer
-                                             : hover.hovered ? ThemeRoles.surfaceHighest
-                                                             : "transparent"
-                        border.width: item.activeFocus ? 2 : item.selected ? 1 : 0
-                        border.color: item.activeFocus || item.selected ? ThemeRoles.accent : "transparent"
-                    }
-                    Rectangle {
-                        anchors.fill: parent
-                        anchors.margins: -DesignMetrics.space4
-                        radius: DesignMetrics.radiusSmallCard
-                        color: item.selected ? ThemeRoles.selectedGlow : "transparent"
-                        z: -1
+                        topLeftRadius: parent.topLeftRadius
+                        topRightRadius: parent.topRightRadius
+                        bottomLeftRadius: parent.bottomLeftRadius
+                        bottomRightRadius: parent.bottomRightRadius
+                        onClicked: root.nState.currentPageIdx = item.index
                     }
 
                     RowLayout {
+                        id: row
                         anchors.fill: parent
-                        anchors.leftMargin: root.compact ? 10 : 14
-                        anchors.rightMargin: root.compact ? 10 : 14
-                        spacing: 12
+                        anchors.margins: Tokens.padding.large
+                        spacing: Tokens.spacing.medium
 
-                        Item {
-                            Layout.preferredWidth: 36
-                            Layout.preferredHeight: 36
-                            Layout.alignment: Qt.AlignVCenter
-                            Rectangle {
-                                anchors.fill: parent
-                                radius: width / 2
-                                color: item.selected ? ThemeRoles.accent : ThemeRoles.surfaceHigh
-                            }
+                        StyledRect {
+                            Layout.fillHeight: true
+                            implicitWidth: height
+                            radius: Tokens.rounding.full
+                            color: item.selected ? Colours.palette.m3primary : Colours.palette.m3secondaryContainer
                             MaterialIcon {
                                 anchors.centerIn: parent
                                 text: item.modelData.icon
-                                color: item.selected ? ThemeRoles.onAccent : ThemeRoles.textSecondary
+                                color: item.selected ? Colours.palette.m3onPrimary : Colours.palette.m3onSecondaryContainer
                                 fontStyle: Tokens.font.icon.medium
-                                fill: item.selected ? 1 : 0
-                            }
-                            Rectangle {
-                                width: 8; height: 8; radius: 4
-                                anchors.right: parent.right
-                                anchors.top: parent.top
-                                color: item.status === "active" ? ThemeRoles.accent
-                                     : item.status === "warning" ? ThemeRoles.warning
-                                     : item.status === "error" ? ThemeRoles.error
-                                     : "transparent"
-                                visible: item.status !== "neutral"
+                                fill: 1
                             }
                         }
-
-                        Text {
+                        ColumnLayout {
                             Layout.fillWidth: true
-                            visible: !root.compact
-                            text: item.modelData.label
-                            color: item.selected ? ThemeRoles.onAccentContainer : ThemeRoles.textPrimary
-                            font.pixelSize: DesignMetrics.bodyText
-                            font.weight: item.selected ? Font.DemiBold : Font.Normal
-                            elide: Text.ElideRight
+                            spacing: 0
+                            StyledText { Layout.fillWidth: true; text: item.modelData.label; font: Tokens.font.body.medium; elide: Text.ElideRight }
+                            StyledText { Layout.fillWidth: true; text: item.modelData.description; color: Colours.palette.m3onSurfaceVariant; font: Tokens.font.label.small; elide: Text.ElideRight }
                         }
                     }
 
-                    HoverHandler { id: hover }
-                    TapHandler { onTapped: item.activate() }
-                    Keys.onPressed: event => {
-                        if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter || event.key === Qt.Key_Space) {
-                            item.activate();
-                            event.accepted = true;
-                        } else if (event.key === Qt.Key_Up) {
-                            root.focusPage(index - 1);
-                            event.accepted = true;
-                        } else if (event.key === Qt.Key_Down) {
-                            root.focusPage(index + 1);
-                            event.accepted = true;
-                        }
-                    }
-
-                    Tooltip {
-                        requested: root.compact && (hover.hovered || item.activeFocus)
-                        text: item.modelData.label
-                        x: item.width + DesignMetrics.space8
-                        anchors.verticalCenter: parent.verticalCenter
-                    }
-
+                    Behavior on color { CAnim {} }
                 }
-
-                Keys.onUpPressed: root.focusPage(currentIndex - 1)
-                Keys.onDownPressed: root.focusPage(currentIndex + 1)
-                Keys.onReturnPressed: root.focusPage(currentIndex)
-                Keys.onSpacePressed: root.focusPage(currentIndex)
             }
-        }
-    }
-
-    Connections {
-        target: root.nState
-        function onCurrentPageIdxChanged(): void {
-            list.currentIndex = root.nState.currentPageIdx;
-            list.positionViewAtIndex(list.currentIndex, ListView.Contain);
         }
     }
 }

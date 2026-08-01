@@ -1,5 +1,0 @@
-qml/yesko/visuals/CoreOrb.qml: PASS [(25, 25), (38, 38), (5, 5)]
-qml/yesko/pages/OverviewPage.qml: PASS [(56, 56), (67, 67), (8, 8)]
-qml/yesko/pages/ModulePage.qml: PASS [(112, 112), (101, 101), (7, 7)]
-qml/yesko/components/ActionRow.qml: PASS [(8, 8), (3, 3), (0, 0)]
-qml/yesko/components/StatusNode.qml: PASS [(16, 16), (9, 9), (0, 0)]

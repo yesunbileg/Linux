@@ -9,14 +9,11 @@ StyledRect {
     id: root
     required property var backend
     property string moduleName: ""
-    property string ownerPage: ""
     property bool detailsVisible: false
 
     Layout.fillWidth: true
     readonly property string shownModule: backend.busy ? backend.operationModule : backend.lastOperationModule
-    readonly property string shownOwner: backend.busy ? backend.operationOwnerPage : backend.lastOperationOwnerPage
-    readonly property bool routeMatches: ownerPage.length ? shownOwner === ownerPage : (shownModule === moduleName || (moduleName === "media" && shownModule === "downloads") || (moduleName === "hotkeys" && shownModule === "touchpad") || moduleName === "overview")
-    visible: routeMatches && (backend.output.length > 0 || backend.busy || backend.taskState !== "idle")
+    visible: (shownModule === moduleName || (moduleName === "media" && shownModule === "downloads") || (moduleName === "hotkeys" && shownModule === "touchpad") || moduleName === "overview") && (backend.output.length > 0 || backend.busy || backend.taskState !== "idle")
     color: Colours.tPalette.m3surfaceContainerHigh
     radius: Tokens.rounding.large
     implicitHeight: layout.implicitHeight + Tokens.padding.large * 2
@@ -45,7 +42,7 @@ StyledRect {
 
             StyledText {
                 Layout.fillWidth: true
-                text: root.backend.busy ? "Working · " + (root.backend.operationStepCount > 0 ? "Step " + root.backend.operationStepIndex + " of " + root.backend.operationStepCount : root.backend.taskStage) : root.backend.taskState === "error" ? "Action failed" : root.backend.taskState === "success" ? "Done ✓" : root.backend.taskState
+                text: root.backend.busy ? "Working · " + root.backend.taskStage : root.backend.taskState === "error" ? "Action failed" : root.backend.taskState === "success" ? "Done ✓" : root.backend.taskState
                 font: Tokens.font.label.medium
             }
 
@@ -60,7 +57,7 @@ StyledRect {
         StyledText {
             Layout.fillWidth: true
             visible: root.backend.taskState === "error"
-            text: root.backend.operationSummary.length ? root.backend.operationSummary : "The action did not complete. Review technical details, then try again."
+            text: "The action could not be completed. Your previous state was kept where possible. Try again or show technical details."
             wrapMode: Text.Wrap
             color: Colours.palette.m3error
             font: Tokens.font.body.medium

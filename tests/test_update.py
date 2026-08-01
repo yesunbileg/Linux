@@ -50,7 +50,10 @@ class UpdateWorkflowTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as raw:
             temp = Path(raw)
             manifest, _ = self.fixture(temp)
-            with patch.dict(os.environ, {"YESKO_CONTROL_MANIFEST": str(manifest)}, clear=False):
+            with patch.dict(os.environ, {
+                "HOME": str(temp),
+                "YESKO_CONTROL_MANIFEST": str(manifest),
+            }, clear=False):
                 self.assertTrue(reapply()["ok"])
                 self.assertTrue(reapply()["ok"])
             shell_text = (temp / "shell" / "shell.qml").read_text(encoding="utf-8")
@@ -63,6 +66,7 @@ class UpdateWorkflowTests(unittest.TestCase):
             temp = Path(raw)
             manifest, _ = self.fixture(temp)
             env = {
+                "HOME": str(temp),
                 "YESKO_CONTROL_MANIFEST": str(manifest),
                 "YESKO_SKIP_AUTH": "1",
                 "YESKO_UPDATE_COMMAND_JSON": json.dumps([sys.executable, "-c", "print('fake package update')"]),
@@ -79,6 +83,7 @@ class UpdateWorkflowTests(unittest.TestCase):
             manifest, _ = self.fixture(temp, compatible=False)
             marker = temp / "should-not-run"
             env = {
+                "HOME": str(temp),
                 "YESKO_CONTROL_MANIFEST": str(manifest),
                 "YESKO_SKIP_AUTH": "1",
                 "YESKO_UPDATE_COMMAND_JSON": json.dumps([sys.executable, "-c", f"open({str(marker)!r},'w').write('bad')"]),
@@ -94,6 +99,7 @@ class UpdateWorkflowTests(unittest.TestCase):
             temp = Path(raw)
             manifest, data = self.fixture(temp)
             env = {
+                "HOME": str(temp),
                 "YESKO_CONTROL_MANIFEST": str(manifest),
                 "YESKO_SKIP_AUTH": "1",
                 "YESKO_UPDATE_COMMAND_JSON": json.dumps([sys.executable, "-c", "raise SystemExit(7)"]),
