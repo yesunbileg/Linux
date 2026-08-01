@@ -1,6 +1,7 @@
 pragma ComponentBehavior: Bound
 
 import QtQuick
+import Quickshell
 import Quickshell.Io
 import qs.services
 
@@ -47,6 +48,15 @@ Item {
     property string activeDownloadProbeUrl: ""
     property string pendingDownloadProbeUrl: ""
     property bool downloadProbeBusy
+
+    PersistentProperties {
+        id: preferences
+
+        // Non-sensitive UI preference. URLs and credentials are deliberately
+        // not persisted here.
+        property string downloadOutput: ""
+        reloadableId: "yesko"
+    }
 
     signal changed
     signal operationFinished
@@ -112,6 +122,8 @@ Item {
             next[form] = {};
         next[form][key] = value;
         formState = next;
+        if (form === "downloads" && key === "output")
+            preferences.downloadOutput = value;
     }
 
     function refreshSnapshot(): void {
@@ -337,6 +349,11 @@ Item {
         cancelCurrent();
         if (downloadProbeProc.running)
             downloadProbeProc.signal(15);
+    }
+
+    Component.onCompleted: {
+        if (preferences.downloadOutput.length)
+            setFormValue("downloads", "output", preferences.downloadOutput);
     }
 
     Process {
