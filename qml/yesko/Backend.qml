@@ -21,9 +21,10 @@ Item {
     property string lastOperationModule: ""
     property string operationStartedAt: ""
     property real operationProgress: -1
+    property bool operationProgressReliable
     property var lastResult: ({})
     property var formState: ({
-        downloads: { url: "", output: "", mode: "video-1080", extras: "none", type: "video", quality: "Best", subs: "false", thumbnail: "false", cover: "false" },
+        downloads: { url: "", output: "", mode: "video-1080", extras: "none", type: "video", video_format: "MP4", audio_format: "M4A", quality: "Best", subs: "false", thumbnail: "false", cover: "false" },
         align: { source: "", anchor: "center", anchor_x: "", foot_line: "", preset: "", range: "", fps: "" },
         hotkeys: { key: "", text: "", id: "" },
         pointer: { profile: "adaptive", sensitivity: "0.30", scroll_factor: "0.30" }
@@ -40,6 +41,12 @@ Item {
     property var pendingParams: ({})
     property bool pendingIsUpdate
     property string authPurpose: ""
+    property var downloadProbeData: ({})
+    property string downloadProbeUrl: ""
+    property string downloadProbeError: ""
+    property string activeDownloadProbeUrl: ""
+    property string pendingDownloadProbeUrl: ""
+    property bool downloadProbeBusy
 
     signal changed
     signal operationFinished
@@ -78,6 +85,7 @@ Item {
         operationModule = moduleName;
         operationStartedAt = new Date().toLocaleTimeString();
         operationProgress = -1;
+        operationProgressReliable = false;
         busy = true;
         return true;
     }
@@ -117,6 +125,32 @@ Item {
             statusProc.signal(15);
         statusModule = moduleName;
         statusProc.exec([executable, "status", moduleName, "--json"]);
+    }
+
+    function clearDownloadProbe(): void {
+        downloadProbeData = {};
+        downloadProbeUrl = "";
+        downloadProbeError = "";
+    }
+
+    function startDownloadProbe(url: string): void {
+        activeDownloadProbeUrl = url;
+        downloadProbeBusy = true;
+        downloadProbeError = "";
+        downloadProbeProc.exec(params([executable, "action", "downloads", "probe"], { url: url }).concat(["--json"]));
+    }
+
+    function probeDownload(url: string): void {
+        if (!/^https?:\/\/[^\s]+$/.test(url)) {
+            clearDownloadProbe();
+            return;
+        }
+        if (downloadProbeProc.running) {
+            pendingDownloadProbeUrl = url;
+            downloadProbeProc.signal(15);
+            return;
+        }
+        startDownloadProbe(url);
     }
 
     function runAction(moduleName: string, actionName: string, values: var): void {
@@ -285,9 +319,10 @@ Item {
         const event = parse(raw);
         taskState = event.state ?? taskState;
         taskStage = event.stage ?? event.action ?? taskStage;
-        if (event.progress !== undefined)
+        if (event.progress !== undefined) {
             operationProgress = Number(event.progress);
-        else if (operationKind === "update" && event.stage) {
+            operationProgressReliable = event.progress_reliable === true;
+        } else if (operationKind === "update" && event.stage) {
             const stages = { authentication: 8, snapshot: 20, preflight: 35, update: 60, reapply: 78, verify: 95, complete: 100 };
             operationProgress = stages[event.stage] ?? operationProgress;
         }
@@ -298,7 +333,11 @@ Item {
         changed();
     }
 
-    Component.onDestruction: cancelCurrent()
+    Component.onDestruction: {
+        cancelCurrent();
+        if (downloadProbeProc.running)
+            downloadProbeProc.signal(15);
+    }
 
     Process {
         id: snapshotProc
@@ -314,6 +353,35 @@ Item {
         id: statusProc
         stdout: StdioCollector { id: statusOut }
         onExited: root.statusData = root.parse(statusOut.text)
+    }
+
+    Process {
+        id: downloadProbeProc
+        stdout: StdioCollector { id: downloadProbeOut }
+        stderr: StdioCollector { id: downloadProbeErr }
+        onExited: (code, status) => {
+            const completedUrl = root.activeDownloadProbeUrl;
+            root.downloadProbeBusy = false;
+            if (root.pendingDownloadProbeUrl.length && root.pendingDownloadProbeUrl !== completedUrl) {
+                const nextUrl = root.pendingDownloadProbeUrl;
+                root.pendingDownloadProbeUrl = "";
+                root.startDownloadProbe(nextUrl);
+                return;
+            }
+            root.pendingDownloadProbeUrl = "";
+            if (code === 0) {
+                const result = root.parse(downloadProbeOut.text);
+                if (result.ok === true) {
+                    root.downloadProbeData = result.detail ?? {};
+                    root.downloadProbeUrl = completedUrl;
+                    root.downloadProbeError = "";
+                    return;
+                }
+                root.downloadProbeError = result.error ?? "Video details could not be read.";
+            } else if (code !== 143) {
+                root.downloadProbeError = downloadProbeErr.text || "Video details could not be read.";
+            }
+        }
     }
 
     Process {

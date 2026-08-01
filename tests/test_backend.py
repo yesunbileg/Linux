@@ -96,6 +96,29 @@ class BackendContractTests(unittest.TestCase):
             self.assertTrue(any(event.get("event") == "progress" for event in events))
             self.assertEqual(events[-1]["state"], "success")
 
+    def test_downloader_status_percent_is_reliable_progress(self) -> None:
+        with tempfile.TemporaryDirectory() as temp:
+            temp_path = Path(temp)
+            fake = temp_path / "downloader"
+            fake.write_text(
+                "#!/usr/bin/env python3\n"
+                "print('__YESKO_PROGRESS__|downloading| 42.5%|12.4MiB|29.2MiB|3.8MiB/s|00:04')\n",
+                encoding="utf-8",
+            )
+            fake.chmod(0o755)
+            manifest = json.loads((ROOT / "manifest.json").read_text(encoding="utf-8"))
+            manifest["commands"]["downloader"] = str(fake)
+            manifest_path = temp_path / "manifest.json"
+            manifest_path.write_text(json.dumps(manifest), encoding="utf-8")
+            result = self.run_cli(
+                "task", "downloads", "download", "--param", "url=https://example.test/video",
+                "--param", f"output={temp}", "--json-lines",
+                env={"YESKO_CONTROL_MANIFEST": str(manifest_path)},
+            )
+            progress = next(event for event in map(json.loads, result.stdout.splitlines()) if "progress" in event)
+            self.assertEqual(progress["progress"], 42.5)
+            self.assertTrue(progress["progress_reliable"])
+
     def test_task_error_state_is_structured(self) -> None:
         with tempfile.TemporaryDirectory() as temp:
             temp_path = Path(temp)

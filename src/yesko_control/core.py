@@ -1212,7 +1212,7 @@ def stream_task(module: str, name: str, params: Mapping[str, str]) -> Iterator[d
                 if clean:
                     captured_output.append(clean)
                     event: dict[str, Any] = {"ok": True, "event": "progress", "module": module, "action": name, "state": "loading", "message": clean}
-                    progress = re.match(r"^__YESKO_PROGRESS__\|([0-9]+(?:\.[0-9]+)?)\|", clean)
+                    progress = re.match(r"^__YESKO_PROGRESS__\|[^|]*\|\s*([0-9]+(?:\.[0-9]+)?)%?\|", clean)
                     if progress:
                         event["progress"] = float(progress.group(1))
                         event["progress_reliable"] = True

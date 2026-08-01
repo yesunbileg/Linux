@@ -18,16 +18,7 @@ QtObject {
                 ]
             }
         },
-        Component {
-            ModulePage {
-                moduleKey: "media"
-                pageTitle: "Media"
-                actions: [
-                    { label: "Reset position and size", description: "Restore the default floating lyrics geometry", icon: "restart_alt", action: "reset" },
-                    { label: "Open local library", description: "Inspect saved local lyrics", icon: "library_music", action: "library" }
-                ]
-            }
-        },
+        Component { MediaPage {} },
         Component {
             ModulePage {
                 moduleKey: "battery"

@@ -87,6 +87,20 @@ class IntegrationTests(unittest.TestCase):
         self.assertIn("scroll_set", input_page)
         self.assertIn('scroll_factor: "0.30"', (ROOT / "qml/yesko/Backend.qml").read_text(encoding="utf-8"))
 
+    def test_media_page_reskins_wallpaper_and_style_components(self) -> None:
+        registry = (ROOT / "qml/yesko/PageCompRegistry.qml").read_text(encoding="utf-8")
+        media = (ROOT / "qml/yesko/pages/MediaPage.qml").read_text(encoding="utf-8")
+        backend = (ROOT / "qml/yesko/Backend.qml").read_text(encoding="utf-8")
+        self.assertIn("Component { MediaPage {} }", registry)
+        self.assertIn("StyledClippingRect", media)
+        self.assertIn("SplitButton", media)
+        self.assertGreaterEqual(media.count("ToggleRow"), 4)
+        self.assertIn('activeText: "Video"', media)
+        self.assertIn('activeText: "Audio"', media)
+        self.assertIn('fallbackText: "Advanced"', media)
+        self.assertIn("operationProgressReliable", backend)
+        self.assertIn("downloadProbeData", backend)
+
     def test_pagebase_root_children_follow_single_visual_host_contract(self) -> None:
         registry = (ROOT / "qml/yesko/PageCompRegistry.qml").read_text(encoding="utf-8")
         page_names = re.findall(r"Component\s*\{\s*([A-Za-z0-9_]+)\s*\{", registry)
