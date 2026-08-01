@@ -7,7 +7,7 @@ import json
 import sys
 from typing import Any
 
-from .core import ControlError, action, normalize_ui_payload, snapshot, status, stream_task
+from .core import ControlError, action, backup_list, normalize_ui_payload, snapshot, status, stream_task
 from .update import create_snapshot, preflight, reapply, rollback, run_update
 
 
@@ -32,9 +32,11 @@ def parser() -> argparse.ArgumentParser:
     commands = root.add_subparsers(dest="command", required=True)
     snap = commands.add_parser("snapshot")
     snap.add_argument("--json", action="store_true", required=True)
+    snap.add_argument("--request-id", type=int)
     stat = commands.add_parser("status")
     stat.add_argument("module", choices=("hotkeys", "touchpad", "media", "downloads", "battery", "network", "updates", "tools", "health"))
     stat.add_argument("--json", action="store_true", required=True)
+    stat.add_argument("--request-id", type=int)
     act = commands.add_parser("action")
     act.add_argument("module")
     act.add_argument("action")
@@ -52,6 +54,11 @@ def parser() -> argparse.ArgumentParser:
     update.add_argument("--auth-stdin", action="store_true")
     update.add_argument("--json", action="store_true")
     update.add_argument("--json-lines", action="store_true")
+    backups = commands.add_parser("backup")
+    backup_list_parser = backups.add_subparsers(dest="backup_command", required=True).add_parser("list")
+    backup_list_parser.add_argument("--page", type=int, default=1)
+    backup_list_parser.add_argument("--page-size", type=int, default=25)
+    backup_list_parser.add_argument("--json", action="store_true", required=True)
     return root
 
 
@@ -60,8 +67,14 @@ def main(argv: list[str] | None = None) -> int:
     try:
         if args.command == "snapshot":
             payload = snapshot()
+            if args.request_id is not None:
+                payload["requestId"] = args.request_id
         elif args.command == "status":
             payload = status(args.module)
+            if args.request_id is not None:
+                payload["requestId"] = args.request_id
+        elif args.command == "backup":
+            payload = backup_list(page=args.page, page_size=args.page_size)
         elif args.command == "action":
             payload = action(args.module, args.action, _params(args.param), auth_stdin=args.auth_stdin)
         elif args.command == "task":
@@ -92,7 +105,7 @@ def main(argv: list[str] | None = None) -> int:
                 if event.get("event") == "finished":
                     final_ok = bool(event.get("ok"))
             return 0 if final_ok else 1
-        payload = normalize_ui_payload(payload)
+        payload = normalize_ui_payload(payload, request_id=getattr(args, "request_id", None))
         _print(payload)
         return 0 if payload.get("ok", True) else 1
     except (ControlError, ValueError, json.JSONDecodeError) as error:

@@ -81,8 +81,18 @@ Item {
             anchors.margins: Tokens.padding.small
             MaterialIcon { text: "pending_actions"; color: Colours.palette.m3primary }
             StyledText { id: taskText; text: root.backend.busy ? root.backend.operationLabel + " · " + (root.backend.operationProgress >= 0 ? Math.round(root.backend.operationProgress) + "%" : (root.backend.taskStage || "running")) + " · started " + root.backend.operationStartedAt : (root.backend.taskState === "success" ? "Done ✓" : root.backend.taskState === "error" ? "Action failed" : "Task cancelled"); color: root.backend.taskState === "error" ? Colours.palette.m3error : Colours.palette.m3onSurface; elide: Text.ElideRight; Layout.maximumWidth: 330 }
-            TextButton { id: cancelTask; visible: root.backend.busy; text: "Stop task"; type: TextButton.Text; onClicked: root.backend.cancelCurrent() }
+        TextButton { id: cancelTask; visible: root.backend.busy && root.backend.taskCancellable; text: "Stop task"; type: TextButton.Text; onClicked: root.backend.cancelCurrent() }
         }
+    }
+
+    ConnectedRect {
+        visible: !root.backend.busy && root.backend.toastMessage.length > 0
+        anchors.right: parent.right
+        anchors.bottom: parent.bottom
+        anchors.margins: Tokens.padding.large
+        implicitWidth: toastText.implicitWidth + Tokens.padding.large
+        implicitHeight: toastText.implicitHeight + Tokens.padding.medium
+        StyledText { id: toastText; anchors.centerIn: parent; text: root.backend.toastMessage; color: Colours.palette.m3onSurface }
     }
 
     NavPane {
@@ -93,6 +103,7 @@ Item {
         anchors.margins: Tokens.padding.large
         nState: nState
         backend: root.backend
+        reducedMotion: root.backend.snapshotData.ui_preferences?.reduced_motion === true
         width: Math.min(280, Math.max(220, Math.round(root.width * 0.26)))
     }
 

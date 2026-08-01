@@ -9,10 +9,11 @@ import signal
 import subprocess
 import tempfile
 import time
+import uuid
 from pathlib import Path
 from typing import Any, Iterator
 
-from .core import ControlError, integration_check, load_manifest, project_root, redact, utc_now
+from .core import ControlError, integration_check, load_manifest, project_root, redact, task_event, utc_now
 
 
 IMPORT_BLOCK = '// YESKO_CONTROL_CENTER_IMPORT_BEGIN\nimport "modules/yesko"\n// YESKO_CONTROL_CENTER_IMPORT_END'
@@ -176,7 +177,7 @@ def _path_size(path: Path) -> int:
 
 def _snapshot_records_are_complete(source: Path, metadata: dict[str, Any]) -> bool:
     records = metadata.get("paths")
-    if metadata.get("schema") != 1 or not isinstance(records, list):
+    if metadata.get("schema") not in {1, 2} or not isinstance(records, list):
         return False
     for record in records:
         if not isinstance(record, dict) or not isinstance(record.get("source"), str):
@@ -211,17 +212,47 @@ def create_snapshot() -> Path:
         target = files_root / str(source).lstrip("/")
         target.parent.mkdir(parents=True, exist_ok=True)
         if source.is_dir():
-            shutil.copytree(source, target, symlinks=True)
+            def ignore_media(directory: str, names: list[str]) -> set[str]:
+                excluded = {"Downloads", "download", "downloads", "media-library", "media_library", "lyrics-library", "lyrics_library"}
+                return {name for name in names if name in excluded or name.endswith((".mp3", ".mp4", ".mkv", ".webm"))}
+            shutil.copytree(source, target, symlinks=True, ignore=ignore_media)
         else:
             shutil.copy2(source, target, follow_symlinks=False)
     size_bytes = _path_size(files_root)
+    # Schema 2 adds human-readable categories while retaining the exact path
+    # records required to restore older and newer snapshots safely.
+    category_names = {
+        "hyprland_caelestia": (".config/hypr", ".config/quickshell", ".config/caelestia"),
+        "yesko_runtime": ("YESKO-CONTROL-CENTER", "modules/yesko", "runtime", "manifest.json"),
+        "input": ("hotkey", "touchpad", "hypr-user.lua"),
+        "power": ("battery",),
+        "network_recovery": ("dns", "resolver", "network"),
+        "lyrics": ("lyric", "floating-lyrics"),
+    }
+    categories: dict[str, list[str]] = {key: [] for key in category_names}
+    categories["yesko_runtime"].append("YESKO integration/runtime")
+    for record in copied:
+        source_name = str(record.get("source", "")).lower()
+        matched = False
+        for category, terms in category_names.items():
+            if any(term.lower() in source_name for term in terms):
+                categories[category].append(str(record["source"]))
+                matched = True
+        if not matched:
+            categories.setdefault("other", []).append(str(record["source"]))
     metadata = {
-        "schema": 1,
+        "schema": 2,
         "created_at": utc_now(),
         "paths": copied,
         "size_bytes": size_bytes,
         "complete": True,
         "excludes_media_libraries": True,
+        "categories": categories,
+        "category_summary": [
+            "Hyprland/Caelestia", "YESKO integration/runtime", "hotkey snippets",
+            "touchpad runtime", "battery state", "DNS recovery state", "lyrics settings",
+        ],
+        "excluded_patterns": ["downloaded media", "media libraries", "video/audio files"],
     }
     _write_atomic(destination / "snapshot.json", json.dumps(metadata, indent=2) + "\n")
     return destination
@@ -323,21 +354,25 @@ def _authenticate_update() -> None:
 def run_update(*, auth_stdin: bool) -> Iterator[dict[str, Any]]:
     if not auth_stdin and os.environ.get("YESKO_SKIP_AUTH") != "1":
         raise ControlError("update requires --auth-stdin")
+    task_id = uuid.uuid4().hex
+    owner = "maintenance"
     _authenticate_update()
-    yield {"ok": True, "event": "progress", "stage": "authentication", "state": "success", "message": "Authorization accepted"}
+    yield task_event(task_id=task_id, owner=owner, stage="authentication", step=1, step_total=6,
+                     summary="Authorization accepted", event="progress", state="success", message="Authorization accepted", ok=True)
     snapshot = create_snapshot()
-    yield {"ok": True, "event": "progress", "stage": "snapshot", "state": "success", "message": str(snapshot)}
+    yield task_event(task_id=task_id, owner=owner, stage="snapshot", step=2, step_total=6,
+                     summary="Safety backup created", technical_details=str(snapshot), event="progress", state="success", message="Safety backup created", snapshot=str(snapshot), ok=True)
     check = preflight()
     if not check["ok"]:
-        yield {"ok": False, "event": "finished", "stage": "preflight", "state": "incompatible", "detail": check, "rollback_available": True, "snapshot": str(snapshot)}
+        yield task_event(task_id=task_id, owner=owner, stage="preflight", step=3, step_total=6, summary="Caelestia compatibility check failed", event="finished", state="incompatible", detail=check, rollback_available=True, snapshot=str(snapshot), ok=False)
         return
-    yield {"ok": True, "event": "progress", "stage": "preflight", "state": "success", "message": "Custom layer is compatible"}
+    yield task_event(task_id=task_id, owner=owner, stage="preflight", step=3, step_total=6, summary="Custom layer is compatible", event="progress", state="success", message="Custom layer is compatible", ok=True)
     command = _update_command()
     try:
         process = subprocess.Popen(command, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
                                    stderr=subprocess.STDOUT, text=True, bufsize=1, start_new_session=True)
     except OSError as error:
-        yield {"ok": False, "event": "finished", "stage": "update", "state": "error", "error": str(error), "rollback_available": True, "snapshot": str(snapshot)}
+        yield task_event(task_id=task_id, owner=owner, stage="update", step=4, step_total=6, summary="Update could not start", technical_details=str(error), event="finished", state="error", error=str(error), rollback_available=True, snapshot=str(snapshot), ok=False)
         return
     assert process.stdout is not None
     old_handlers = {number: signal.getsignal(number) for number in (signal.SIGINT, signal.SIGTERM, signal.SIGHUP)}
@@ -352,7 +387,7 @@ def run_update(*, auth_stdin: bool) -> Iterator[dict[str, Any]]:
             for line in process.stdout:
                 line = redact(line.rstrip())
                 if line:
-                    yield {"ok": True, "event": "progress", "stage": "update", "state": "loading", "message": line}
+                    yield task_event(task_id=task_id, owner=owner, stage="update", step=4, step_total=6, summary=line, technical_details=line, event="progress", state="loading", message=line, ok=True)
         code = process.wait()
     except KeyboardInterrupt:
         try:
@@ -366,21 +401,23 @@ def run_update(*, auth_stdin: bool) -> Iterator[dict[str, Any]]:
                 os.killpg(process.pid, signal.SIGKILL)
             except ProcessLookupError:
                 pass
-        yield {"ok": False, "event": "finished", "stage": "update", "state": "cancelled", "exit_code": 130,
-               "rollback_available": True, "snapshot": str(snapshot)}
+        yield task_event(task_id=task_id, owner=owner, stage="update", step=4, step_total=6, summary="Update cancelled", event="finished", state="cancelled", exit_code=130, rollback_available=True, snapshot=str(snapshot), ok=False)
         return
     finally:
         for number, handler in old_handlers.items():
             signal.signal(number, handler)
     if code:
-        yield {"ok": False, "event": "finished", "stage": "update", "state": "error", "exit_code": code, "rollback_available": True, "snapshot": str(snapshot)}
+        yield task_event(task_id=task_id, owner=owner, stage="update", step=4, step_total=6, summary="Update failed", event="finished", state="error", exit_code=code, rollback_available=True, snapshot=str(snapshot), ok=False)
         return
     try:
         reapplied = reapply()
     except ControlError as error:
-        yield {"ok": False, "event": "finished", "stage": "reapply", "state": "error", "error": str(error), "rollback_available": True, "snapshot": str(snapshot)}
+        yield task_event(task_id=task_id, owner=owner, stage="reapply", step=5, step_total=6, summary="YESKO integration could not be reapplied", technical_details=str(error), event="finished", state="error", error=str(error), rollback_available=True, snapshot=str(snapshot), ok=False)
         return
-    yield {"ok": True, "event": "progress", "stage": "reapply", "state": "success", "detail": reapplied}
+    yield task_event(task_id=task_id, owner=owner, stage="reapply", step=5, step_total=6, summary="YESKO integration reapplied", event="progress", state="success", detail=reapplied, ok=True)
     verify = integration_check()
-    yield {"ok": verify["ok"], "event": "finished", "stage": "verify", "state": "success" if verify["ok"] else "error",
-           "detail": verify, "rollback_available": not verify["ok"], "snapshot": str(snapshot), "updated_at": utc_now()}
+    yield task_event(task_id=task_id, owner=owner, stage="verify", step=6, step_total=6,
+                     progress=100.0 if verify["ok"] else None, progress_reliable=verify["ok"],
+                     summary="Update verified" if verify["ok"] else "Verification failed", event="finished",
+                     state="success" if verify["ok"] else "error", detail=verify,
+                     rollback_available=not verify["ok"], snapshot=str(snapshot), updated_at=utc_now(), ok=verify["ok"])

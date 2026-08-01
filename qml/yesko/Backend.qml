@@ -13,7 +13,16 @@ Item {
     property string statusModule: ""
     property string output: ""
     property string taskState: "idle"
+    property string taskId: ""
+    property string taskOwner: ""
     property string taskStage: ""
+    property int taskStep: 0
+    property int taskStepTotal: 0
+    property bool progressReliable: false
+    property bool taskCancellable: true
+    property string taskSummary: ""
+    property string technicalDetails: ""
+    property string toastMessage: ""
     property bool busy
     property string operationKind: ""
     property string operationLabel: ""
@@ -40,6 +49,8 @@ Item {
     property var pendingParams: ({})
     property bool pendingIsUpdate
     property string authPurpose: ""
+    property int statusRequestId: 0
+    property int snapshotRequestId: 0
 
     signal changed
     signal operationFinished
@@ -78,6 +89,15 @@ Item {
         operationModule = moduleName;
         operationStartedAt = new Date().toLocaleTimeString();
         operationProgress = -1;
+        progressReliable = false;
+        taskStep = 0;
+        taskStepTotal = 0;
+        taskSummary = label;
+        technicalDetails = "";
+        taskState = "loading";
+        taskId = kind + "-" + Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 8);
+        taskOwner = moduleName;
+        taskCancellable = kind === "task" || kind === "update";
         busy = true;
         return true;
     }
@@ -90,6 +110,13 @@ Item {
         operationKind = "";
         operationLabel = "";
         operationModule = "";
+        taskId = "";
+        taskOwner = "";
+        taskSummary = "";
+        technicalDetails = "";
+        progressReliable = false;
+        toastMessage = taskState === "success" ? "Completed" : taskState === "error" ? "Action failed" : taskState === "cancelled" ? "Task cancelled" : "";
+        toastTimer.restart();
         operationFinished();
         changed();
     }
@@ -109,14 +136,17 @@ Item {
     function refreshSnapshot(): void {
         if (snapshotProc.running || !begin("snapshot", "Refreshing status", "overview"))
             return;
-        snapshotProc.exec([executable, "snapshot", "--json"]);
+        const request = ++root.snapshotRequestId;
+        snapshotProc.exec([executable, "snapshot", "--json", "--request-id", String(request)]);
     }
 
     function refreshStatus(moduleName: string): void {
         if (statusProc.running)
             statusProc.signal(15);
         statusModule = moduleName;
-        statusProc.exec([executable, "status", moduleName, "--json"]);
+        const request = ++root.statusRequestId;
+        statusProc.requestId = request;
+        statusProc.exec([executable, "status", moduleName, "--json", "--request-id", String(request)]);
     }
 
     function runAction(moduleName: string, actionName: string, values: var): void {
@@ -127,8 +157,16 @@ Item {
 
     function runActionConfirmed(moduleName: string, actionName: string, values: var): void {
         output = "";
-        const command = params([executable, "action", moduleName, actionName], values ?? {});
-        command.push("--json");
+        let command;
+        if (moduleName === "updates" && ["backup", "rollback", "reapply", "check"].includes(actionName)) {
+            command = [executable, "update", actionName];
+            if (actionName === "rollback" && values?.snapshot)
+                command.push("--snapshot", String(values.snapshot));
+            command.push("--json");
+        } else {
+            command = params([executable, "action", moduleName, actionName], values ?? {});
+            command.push("--json");
+        }
         actionProc.exec(command);
     }
 
@@ -141,10 +179,6 @@ Item {
             "network/dns_on": "Enable the managed NextDNS and Quad9 DNS policy.",
             "network/dns_off": "Disable the managed DNS policy.",
             "network/dns_rollback": "Restore the previous managed DNS configuration.",
-            "network/sudo_5": "Set the managed sudo cache timeout to 5 minutes.",
-            "network/sudo_15": "Set the managed sudo cache timeout to 15 minutes.",
-            "network/sudo_30": "Set the managed sudo cache timeout to 30 minutes.",
-            "network/sudo_reset": "Remove the YESKO sudo timeout policy.",
             "updates/run": "Run the Caelestia package update and reapply the YESKO layer."
         };
         return purposes[moduleName + "/" + actionName] ?? "Authorize this system action.";
@@ -269,6 +303,8 @@ Item {
     function cancelTask(): void { cancelCurrent(); }
 
     function cancelCurrent(): void {
+        if (busy && !taskCancellable)
+            return;
         for (const process of [snapshotProc, actionProc, authProc, taskProc]) {
             if (process.running)
                 process.signal(15);
@@ -283,22 +319,40 @@ Item {
         if (!raw.trim())
             return;
         const event = parse(raw);
+        if (event.task_id)
+            taskId = event.task_id;
+        if (event.owner)
+            taskOwner = event.owner;
         taskState = event.state ?? taskState;
         taskStage = event.stage ?? event.action ?? taskStage;
+        taskStep = Number(event.step ?? taskStep);
+        taskStepTotal = Number(event.step_total ?? taskStepTotal);
+        taskCancellable = event.cancellable !== undefined ? Boolean(event.cancellable) : taskCancellable;
+        progressReliable = event.progress_reliable === true;
+        taskSummary = event.summary ?? event.message ?? taskSummary;
+        technicalDetails = event.technical_details ?? event.message ?? technicalDetails;
         if (event.progress !== undefined)
             operationProgress = Number(event.progress);
-        else if (operationKind === "update" && event.stage) {
-            const stages = { authentication: 8, snapshot: 20, preflight: 35, update: 60, reapply: 78, verify: 95, complete: 100 };
-            operationProgress = stages[event.stage] ?? operationProgress;
-        }
         if (event.message)
             output += (output.length ? "\n" : "") + event.message;
         if (event.error)
             output += (output.length ? "\n" : "") + event.error;
+        if (event.event === "finished") {
+            lastResult = event;
+            if (event.summary)
+                taskSummary = event.summary;
+        }
         changed();
     }
 
     Component.onDestruction: cancelCurrent()
+
+    Timer {
+        id: toastTimer
+        interval: 4200
+        repeat: false
+        onTriggered: root.toastMessage = ""
+    }
 
     Process {
         id: snapshotProc
@@ -312,8 +366,13 @@ Item {
 
     Process {
         id: statusProc
+        property int requestId: 0
         stdout: StdioCollector { id: statusOut }
-        onExited: root.statusData = root.parse(statusOut.text)
+        onExited: {
+            const result = root.parse(statusOut.text);
+            if (result.requestId === statusProc.requestId)
+                root.statusData = result;
+        }
     }
 
     Process {
@@ -324,6 +383,8 @@ Item {
             const result = root.parse(actionOut.text);
             root.lastResult = result;
             root.output = result.output ?? result.error ?? actionErr.text;
+            root.technicalDetails = root.output;
+            root.taskSummary = result.humanSummary ?? (root.taskState === "success" ? "Action completed" : "Action failed");
             root.taskState = result.state ?? (code === 0 ? "success" : "error");
             result.state = root.taskState;
             root.finish();
@@ -341,6 +402,8 @@ Item {
             const result = root.parse(authOut.text);
             root.lastResult = result;
             root.output = result.output ?? result.error ?? authErr.text;
+            root.technicalDetails = root.output;
+            root.taskSummary = result.humanSummary ?? (root.taskState === "success" ? "Action completed" : "Action failed");
             root.taskState = result.state ?? (code === 0 ? "success" : "error");
             result.state = root.taskState;
             root.finish();
@@ -361,6 +424,7 @@ Item {
             onRead: data => {
                 if (data.trim())
                     root.output += (root.output.length ? "\n" : "") + data;
+                root.technicalDetails = root.output;
             }
         }
         onExited: (code, status) => {
