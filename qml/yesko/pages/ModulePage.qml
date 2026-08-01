@@ -68,7 +68,7 @@ PageBase {
                 SectionHeader { text: "Current security status" }
                 InfoRow { first: true; label: "Managed DNS"; icon: "dns"; value: root.data.dns?.output ?? (root.data.dns?.state ?? "Unknown") }
                 InfoRow { label: "DNS health"; icon: root.data.dns?.ok ? "check_circle" : "error"; value: root.data.dns?.ok ? "Working" : "Needs attention" }
-                InfoRow { last: true; label: "Sudo timeout"; icon: "schedule"; value: root.data.sudo?.output ?? (root.data.sudo?.state ?? "Unknown") }
+                InfoRow { last: true; label: "Resolver policy"; icon: "policy"; value: root.data.dns?.managed ? "Managed" : "Standard" }
             }
         }
 

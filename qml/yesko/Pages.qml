@@ -12,11 +12,17 @@ Item {
     property bool reducedMotion: false
     property Item currentItem
     property int loadGeneration: 0
+    property var pageCache: ({})
 
     function loadPage(index: int): void {
         const generation = ++root.loadGeneration;
-        if (currentItem)
-            currentItem.destroy();
+        if (pageCache[index]) {
+            if (currentItem)
+                currentItem.visible = false;
+            currentItem = pageCache[index];
+            currentItem.visible = true;
+            return;
+        }
         const component = PageCompRegistry.pages[index];
         const incubator = component.incubateObject(container, {
             nState: root.nState,
@@ -29,6 +35,10 @@ Item {
                 return;
             }
             incubator.object.anchors.fill = container;
+            if (currentItem)
+                currentItem.visible = false;
+            pageCache[index] = incubator.object;
+            incubator.object.visible = true;
             root.currentItem = incubator.object;
         };
         if (incubator.status === Component.Ready)
