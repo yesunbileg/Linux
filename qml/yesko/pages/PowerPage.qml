@@ -26,7 +26,7 @@ PageBase {
         }
         RowLayout { Layout.fillWidth: true; StyledText { text: timerRunning ? Qt.formatTime(new Date(remainingSeconds * 1000), "hh:mm") : "00:00"; font: Tokens.font.title.medium; Layout.fillWidth: true }; TextButton { text: timerRunning ? "pause" : "play_arrow"; type: TextButton.Tonal; enabled: !backend.busy; onClicked: timerRunning ? backend.runAction("battery", "full_timer_cancel", {}) : backend.requestConfirmation("battery", "full_timer", { duration: timerMinutes }, true, "Start temporary Full 100%", "Full charging is enabled for the selected time, then Safe 80% returns.", "Battery threshold policy and a system timer.", "Pause or let the timer expire.") }; TextButton { text: "Edit timer"; type: TextButton.Text; enabled: !backend.busy; onClicked: timerMinutes = timerMinutes === 60 ? 120 : 60 } }
         OutputCard { backend: backend; moduleName: "battery" }
-        Timer { id: countdown; interval: 1000; repeat: true; running: root.visible && root.timerRunning; onTriggered: { root.remainingSeconds = Math.max(0, root.remainingSeconds - 1); if (root.remainingSeconds === 0) { root.timerRunning = false; root.backend.refreshStatus("battery") } } }
+        Timer { id: countdown; interval: 1000; repeat: true; running: root.visible && root.timerRunning; onTriggered: { root.remainingSeconds = Math.max(0, root.remainingSeconds - 1); if (root.remainingSeconds === 0) { root.timerRunning = false; root.backend.runAction("battery", "full_timer_cancel", {}); root.backend.refreshStatus("battery") } } }
     }
     Component.onCompleted: backend.refreshStatus("battery")
 }
