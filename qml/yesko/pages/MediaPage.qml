@@ -184,6 +184,12 @@ PageBase {
                 menuItems: root.videoItems
                 active: root.activeVideoItem
                 disabled: root.downloadRunning
+                // The left half is the type toggle; the arrow still opens
+                // the format/quality menu.
+                stateLayer.onClicked: {
+                    root.backend.setFormValue("downloads", "type", "video");
+                    root.updateMenuChecks();
+                }
                 menu.onItemSelected: item => {
                     const value = item.text.split(" · ")[1];
                     root.backend.setFormValue("downloads", "type", "video");
@@ -204,6 +210,10 @@ PageBase {
                 menuItems: root.audioItems
                 active: root.activeAudioItem
                 disabled: root.downloadRunning
+                stateLayer.onClicked: {
+                    root.backend.setFormValue("downloads", "type", "audio");
+                    root.updateMenuChecks();
+                }
                 menu.onItemSelected: item => {
                     root.backend.setFormValue("downloads", "type", "audio");
                     root.backend.setFormValue("downloads", "audio_format", item.text.split(" · ")[0]);
