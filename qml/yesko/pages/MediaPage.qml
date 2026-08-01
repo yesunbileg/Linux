@@ -474,7 +474,6 @@ PageBase {
 
             IconButton {
                 icon: "download"
-                tooltipText: root.downloadRunning ? "Downloading…" : "Download"
                 type: IconButton.Filled
                 isRound: true
                 enabled: /^https?:\/\/[^\s]+$/.test(root.currentUrl) && !root.backend.busy
