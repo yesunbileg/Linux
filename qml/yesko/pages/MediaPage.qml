@@ -201,6 +201,17 @@ PageBase {
                 }
             }
 
+            StyledSwitch {
+                id: videoModeSwitch
+
+                anchors.left: videoSelector.right
+                anchors.leftMargin: Tokens.spacing.extraSmall
+                anchors.verticalCenter: videoSelector.verticalCenter
+                checked: !root.audioSelected
+                enabled: !root.downloadRunning
+                onToggled: root.backend.setFormValue("downloads", "type", "video")
+            }
+
             SplitButton {
                 id: audioSelector
 
@@ -224,6 +235,17 @@ PageBase {
                     root.backend.setFormValue("downloads", "audio_format", item.text.split(" · ")[0]);
                     root.updateMenuChecks();
                 }
+            }
+
+            StyledSwitch {
+                id: audioModeSwitch
+
+                anchors.right: audioSelector.left
+                anchors.rightMargin: Tokens.spacing.extraSmall
+                anchors.verticalCenter: audioSelector.verticalCenter
+                checked: root.audioSelected
+                enabled: !root.downloadRunning
+                onToggled: root.backend.setFormValue("downloads", "type", "audio")
             }
 
             IconButton {
