@@ -184,6 +184,8 @@ PageBase {
                 fallbackText: "Video"
                 menuItems: root.videoItems
                 active: root.activeVideoItem
+                colour: root.audioSelected ? Colours.palette.m3surfaceContainer : Colours.palette.m3primary
+                textColour: root.audioSelected ? Colours.palette.m3onSurfaceVariant : Colours.palette.m3onPrimary
                 disabled: root.downloadRunning
                 // The left half is the type toggle; the arrow still opens
                 // the format/quality menu.
@@ -210,6 +212,8 @@ PageBase {
                 fallbackText: "Audio"
                 menuItems: root.audioItems
                 active: root.activeAudioItem
+                colour: root.audioSelected ? Colours.palette.m3primary : Colours.palette.m3surfaceContainer
+                textColour: root.audioSelected ? Colours.palette.m3onPrimary : Colours.palette.m3onSurfaceVariant
                 disabled: root.downloadRunning
                 stateLayer.onClicked: {
                     root.backend.setFormValue("downloads", "type", "audio");
