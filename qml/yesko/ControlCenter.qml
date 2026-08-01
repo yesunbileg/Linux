@@ -103,6 +103,7 @@ Item {
         anchors.margins: Tokens.padding.large
         nState: nState
         backend: root.backend
+        reducedMotion: root.backend.snapshotData.ui_preferences?.reduced_motion === true
         width: Math.min(280, Math.max(220, Math.round(root.width * 0.26)))
     }
 
@@ -115,7 +116,6 @@ Item {
         anchors.margins: Tokens.padding.extraLarge
         nState: nState
         backend: root.backend
-        reducedMotion: root.backend.snapshotData.ui_preferences?.reduced_motion === true
     }
 
     AuthDialog {

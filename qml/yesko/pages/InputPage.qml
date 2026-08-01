@@ -53,7 +53,7 @@ PageBase {
                                 radius: Tokens.rounding.medium
                                 color: root.selectedHotkey === modelData ? Colours.palette.m3secondaryContainer : Colours.palette.m3surfaceContainerHigh
                                 StateLayer { anchors.fill: parent; onClicked: root.selectedHotkey = modelData }
-                                ColumnLayout { anchors.fill: parent; anchors.margins: Tokens.padding.small; StyledText { text: "Alt+" + modelData.key; font: Tokens.font.label.large } StyledText { text: modelData.text; elide: Text.ElideRight; color: Colours.palette.m3onSurfaceVariant; Layout.fillWidth: true } }
+                                ColumnLayout { anchors.fill: parent; anchors.margins: Tokens.padding.small; StyledText { text: "Alt+" + modelData.key; font: Tokens.font.label.large }; StyledText { text: modelData.text; elide: Text.ElideRight; color: Colours.palette.m3onSurfaceVariant; Layout.fillWidth: true } }
                             }
                         }
                     }
@@ -64,7 +64,7 @@ PageBase {
                     radius: Tokens.rounding.large
                     color: Colours.palette.m3surfaceContainerHigh
                     implicitHeight: detail.implicitHeight + Tokens.padding.large * 2
-                    ColumnLayout { id: detail; anchors.fill: parent; anchors.margins: Tokens.padding.large; StyledText { text: root.selectedHotkey ? "Alt+" + root.selectedHotkey.key : ""; font: Tokens.font.title.small } StyledText { text: root.selectedHotkey?.text ?? ""; Layout.fillWidth: true; wrapMode: Text.Wrap } RowLayout { TextButton { text: "Edit"; type: TextButton.Tonal } TextButton { text: "Disable"; type: TextButton.Text } TextButton { text: "Delete"; type: TextButton.Text; onClicked: backend.requestConfirmation("hotkeys", "snippet_delete", { id: root.selectedHotkey.id }, false, "Delete hotkey?", "The selected shortcut will be removed.", "One hotkey snippet.", "Recreate it with Save.") } } }
+                    ColumnLayout { id: detail; anchors.fill: parent; anchors.margins: Tokens.padding.large; StyledText { text: root.selectedHotkey ? "Alt+" + root.selectedHotkey.key : ""; font: Tokens.font.title.small }; StyledText { text: root.selectedHotkey?.text ?? ""; Layout.fillWidth: true; wrapMode: Text.Wrap }; RowLayout { TextButton { text: "Edit"; type: TextButton.Tonal }; TextButton { text: "Disable"; type: TextButton.Text }; TextButton { text: "Delete"; type: TextButton.Text; onClicked: backend.requestConfirmation("hotkeys", "snippet_delete", { id: root.selectedHotkey.id }, false, "Delete hotkey?", "The selected shortcut will be removed.", "One hotkey snippet.", "Recreate it with Save.") } } }
                 }
             }
         }
@@ -74,8 +74,8 @@ PageBase {
             active: root.tab === 1
             sourceComponent: RowLayout {
                 spacing: Tokens.spacing.large
-                ColumnLayout { Layout.fillWidth: true; Layout.preferredWidth: 0.42; SectionHeader { first: true; text: "Pointer" } InfoRow { label: "Profile"; icon: "tune"; value: backend.formValue("pointer", "profile", "adaptive") } SectionHeader { text: "Scroll" } InfoRow { label: "Speed"; icon: "swap_vert"; value: backend.formValue("pointer", "scroll_factor", "0.30") + "×" } TextButton { text: "Calibrate"; type: TextButton.Filled; enabled: !backend.busy; onClicked: backend.runAction("touchpad", "calibrate", {}) } }
-                StyledRect { Layout.fillWidth: true; Layout.fillHeight: true; Layout.preferredWidth: 0.58; radius: Tokens.rounding.large; color: Colours.palette.m3surfaceContainerHigh; ColumnLayout { anchors.fill: parent; anchors.margins: Tokens.padding.large; PointerCurve { backend: backend; enabled: !backend.busy } ScrollCurve { backend: backend; enabled: !backend.busy } } }
+                ColumnLayout { Layout.fillWidth: true; Layout.preferredWidth: 0.42; SectionHeader { first: true; text: "Pointer" }; InfoRow { label: "Profile"; icon: "tune"; value: backend.formValue("pointer", "profile", "adaptive") }; SectionHeader { text: "Scroll" }; InfoRow { label: "Speed"; icon: "swap_vert"; value: backend.formValue("pointer", "scroll_factor", "0.30") + "×" }; TextButton { text: "Calibrate"; type: TextButton.Filled; enabled: !backend.busy; onClicked: backend.runAction("touchpad", "calibrate", {}) } }
+                StyledRect { Layout.fillWidth: true; Layout.fillHeight: true; Layout.preferredWidth: 0.58; radius: Tokens.rounding.large; color: Colours.palette.m3surfaceContainerHigh; ColumnLayout { anchors.fill: parent; anchors.margins: Tokens.padding.large; PointerCurve { backend: backend; enabled: !backend.busy }; ScrollCurve { backend: backend; enabled: !backend.busy } } }
             }
         }
     }
