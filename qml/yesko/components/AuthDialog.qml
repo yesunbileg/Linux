@@ -60,7 +60,7 @@ Item {
 
             StyledText {
                 Layout.fillWidth: true
-                text: root.backend.authPurpose + "\n\nYour password is sent only to the fixed authorization broker over stdin and is never saved."
+                text: root.backend.authPurpose + "\n\nYour password is sent only to sudo over stdin and is never saved."
                 wrapMode: Text.Wrap
                 horizontalAlignment: Text.AlignHCenter
                 color: Colours.palette.m3onSurfaceVariant

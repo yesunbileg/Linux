@@ -54,7 +54,7 @@ Item {
             }
             RowLayout {
                 Layout.alignment: Qt.AlignRight
-                TextButton { visible: root.backend.taskCancellable; text: "Stop and close"; type: TextButton.Text; onClicked: root.stopAndClose() }
+                TextButton { text: "Stop and close"; type: TextButton.Text; onClicked: root.stopAndClose() }
                 TextButton { text: "Continue task"; type: TextButton.Filled; onClicked: root.continueTask() }
             }
         }

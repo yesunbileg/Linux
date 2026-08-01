@@ -12,7 +12,6 @@ import subprocess
 import sys
 import tempfile
 import time
-import uuid
 from dataclasses import dataclass
 from datetime import datetime, timezone
 from pathlib import Path
@@ -81,31 +80,6 @@ def load_manifest() -> dict[str, Any]:
     return payload
 
 
-def task_event(*, task_id: str, owner: str, stage: str, step: int = 0,
-               step_total: int = 0, progress: float | None = None,
-               progress_reliable: bool = False, cancellable: bool = True,
-               summary: str = "", technical_details: str = "", **extra: Any) -> dict[str, Any]:
-    """Build the stable task envelope consumed by the control-center UI.
-
-    The old ``event``/``message`` fields remain in callers for compatibility, while
-    these fields make ownership, progress reliability and cancellation explicit.
-    """
-    payload: dict[str, Any] = {
-        "task_id": task_id,
-        "owner": owner,
-        "stage": stage,
-        "step": step,
-        "step_total": step_total,
-        "progress": progress,
-        "progress_reliable": progress_reliable,
-        "cancellable": cancellable,
-        "summary": summary,
-        "technical_details": redact(technical_details),
-    }
-    payload.update(extra)
-    return payload
-
-
 def utc_now() -> str:
     return datetime.now(timezone.utc).isoformat(timespec="seconds")
 
@@ -127,6 +101,7 @@ def atomic_json(path: Path, payload: Mapping[str, Any]) -> None:
 
 _REDACTIONS = (
     re.compile(r"(?i)(password|passwd|passphrase)\s*[:=]\s*\S+"),
+    re.compile(r"(?i)(sudo\s+-S\s+)(\S+)")
 )
 
 
@@ -501,16 +476,6 @@ def battery_status() -> dict[str, Any]:
     auto_mode = "armed" in normalized_output
     temporary_match = re.search(r"(?im)^\s*temporary\s+full\s*:\s*([^\n]+)$", payload["output"])
     temporary_deadline = temporary_match.group(1).strip() if temporary_match else None
-    temporary_remaining: int | None = None
-    if temporary_deadline and temporary_deadline.lower() != "inactive":
-        try:
-            temporary_remaining = max(0, int(float(temporary_deadline)) - int(time.time()))
-        except ValueError:
-            try:
-                deadline = datetime.fromisoformat(temporary_deadline.replace("Z", "+00:00"))
-                temporary_remaining = max(0, int((deadline - datetime.now(deadline.tzinfo)).total_seconds()))
-            except ValueError:
-                temporary_remaining = None
     mode = "auto" if auto_mode else "full" if full_mode else "safe" if end_threshold is not None and end_threshold <= 85 else "unknown"
     payload.update(
         capacity=capacity,
@@ -523,7 +488,6 @@ def battery_status() -> dict[str, Any]:
         protection_active=mode == "safe",
         temporary_full_active=bool(temporary_deadline and temporary_deadline.lower() != "inactive"),
         temporary_full_deadline=temporary_deadline,
-        temporary_full_remaining_seconds=temporary_remaining,
     )
     return payload
 
@@ -656,7 +620,7 @@ def _snapshot_status_record(path: Path) -> dict[str, Any]:
         }
 
     records = metadata.get("paths")
-    valid_schema = metadata.get("schema") in {1, 2} and isinstance(records, list)
+    valid_schema = metadata.get("schema") == 1 and isinstance(records, list)
     affected_paths: list[str] = []
     missing_archives = 0
     if valid_schema:
@@ -682,8 +646,6 @@ def _snapshot_status_record(path: Path) -> dict[str, Any]:
         "affected_paths": affected_paths,
         "missing_archives": missing_archives,
         "excludes_media_libraries": bool(metadata.get("excludes_media_libraries", True)),
-        "schema": metadata.get("schema", 1),
-        "category_summary": metadata.get("category_summary", []),
     }
 
 
@@ -696,7 +658,7 @@ def updates_status() -> dict[str, Any]:
         reverse=True,
     ) if snapshot_root.exists() else []
     all_snapshots = [_snapshot_status_record(path) for path in snapshot_paths]
-    snapshots = all_snapshots
+    snapshots = all_snapshots[:3]
     complete_snapshots = [item for item in all_snapshots if item["complete"]]
     return {
         "ok": check["ok"],
@@ -711,36 +673,6 @@ def updates_status() -> dict[str, Any]:
         "last_complete_backup": complete_snapshots[0]["path"] if complete_snapshots else None,
         "rollback_available": bool(complete_snapshots),
         "snapshot_root": str(snapshot_root),
-        "page": 1,
-        "page_size": len(snapshots),
-        "total_snapshots": len(all_snapshots),
-        "updated_at": utc_now(),
-    }
-
-
-def backup_list(*, page: int = 1, page_size: int = 25) -> dict[str, Any]:
-    """Return complete and incomplete snapshots with safe, UI-friendly metadata."""
-    payload = updates_status()
-    records = [item for item in payload.get("snapshots", []) if item.get("complete")]
-    try:
-        page = max(1, int(page))
-        page_size = max(1, min(100, int(page_size)))
-    except (TypeError, ValueError) as error:
-        raise ControlError("backup page values must be integers") from error
-    start = (page - 1) * page_size
-    selected = records[start:start + page_size]
-    for item in selected:
-        item.setdefault("kind", "YESKO configuration")
-        item.setdefault("summary", "Hyprland/Caelestia, YESKO runtime and recovery state")
-    return {
-        "ok": True,
-        "module": "backup",
-        "action": "list",
-        "state": "ready",
-        "snapshots": selected,
-        "page": page,
-        "page_size": page_size,
-        "total": len(records),
         "updated_at": utc_now(),
     }
 
@@ -1079,19 +1011,6 @@ PRIVILEGED_ACTIONS = {
     ("network", "dns_fallback_on"), ("network", "dns_fallback_off"),
 }
 
-# Stable IDs are used by Ctrl+K and by QML navigation. Dangerous entries route
-# to their page/control; search never executes them directly.
-COMMAND_REGISTRY: tuple[dict[str, Any], ...] = (
-    {"id": "power.safe", "label": "Safe 80%", "page": "power", "control": "safe80", "dangerous": True},
-    {"id": "power.full", "label": "Full 100%", "page": "power", "control": "full100", "dangerous": True},
-    {"id": "power.auto", "label": "Auto 100 to 80", "page": "power", "control": "auto", "dangerous": True},
-    {"id": "network.dns-test", "label": "Test DNS", "page": "network", "control": "dnsTest", "dangerous": False},
-    {"id": "network.dns-fallback", "label": "DNS fallback", "page": "network", "control": "fallback", "dangerous": False},
-    {"id": "media.download", "label": "New download", "page": "media", "control": "download", "dangerous": False},
-    {"id": "maintenance.update", "label": "Update", "page": "maintenance", "control": "update", "dangerous": True},
-    {"id": "backup.create", "label": "Create backup", "page": "backup", "control": "createBackup", "dangerous": True},
-)
-
 
 def _broker_path() -> str:
     override = os.environ.get("YESKO_AUTH_BROKER")
@@ -1235,17 +1154,7 @@ def task_command(module: str, name: str, params: Mapping[str, str]) -> list[str]
             raise ControlError("invalid download mode")
         output = params.get("output", str(Path.home() / "Downloads"))
         Path(output).expanduser().mkdir(parents=True, exist_ok=True)
-        command = [_command("downloader"), "--mode", mode, "--extras", extras,
-                   "--output", str(Path(output).expanduser()), "--yes"]
-        browser_session = params.get("browser_session", "none").strip().lower()
-        if browser_session not in {"none", "auto", "chrome", "chromium", "firefox"}:
-            raise ControlError("invalid browser session")
-        if browser_session != "none":
-            # The downloader owns cookie discovery; values never enter YESKO
-            # state, argv, logs or the backup snapshot.
-            command += ["--browser-session", browser_session]
-        command.append(url)
-        return command
+        return [_command("downloader"), "--mode", mode, "--extras", extras, "--output", str(Path(output).expanduser()), "--yes", url]
     if module == "tools" and name == "align":
         source = _validate_path(params.get("source", ""))
         command = [_command("align")]
@@ -1279,19 +1188,13 @@ def task_command(module: str, name: str, params: Mapping[str, str]) -> list[str]
 
 def stream_task(module: str, name: str, params: Mapping[str, str]) -> Iterator[dict[str, Any]]:
     command = task_command(module, name, params)
-    task_id = uuid.uuid4().hex
-    owner = {"downloads": "media", "health": "maintenance", "tools": "tools"}.get(module, module)
-    yield task_event(task_id=task_id, owner=owner, stage="starting", step=0, step_total=0,
-                     summary=f"Starting {module} {name}", event="started", module=module,
-                     action=name, state="loading", at=utc_now(), ok=True)
+    yield {"ok": True, "event": "started", "module": module, "action": name, "state": "loading", "at": utc_now()}
     started = time.monotonic()
     try:
         process = subprocess.Popen(command, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
                                    stderr=subprocess.STDOUT, text=True, bufsize=1, start_new_session=True)
     except OSError as error:
-        yield task_event(task_id=task_id, owner=owner, stage="error", summary="Task could not start",
-                         technical_details=str(error), event="finished", module=module,
-                         action=name, state="error", error=str(error), exit_code=126, ok=False)
+        yield {"ok": False, "event": "finished", "module": module, "action": name, "state": "error", "error": str(error), "exit_code": 126}
         return
     assert process.stdout is not None
     captured_output: list[str] = []
@@ -1308,17 +1211,11 @@ def stream_task(module: str, name: str, params: Mapping[str, str]) -> Iterator[d
                 clean = redact(line.rstrip())
                 if clean:
                     captured_output.append(clean)
-                    event: dict[str, Any] = task_event(task_id=task_id, owner=owner, stage="running",
-                                                       summary=clean, technical_details=clean,
-                                                       event="progress", module=module, action=name,
-                                                       state="loading", message=clean, ok=True)
-                    progress = re.match(r"^__YESKO_PROGRESS__\|(?:(?P<stage>[^|]+)\|)?(?P<percent>[0-9]+(?:\.[0-9]+)?)\|", clean)
+                    event: dict[str, Any] = {"ok": True, "event": "progress", "module": module, "action": name, "state": "loading", "message": clean}
+                    progress = re.match(r"^__YESKO_PROGRESS__\|([0-9]+(?:\.[0-9]+)?)\|", clean)
                     if progress:
-                        event["progress"] = float(progress.group("percent"))
+                        event["progress"] = float(progress.group(1))
                         event["progress_reliable"] = True
-                        if progress.group("stage") and not progress.group("stage").replace(".", "", 1).isdigit():
-                            event["stage"] = progress.group("stage")
-                        event["stage"] = "running"
                     yield event
         code = process.wait()
     except KeyboardInterrupt:
@@ -1333,32 +1230,21 @@ def stream_task(module: str, name: str, params: Mapping[str, str]) -> Iterator[d
                 os.killpg(process.pid, signal.SIGKILL)
             except ProcessLookupError:
                 pass
-        yield task_event(task_id=task_id, owner=owner, stage="cancelled", summary="Task cancelled",
-                         event="finished", module=module, action=name, state="cancelled",
-                         exit_code=130, cancellable=True, ok=False)
+        yield {"ok": False, "event": "finished", "module": module, "action": name, "state": "cancelled", "exit_code": 130}
         return
     finally:
         for number, handler in old_handlers.items():
             signal.signal(number, handler)
-    final_event = task_event(
-        task_id=task_id,
-        owner=owner,
-        stage="complete" if code == 0 else "error",
-        step=1 if code == 0 else 0,
-        step_total=1,
-        progress=100.0 if code == 0 else None,
-        progress_reliable=code == 0,
-        summary="Task completed" if code == 0 else "Task failed",
-        technical_details="\n".join(captured_output),
-        ok=code == 0,
-        event="finished",
-        module=module,
-        action=name,
-        state="success" if code == 0 else "error",
-        exit_code=code,
-        duration_ms=round((time.monotonic() - started) * 1000),
-        at=utc_now(),
-    )
+    final_event = {
+        "ok": code == 0,
+        "event": "finished",
+        "module": module,
+        "action": name,
+        "state": "success" if code == 0 else "error",
+        "exit_code": code,
+        "duration_ms": round((time.monotonic() - started) * 1000),
+        "at": utc_now(),
+    }
     if module == "health":
         final_event["detail"] = {"checks": diagnostic_checks_from_output("\n".join(captured_output))}
     yield final_event
