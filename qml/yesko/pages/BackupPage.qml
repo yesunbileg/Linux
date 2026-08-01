@@ -71,7 +71,7 @@ PageBase {
                                     onClicked: {
                                         root.selectedBackup = modelData
                                         backend.requestConfirmation("updates", "rollback", { snapshot: modelData.path }, false,
-                                            "Restore backup?", "Backup from " + (modelData.created_at ?? "the selected date") + " will be restored after a safety snapshot is created.",
+                                            "Restore backup?", "The selected backup will be restored after a safety snapshot is created.",
                                             "The selected configuration groups and current system state.",
                                             "The new safety snapshot remains available if you need to return.")
                                     }
