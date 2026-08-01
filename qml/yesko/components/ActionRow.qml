@@ -62,11 +62,10 @@ ConnectedRect {
 
         TextButton {
             enabled: root.actionEnabled
-            scale: pressed ? 0.98 : 1
+            scale: 1
             text: root.buttonText
             type: root.dangerous ? TextButton.Filled : TextButton.Tonal
             onClicked: root.triggered()
-            Behavior on scale { Anim { duration: 100 } }
         }
     }
 }

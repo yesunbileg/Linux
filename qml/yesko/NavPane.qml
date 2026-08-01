@@ -53,8 +53,7 @@ ColumnLayout {
                     id: item
                     required property var modelData
                     required property int index
-                    readonly property string actionTerms: PageRegistry.commands.filter(command => command.page === index).map(command => command.label).join(" ")
-                    readonly property bool matches: !search.text.length || (modelData.label + " " + modelData.description + " " + item.actionTerms).toLowerCase().includes(search.text.toLowerCase())
+                    readonly property bool matches: !search.text.length || (modelData.label + " " + modelData.description).toLowerCase().includes(search.text.toLowerCase())
                     readonly property bool selected: index === root.nState.currentPageIdx
                     readonly property bool categoryStart: index === 0 || PageRegistry.pages[index - 1].category !== modelData.category
                     readonly property bool categoryEnd: index === PageRegistry.pages.length - 1 || PageRegistry.pages[index + 1].category !== modelData.category

@@ -46,7 +46,7 @@ PageBase {
         }
 
         SectionHeader { text: "Quick actions" }
-        ActionRow { first: true; actionEnabled: !root.backend.busy; label: "Test DNS"; description: "Check whether the managed resolver is healthy"; icon: "dns"; buttonText: "Test DNS"; onTriggered: root.backend.runAction("network", "dns_check", {}) }
+        ActionRow { first: true; actionEnabled: !root.backend.busy; label: "Lock sudo"; description: "End the current administrator session"; icon: "lock"; buttonText: "Lock sudo"; onTriggered: root.backend.runAction("network", "sudo_lock", {}) }
         ActionRow { last: true; actionEnabled: !root.backend.busy; label: "Safe 80% battery"; description: "Protect the battery with the saved safe limit"; icon: "battery_5_bar"; buttonText: "Choose Safe 80%"; dangerous: true; onTriggered: root.backend.requestConfirmation("battery", "safe", {}, true, "Restore 80% protection", "The saved safe charging thresholds will be restored.", "Battery threshold files.", "You can return to full mode from Power.") }
 
         ActionRow {
