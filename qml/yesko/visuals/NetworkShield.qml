@@ -1,6 +1,7 @@
 pragma ComponentBehavior: Bound
 
 import QtQuick
+import Caelestia.Config
 import qs.components
 import qs.modules.yesko.components
 import qs.modules.yesko.design
@@ -174,7 +175,7 @@ Item {
             text: "public"
             visible: root.standardDns
             color: ThemeRoles.textSecondary
-            font.pixelSize: 46 * root.geometryScale
+            fontStyle: Tokens.font.icon.extraLarge
         }
         Rectangle {
             anchors.centerIn: parent

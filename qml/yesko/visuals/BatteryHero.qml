@@ -2,6 +2,7 @@ pragma ComponentBehavior: Bound
 
 import QtQuick
 import QtQuick.Layouts
+import Caelestia.Config
 import qs.components
 import qs.modules.yesko.components
 import qs.modules.yesko.design
@@ -404,7 +405,7 @@ Item {
                 anchors.verticalCenterOffset: -7
                 text: target.pending ? "progress_activity" : target.modelData.icon
                 color: target.pending || target.selected ? ThemeRoles.accent : ThemeRoles.textSecondary
-                font.pixelSize: Math.max(18, root.targetSize * 0.38)
+                fontStyle: Tokens.font.icon.large
                 RotationAnimation on rotation {
                     running: target.pending && root.busy && !root.reducedMotion
                     from: 0

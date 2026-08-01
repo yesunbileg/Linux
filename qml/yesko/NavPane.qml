@@ -2,6 +2,7 @@ pragma ComponentBehavior: Bound
 
 import QtQuick
 import QtQuick.Layouts
+import Caelestia.Config
 import qs.components
 import qs.modules.nexus as NexusModule
 import qs.modules.yesko.components
@@ -52,7 +53,7 @@ Item {
                     anchors.verticalCenter: parent.verticalCenter
                     text: "hub"
                     color: ThemeRoles.accent
-                    font.pixelSize: DesignMetrics.iconMode
+                    fontStyle: Tokens.font.icon.medium
                 }
                 Text {
                     visible: !root.compact
@@ -137,7 +138,7 @@ Item {
                                 anchors.centerIn: parent
                                 text: item.modelData.icon
                                 color: item.selected ? ThemeRoles.onAccent : ThemeRoles.textSecondary
-                                font.pixelSize: DesignMetrics.iconSidebar
+                                fontStyle: Tokens.font.icon.medium
                                 fill: item.selected ? 1 : 0
                             }
                             Rectangle {

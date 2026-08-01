@@ -1,6 +1,7 @@
 import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
+import Caelestia.Config
 import qs.components
 import qs.modules.nexus.common
 import qs.modules.yesko.components
@@ -198,8 +199,8 @@ PageBase {
                         anchors.fill: parent
                         spacing: DesignMetrics.space8
                         Text { Layout.fillWidth: true; text: "Maintenance"; color: ThemeRoles.textPrimary; font.pixelSize: DesignMetrics.sectionTitleText; font.weight: Font.DemiBold }
-                        RowLayout { Layout.fillWidth: true; MaterialIcon { text: "backup"; color: ThemeRoles.textSecondary; font.pixelSize: DesignMetrics.iconControl } Text { Layout.fillWidth: true; text: "Last backup"; color: ThemeRoles.textSecondary; font.pixelSize: DesignMetrics.bodyText } Text { text: root.overview.last_backup ?? "No backup yet"; color: ThemeRoles.textPrimary; font.pixelSize: DesignMetrics.bodyText; elide: Text.ElideLeft } }
-                        RowLayout { Layout.fillWidth: true; MaterialIcon { text: "system_update"; color: ThemeRoles.textSecondary; font.pixelSize: DesignMetrics.iconControl } Text { Layout.fillWidth: true; text: "Integration"; color: ThemeRoles.textSecondary; font.pixelSize: DesignMetrics.bodyText } Text { text: root.overview.last_update ?? root.backend.moduleData("updates").state ?? "Not checked"; color: ThemeRoles.textPrimary; font.pixelSize: DesignMetrics.bodyText; elide: Text.ElideLeft } }
+                        RowLayout { Layout.fillWidth: true; MaterialIcon { text: "backup"; color: ThemeRoles.textSecondary; fontStyle: Tokens.font.icon.medium } Text { Layout.fillWidth: true; text: "Last backup"; color: ThemeRoles.textSecondary; font.pixelSize: DesignMetrics.bodyText } Text { text: root.overview.last_backup ?? "No backup yet"; color: ThemeRoles.textPrimary; font.pixelSize: DesignMetrics.bodyText; elide: Text.ElideLeft } }
+                        RowLayout { Layout.fillWidth: true; MaterialIcon { text: "system_update"; color: ThemeRoles.textSecondary; fontStyle: Tokens.font.icon.medium } Text { Layout.fillWidth: true; text: "Integration"; color: ThemeRoles.textSecondary; font.pixelSize: DesignMetrics.bodyText } Text { text: root.overview.last_update ?? root.backend.moduleData("updates").state ?? "Not checked"; color: ThemeRoles.textPrimary; font.pixelSize: DesignMetrics.bodyText; elide: Text.ElideLeft } }
                     }
                 }
             }

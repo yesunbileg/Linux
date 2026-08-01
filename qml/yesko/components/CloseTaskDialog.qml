@@ -1,6 +1,7 @@
 import QtQuick
 import QtQuick.Layouts
 import QtQuick.Window
+import Caelestia.Config
 import qs.components
 import qs.modules.yesko.design
 
@@ -49,7 +50,7 @@ Item {
             id: body
             anchors.fill: parent
             spacing: DesignMetrics.space16
-            MaterialIcon { Layout.alignment: Qt.AlignHCenter; text: "pending_actions"; color: ThemeRoles.accent; font.pixelSize: DesignMetrics.iconLargeMinimum }
+            MaterialIcon { Layout.alignment: Qt.AlignHCenter; text: "pending_actions"; color: ThemeRoles.accent; fontStyle: Tokens.font.icon.large }
             Text { Layout.fillWidth: true; text: "A task is still running"; horizontalAlignment: Text.AlignHCenter; color: ThemeRoles.textPrimary; font.pixelSize: DesignMetrics.pageTitleText; font.weight: Font.DemiBold; Accessible.role: Accessible.Heading; Accessible.name: text }
             Text { Layout.fillWidth: true; text: root.backend.operationLabel + "\n\nKeep running in background hides this window and preserves the task. Stop task and close cancels it now."; wrapMode: Text.Wrap; horizontalAlignment: Text.AlignHCenter; color: ThemeRoles.textSecondary; font.pixelSize: DesignMetrics.bodyText }
             RowLayout {

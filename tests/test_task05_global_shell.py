@@ -27,7 +27,7 @@ class Task05GlobalShellTests(unittest.TestCase):
         self.assertNotIn("modelData.description; color", nav)
         for token in (
             "DesignMetrics.sidebarRailWidth", "height: 52", "Layout.preferredWidth: 36",
-            "font.pixelSize: DesignMetrics.iconSidebar", "anchors.leftMargin: root.compact ? 10 : 14",
+            "fontStyle: Tokens.font.icon.medium", "anchors.leftMargin: root.compact ? 10 : 14",
             "spacing: 12", "width: 8; height: 8", "ThemeRoles.selectedGlow",
             "border.width: item.activeFocus ? 2", "Tooltip", "delay: 500",
         ):

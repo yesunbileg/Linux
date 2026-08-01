@@ -2,6 +2,7 @@ pragma ComponentBehavior: Bound
 
 import QtQuick
 import QtQuick.Layouts
+import Caelestia.Config
 import qs.components
 import qs.modules.yesko.components
 import qs.modules.yesko.design
@@ -124,7 +125,7 @@ Item {
             anchors.verticalCenterOffset: 18 * root.geometryScale
             text: root.busy ? "progress_activity" : root.error ? "error" : root.cacheActive === true ? "lock_open" : "lock"
             color: root.error ? ThemeRoles.error : root.cacheActive === true ? ThemeRoles.accent : ThemeRoles.textPrimary
-            font.pixelSize: 24 * root.geometryScale
+            fontStyle: Tokens.font.icon.large
             RotationAnimation on rotation { running: root.busy && !root.reducedMotion; from: 0; to: 360; duration: 900; loops: Animation.Infinite }
         }
     }
@@ -188,7 +189,7 @@ Item {
             RowLayout {
                 anchors.centerIn: parent
                 spacing: DesignMetrics.space4
-                MaterialIcon { visible: target.pending; text: "progress_activity"; color: ThemeRoles.accent; font.pixelSize: DesignMetrics.iconInline; RotationAnimation on rotation { running: target.pending && root.busy && !root.reducedMotion; from: 0; to: 360; duration: 900; loops: Animation.Infinite } }
+                MaterialIcon { visible: target.pending; text: "progress_activity"; color: ThemeRoles.accent; fontStyle: Tokens.font.icon.medium; RotationAnimation on rotation { running: target.pending && root.busy && !root.reducedMotion; from: 0; to: 360; duration: 900; loops: Animation.Infinite } }
                 Text { text: target.modelData.label; color: target.selected ? ThemeRoles.onAccentContainer : ThemeRoles.textPrimary; font.pixelSize: DesignMetrics.labelText; font.weight: Font.DemiBold }
             }
             HoverHandler { id: hover; enabled: target.enabled }

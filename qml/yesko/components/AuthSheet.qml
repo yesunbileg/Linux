@@ -1,6 +1,7 @@
 import QtQuick
 import QtQuick.Layouts
 import QtQuick.Window
+import Caelestia.Config
 import qs.components
 import qs.modules.yesko.design
 
@@ -62,7 +63,7 @@ Item {
             id: content
             anchors.fill: parent
             spacing: DesignMetrics.space16
-            MaterialIcon { Layout.alignment: Qt.AlignHCenter; text: "shield_lock"; color: ThemeRoles.accent; font.pixelSize: DesignMetrics.iconLargeMinimum }
+            MaterialIcon { Layout.alignment: Qt.AlignHCenter; text: "shield_lock"; color: ThemeRoles.accent; fontStyle: Tokens.font.icon.large }
             Text { Layout.fillWidth: true; text: "Authorization required"; horizontalAlignment: Text.AlignHCenter; color: ThemeRoles.textPrimary; font.pixelSize: DesignMetrics.pageTitleText; font.weight: Font.DemiBold }
             Text { Layout.fillWidth: true; text: root.purpose + "\n\nThe password is sent to sudo over standard input and is not stored."; horizontalAlignment: Text.AlignHCenter; color: ThemeRoles.textSecondary; font.pixelSize: DesignMetrics.bodyText; wrapMode: Text.Wrap }
             Rectangle { Layout.fillWidth: true; Layout.preferredHeight: 48; radius: DesignMetrics.radiusInput; color: ThemeRoles.surfaceLow; border.width: passwordInput.activeFocus ? 2 : 1; border.color: passwordInput.activeFocus ? ThemeRoles.accent : ThemeRoles.outlineVariant

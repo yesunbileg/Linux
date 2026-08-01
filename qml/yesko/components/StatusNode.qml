@@ -1,4 +1,5 @@
 import QtQuick
+import Caelestia.Config
 import qs.components
 import qs.modules.yesko.design
 
@@ -60,7 +61,7 @@ Item {
             anchors.centerIn: parent
             text: root.icon
             color: root.selected ? ThemeRoles.onAccentContainer : ThemeRoles.textPrimary
-            font.pixelSize: DesignMetrics.iconHeroNode
+            fontStyle: Tokens.font.icon.large
         }
     }
 

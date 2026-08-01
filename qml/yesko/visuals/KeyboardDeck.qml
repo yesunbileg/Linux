@@ -1,5 +1,6 @@
 import QtQuick
 import QtQuick.Layouts
+import Caelestia.Config
 import qs.components
 import qs.modules.yesko.components
 import qs.modules.yesko.design
@@ -54,10 +55,10 @@ Item {
                 color: ThemeRoles.accentContainer
                 border.width: 1
                 border.color: ThemeRoles.accent
-                MaterialIcon { anchors.left: parent.left; anchors.leftMargin: DesignMetrics.space12; anchors.verticalCenter: parent.verticalCenter; text: "keyboard_option_key"; color: ThemeRoles.onAccentContainer; font.pixelSize: DesignMetrics.iconControl }
+                MaterialIcon { anchors.left: parent.left; anchors.leftMargin: DesignMetrics.space12; anchors.verticalCenter: parent.verticalCenter; text: "keyboard_option_key"; color: ThemeRoles.onAccentContainer; fontStyle: Tokens.font.icon.medium }
                 Text { anchors.right: parent.right; anchors.rightMargin: DesignMetrics.space12; anchors.verticalCenter: parent.verticalCenter; text: "Alt"; color: ThemeRoles.onAccentContainer; font.pixelSize: DesignMetrics.bodyText; font.weight: Font.DemiBold }
             }
-            MaterialIcon { text: "add"; color: ThemeRoles.textSecondary; font.pixelSize: DesignMetrics.iconControl }
+            MaterialIcon { text: "add"; color: ThemeRoles.textSecondary; fontStyle: Tokens.font.icon.medium }
             Text { text: root.shortcutsEnabled ? "Text shortcuts" : "Shortcuts off"; color: ThemeRoles.textPrimary; font.pixelSize: DesignMetrics.sectionTitleText; font.weight: Font.DemiBold }
         }
 
@@ -105,7 +106,7 @@ Item {
                         scale: tap.pressed ? MotionTokens.scaleValue(MotionTokens.pressedScale) : 1
                         Behavior on y { NumberAnimation { duration: MotionTokens.duration(MotionTokens.hoverPreferred); easing.type: MotionTokens.easingStandard } }
                         Behavior on scale { NumberAnimation { duration: tap.pressed ? MotionTokens.pressPreferred : MotionTokens.releasePreferred; easing.type: MotionTokens.easingStandard } }
-                        MaterialIcon { anchors.centerIn: parent; visible: keyItem.isAdd; text: "add"; color: ThemeRoles.accent; font.pixelSize: DesignMetrics.iconMode }
+                        MaterialIcon { anchors.centerIn: parent; visible: keyItem.isAdd; text: "add"; color: ThemeRoles.accent; fontStyle: Tokens.font.icon.large }
                         Text { anchors.centerIn: parent; visible: !keyItem.isAdd; text: String(keyItem.snippet?.key ?? ""); color: keyItem.selected ? ThemeRoles.onAccentContainer : ThemeRoles.textPrimary; font.pixelSize: DesignMetrics.bodyText; font.weight: Font.Bold }
                     }
                     Rectangle { visible: !keyItem.isAdd; width: 8; height: 8; radius: 4; anchors.right: parent.right; anchors.top: parent.top; color: ThemeRoles.accent }

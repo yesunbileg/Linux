@@ -1,4 +1,5 @@
 import QtQuick
+import Caelestia.Config
 import qs.components
 import qs.modules.yesko.design
 
@@ -48,7 +49,7 @@ Item {
         color: root.kind === "primary" ? ThemeRoles.onAccent
              : root.kind === "danger" ? ThemeRoles.onErrorContainer
              : root.error ? ThemeRoles.error : ThemeRoles.textSecondary
-        font.pixelSize: DesignMetrics.iconControl
+        fontStyle: Tokens.font.icon.medium
         RotationAnimation on rotation {
             running: root.visible && root.loading && !root.reducedMotion
             from: 0; to: 360; duration: 900; loops: Animation.Infinite

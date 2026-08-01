@@ -3,6 +3,7 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
+import Caelestia.Config
 import qs.components
 import qs.modules.nexus.common
 import qs.modules.yesko.components
@@ -215,7 +216,7 @@ PageBase {
                     RowLayout {
                         Layout.fillWidth: true
                         spacing: DesignMetrics.space12
-                        MaterialIcon { text: batteryVisual.charging ? "battery_charging_full" : "battery_5_bar"; color: ThemeRoles.accent; font.pixelSize: DesignMetrics.iconLargeMinimum }
+                        MaterialIcon { text: batteryVisual.charging ? "battery_charging_full" : "battery_5_bar"; color: ThemeRoles.accent; fontStyle: Tokens.font.icon.large }
                         ColumnLayout {
                             Layout.fillWidth: true
                             spacing: DesignMetrics.space2

@@ -1,6 +1,7 @@
 import QtQuick
 import QtQuick.Layouts
 import QtQuick.Window
+import Caelestia.Config
 import qs.components
 import qs.modules.yesko.design
 
@@ -56,7 +57,7 @@ Item {
             anchors.fill: parent
             spacing: DesignMetrics.space16
 
-            MaterialIcon { Layout.alignment: Qt.AlignHCenter; text: "shield_lock"; color: ThemeRoles.accent; font.pixelSize: DesignMetrics.iconLargeMinimum }
+            MaterialIcon { Layout.alignment: Qt.AlignHCenter; text: "shield_lock"; color: ThemeRoles.accent; fontStyle: Tokens.font.icon.large }
             Text { Layout.fillWidth: true; text: "Authorization required"; horizontalAlignment: Text.AlignHCenter; color: ThemeRoles.textPrimary; font.pixelSize: DesignMetrics.pageTitleText; font.weight: Font.DemiBold; Accessible.role: Accessible.Heading; Accessible.name: text }
             Text { Layout.fillWidth: true; text: root.backend.authPurpose + "\n\nYour password is sent only to sudo over standard input and is never stored."; wrapMode: Text.Wrap; horizontalAlignment: Text.AlignHCenter; color: ThemeRoles.textSecondary; font.pixelSize: DesignMetrics.bodyText }
 

@@ -1,5 +1,6 @@
 import QtQuick
 import QtQuick.Layouts
+import Caelestia.Config
 import qs.components
 import qs.modules.yesko.design
 
@@ -40,7 +41,7 @@ Item {
     ColumnLayout {
         anchors.centerIn: parent
         spacing: DesignMetrics.space4
-        MaterialIcon { Layout.alignment: Qt.AlignHCenter; text: root.loading ? "progress_activity" : root.error ? "error" : root.icon; color: root.error ? ThemeRoles.error : root.selected ? ThemeRoles.onAccentContainer : ThemeRoles.textSecondary; font.pixelSize: DesignMetrics.iconMode; RotationAnimation on rotation { running: root.visible && root.loading && !root.reducedMotion; from: 0; to: 360; duration: 900; loops: Animation.Infinite } }
+        MaterialIcon { Layout.alignment: Qt.AlignHCenter; text: root.loading ? "progress_activity" : root.error ? "error" : root.icon; color: root.error ? ThemeRoles.error : root.selected ? ThemeRoles.onAccentContainer : ThemeRoles.textSecondary; fontStyle: Tokens.font.icon.medium; RotationAnimation on rotation { running: root.visible && root.loading && !root.reducedMotion; from: 0; to: 360; duration: 900; loops: Animation.Infinite } }
         Text { Layout.alignment: Qt.AlignHCenter; text: root.label; color: root.selected ? ThemeRoles.onAccentContainer : ThemeRoles.textPrimary; font.pixelSize: DesignMetrics.labelText; font.weight: Font.DemiBold }
     }
     HoverHandler { id: hover; enabled: root.enabled }

@@ -5,6 +5,7 @@ import QtQuick.Controls
 import QtQuick.Dialogs
 import QtQuick.Layouts
 import QtQuick.Window
+import Caelestia.Config
 import qs.components
 import qs.modules.nexus.common
 import qs.modules.yesko.components
@@ -232,7 +233,7 @@ PageBase {
                             anchors.fill: parent
                             anchors.margins: DesignMetrics.space12
                             spacing: DesignMetrics.space12
-                            MaterialIcon { text: root.downloadUrl.length > 0 && !root.validUrl ? "link_off" : "link"; color: root.downloadUrl.length > 0 && !root.validUrl ? ThemeRoles.error : ThemeRoles.accent; font.pixelSize: DesignMetrics.iconMode }
+                            MaterialIcon { text: root.downloadUrl.length > 0 && !root.validUrl ? "link_off" : "link"; color: root.downloadUrl.length > 0 && !root.validUrl ? ThemeRoles.error : ThemeRoles.accent; fontStyle: Tokens.font.icon.medium }
                             ColumnLayout {
                                 Layout.fillWidth: true
                                 spacing: DesignMetrics.space2
@@ -331,7 +332,7 @@ PageBase {
                     RowLayout {
                         Layout.fillWidth: true
                         spacing: DesignMetrics.space12
-                        MaterialIcon { text: "folder"; color: ThemeRoles.textSecondary; font.pixelSize: DesignMetrics.iconControl }
+                        MaterialIcon { text: "folder"; color: ThemeRoles.textSecondary; fontStyle: Tokens.font.icon.medium }
                         Text { Layout.fillWidth: true; text: root.downloadOutput.length ? root.downloadOutput : "~/Downloads"; color: ThemeRoles.textPrimary; font.pixelSize: DesignMetrics.bodyText; elide: Text.ElideMiddle; Tooltip { requested: folderHover.hovered || parent.activeFocus; text: root.downloadOutput.length ? root.downloadOutput : "~/Downloads"; anchors.top: parent.bottom; anchors.topMargin: DesignMetrics.space8 } HoverHandler { id: folderHover } }
                         VisualActionButton { text: "Choose folder"; icon: "folder_open"; kind: "text"; enabled: !root.backend.busy; onClicked: outputPicker.open() }
                     }

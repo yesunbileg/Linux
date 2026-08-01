@@ -2,6 +2,7 @@ pragma ComponentBehavior: Bound
 
 import QtQuick
 import QtQuick.Layouts
+import Caelestia.Config
 import qs.components
 import qs.modules.yesko.design
 
@@ -174,7 +175,7 @@ Item {
                             anchors.centerIn: parent
                             text: root.stageIcons[layer.index]
                             color: layer.stageState === "waiting" ? ThemeRoles.textSecondary : layer.stateColour
-                            font.pixelSize: DesignMetrics.iconControl
+                            fontStyle: Tokens.font.icon.medium
                         }
                     }
                     Text {
@@ -212,13 +213,13 @@ Item {
                         visible: layer.stageState === "cancelled"
                         text: "cancel"
                         color: ThemeRoles.textSecondary
-                        font.pixelSize: 26
+                        fontStyle: Tokens.font.icon.medium
                     }
                     MaterialIcon {
                         visible: layer.running
                         text: "progress_activity"
                         color: ThemeRoles.accent
-                        font.pixelSize: 26
+                        fontStyle: Tokens.font.icon.medium
                         RotationAnimation on rotation {
                             running: layer.visible && layer.running && root.pageActive && !root.reducedMotion
                             from: 0

@@ -1,5 +1,6 @@
 import QtQuick
 import QtQuick.Layouts
+import Caelestia.Config
 import qs.components
 import qs.modules.yesko.components
 import qs.modules.yesko.design
@@ -153,7 +154,7 @@ Item {
                     : root.overallState === "healthy" ? "check_circle"
                     : "hub"
                 color: root.stateColour
-                font.pixelSize: DesignMetrics.iconLargeMaximum
+                fontStyle: Tokens.font.icon.extraLarge
                 fill: 1
             }
             Text {

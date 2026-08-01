@@ -1,4 +1,5 @@
 import QtQuick
+import Caelestia.Config
 import QtQuick.Layouts
 import qs.components
 import qs.modules.yesko.components
@@ -57,7 +58,7 @@ Item {
                     radius: 2
                     color: ThemeRoles.withAlpha(ThemeRoles.accent, 0.42)
                 }
-                MaterialIcon { anchors.right: parent.right; anchors.rightMargin: 30; y: 38; text: "north_west"; color: ThemeRoles.textPrimary; font.pixelSize: DesignMetrics.iconMode }
+                MaterialIcon { anchors.right: parent.right; anchors.rightMargin: 30; y: 38; text: "north_west"; color: ThemeRoles.textPrimary; fontStyle: Tokens.font.icon.large }
                 Rectangle { visible: root.reducedMotion; x: 34; y: 88; width: 8; height: 8; radius: 4; color: ThemeRoles.accent }
                 Rectangle { visible: root.reducedMotion; x: 34 + root.pointerDistance; y: 88; width: 8; height: 8; radius: 4; color: ThemeRoles.accent }
             }

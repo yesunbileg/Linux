@@ -1,5 +1,6 @@
 import QtQuick
 import QtQuick.Layouts
+import Caelestia.Config
 import qs.components
 import qs.modules.yesko.design
 
@@ -73,7 +74,7 @@ Item {
                   : root.visualState === "error" ? "error"
                   : root.icon
             color: root.foregroundColour
-            font.pixelSize: DesignMetrics.iconControl
+            fontStyle: Tokens.font.icon.medium
             transformOrigin: Item.Center
 
             RotationAnimation on rotation {

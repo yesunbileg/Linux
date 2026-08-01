@@ -1,5 +1,6 @@
 import QtQuick
 import QtQuick.Layouts
+import Caelestia.Config
 import qs.components
 import qs.modules.yesko.components
 import qs.modules.yesko.design
@@ -49,7 +50,7 @@ Item {
                     : root.mediaType === "audio" ? "music_note"
                     : root.mediaType === "playlist" ? "playlist_play" : "movie"
                 color: root.state === "success" ? ThemeRoles.success : root.state === "error" ? ThemeRoles.error : root.state === "cancelled" ? ThemeRoles.warning : ThemeRoles.accent
-                font.pixelSize: DesignMetrics.iconLargeMinimum
+                fontStyle: Tokens.font.icon.large
             }
             Text { Layout.fillWidth: true; text: root.progressReliable && ["waiting", "running"].includes(root.state) ? Math.round(root.progress) + "%" : root.state === "running" ? "Downloading" : root.state === "waiting" ? "Waiting" : root.state === "success" ? "Downloaded" : root.state === "error" ? "Download failed" : root.state === "cancelled" ? "Cancelled" : root.url.length ? "Ready" : "Paste a link"; horizontalAlignment: Text.AlignHCenter; color: ThemeRoles.textPrimary; font.pixelSize: DesignMetrics.bodyText; font.weight: Font.DemiBold }
             Text { Layout.fillWidth: true; visible: root.url.length > 0; text: root.url; horizontalAlignment: Text.AlignHCenter; color: ThemeRoles.textSecondary; font.pixelSize: DesignMetrics.labelText; elide: Text.ElideMiddle }

@@ -1,4 +1,5 @@
 import QtQuick
+import Caelestia.Config
 import qs.components
 import qs.modules.yesko.design
 
@@ -31,7 +32,7 @@ Rectangle {
             visible: root.icon.length > 0
             text: root.icon
             color: label.color
-            font.pixelSize: DesignMetrics.iconInline
+            fontStyle: Tokens.font.icon.medium
         }
         Text {
             id: label

@@ -3,6 +3,7 @@ import QtQuick.Layouts
 import QtQuick.Window
 import qs.components
 import qs.components.controls
+import Caelestia.Config
 import qs.modules.yesko.design
 
 Item {
@@ -48,7 +49,7 @@ Item {
             id: content
             anchors.fill: parent
             spacing: DesignMetrics.space16
-            MaterialIcon { Layout.alignment: Qt.AlignHCenter; text: "warning"; color: ThemeRoles.warning; font.pixelSize: DesignMetrics.iconLargeMinimum }
+            MaterialIcon { Layout.alignment: Qt.AlignHCenter; text: "warning"; color: ThemeRoles.warning; fontStyle: Tokens.font.icon.large }
             Text { Layout.fillWidth: true; text: root.backend.confirmationTitle || "Confirm action"; color: ThemeRoles.textPrimary; font.pixelSize: DesignMetrics.pageTitleText; font.weight: Font.DemiBold; horizontalAlignment: Text.AlignHCenter; wrapMode: Text.Wrap; Accessible.role: Accessible.Heading; Accessible.name: text }
             Text { Layout.fillWidth: true; text: root.backend.confirmationText || "Review this action before continuing."; color: ThemeRoles.textSecondary; font.pixelSize: DesignMetrics.bodyText; horizontalAlignment: Text.AlignHCenter; wrapMode: Text.Wrap }
             InlineMessage { Layout.fillWidth: true; severity: "warning"; title: "What changes"; message: root.backend.confirmationImpact || "System settings may change." }

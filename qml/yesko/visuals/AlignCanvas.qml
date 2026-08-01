@@ -2,6 +2,7 @@ pragma ComponentBehavior: Bound
 
 import QtQuick
 import QtQuick.Layouts
+import Caelestia.Config
 import qs.components
 import qs.modules.yesko.components
 import qs.modules.yesko.design
@@ -202,7 +203,7 @@ Item {
                     color: anchorHandle.activeFocus || anchorDrag.active ? ThemeRoles.accent : ThemeRoles.accentContainer
                     border.width: anchorHandle.activeFocus ? 2 : 1
                     border.color: ThemeRoles.accent
-                    MaterialIcon { anchors.centerIn: parent; text: "drag_indicator"; color: anchorHandle.activeFocus || anchorDrag.active ? ThemeRoles.onAccent : ThemeRoles.onAccentContainer; font.pixelSize: DesignMetrics.iconInline }
+                    MaterialIcon { anchors.centerIn: parent; text: "drag_indicator"; color: anchorHandle.activeFocus || anchorDrag.active ? ThemeRoles.onAccent : ThemeRoles.onAccentContainer; fontStyle: Tokens.font.icon.medium }
                 }
                 Text {
                     anchors.bottom: parent.top
@@ -260,7 +261,7 @@ Item {
                     color: footHandle.activeFocus || footDrag.active ? ThemeRoles.warning : ThemeRoles.warningContainer
                     border.width: footHandle.activeFocus ? 2 : 1
                     border.color: ThemeRoles.warning
-                    MaterialIcon { anchors.centerIn: parent; text: "height"; color: footHandle.activeFocus || footDrag.active ? ThemeRoles.onWarningContainer : ThemeRoles.onWarningContainer; font.pixelSize: DesignMetrics.iconInline }
+                    MaterialIcon { anchors.centerIn: parent; text: "height"; color: footHandle.activeFocus || footDrag.active ? ThemeRoles.onWarningContainer : ThemeRoles.onWarningContainer; fontStyle: Tokens.font.icon.medium }
                 }
                 Text {
                     anchors.left: parent.right
