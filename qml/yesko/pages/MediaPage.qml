@@ -487,9 +487,10 @@ PageBase {
                 icon: "download"
                 type: IconButton.Filled
                 isRound: true
-                disabled: !/^https?:\/\/[^\s]+$/.test(root.downloadUrl) || root.backend.busy
+                disabled: (!(root.downloadUrl.length || root.activeTitle.length) || root.backend.busy)
                 onClicked: root.backend.runTask("downloads", "download", {
                     url: root.downloadUrl,
+                    title: root.activeTitle,
                     output: mediaOutput.text,
                     mode: root.downloadMode(),
                     extras: root.downloadExtras()
