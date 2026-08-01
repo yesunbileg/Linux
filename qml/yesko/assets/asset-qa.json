@@ -1,0 +1,19 @@
+{
+  "schema": 1,
+  "scales": [1.0, 1.25, 1.5, 2.0],
+  "themes": ["dark", "light"],
+  "groups": {
+    "input": {"minimum": [560, 270], "preferred": [700, 320], "maximum": [820, 360]},
+    "power": {"minimum": [210, 330], "preferred": [260, 410], "maximum": [310, 490]},
+    "network": {"minimum": [500, 310], "preferred": [620, 360], "maximum": [720, 420]},
+    "maintenance": {"minimum": [500, 410], "preferred": [620, 500], "maximum": [720, 580]},
+    "tools": {"minimum": [150, 124], "preferred": [170, 124], "maximum": [180, 124]}
+  },
+  "renderer_rules": {
+    "forbidden_elements": ["filter", "image", "text", "foreignObject", "script", "video", "audio", "iframe"],
+    "forbidden_attributes": ["onload", "onclick"],
+    "external_references": false,
+    "required_root_attribute": "viewBox",
+    "transparent_canvas": true
+  }
+}

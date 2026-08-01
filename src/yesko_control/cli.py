@@ -7,7 +7,7 @@ import json
 import sys
 from typing import Any
 
-from .core import ControlError, action, snapshot, status, stream_task
+from .core import ControlError, action, normalize_ui_payload, snapshot, status, stream_task
 from .update import create_snapshot, preflight, reapply, rollback, run_update
 
 
@@ -67,6 +67,7 @@ def main(argv: list[str] | None = None) -> int:
         elif args.command == "task":
             final_ok = True
             for event in stream_task(args.module, args.action, _params(args.param)):
+                event = normalize_ui_payload(event)
                 _print(event)
                 sys.stdout.flush()
                 if event.get("event") == "finished":
@@ -85,15 +86,17 @@ def main(argv: list[str] | None = None) -> int:
                 raise ControlError("update run requires --json-lines")
             final_ok = True
             for event in run_update(auth_stdin=args.auth_stdin):
+                event = normalize_ui_payload(event)
                 _print(event)
                 sys.stdout.flush()
                 if event.get("event") == "finished":
                     final_ok = bool(event.get("ok"))
             return 0 if final_ok else 1
+        payload = normalize_ui_payload(payload)
         _print(payload)
         return 0 if payload.get("ok", True) else 1
     except (ControlError, ValueError, json.JSONDecodeError) as error:
-        _print({"ok": False, "state": "error", "error": str(error)})
+        _print(normalize_ui_payload({"ok": False, "module": getattr(args, "module", "system"), "action": getattr(args, "action", getattr(args, "operation", "action")), "state": "error", "error": str(error)}))
         return 2
 
 

@@ -1,0 +1,17 @@
+test_backend_normalizes_real_battery_mode (tests.test_task09_power_page.Task09PowerPageTests.test_backend_normalizes_real_battery_mode) ... ok
+test_battery_geometry_and_exact_fill_formula (tests.test_task09_power_page.Task09PowerPageTests.test_battery_geometry_and_exact_fill_formula) ... ok
+test_charging_particles_are_conditional_and_reduced_motion_safe (tests.test_task09_power_page.Task09PowerPageTests.test_charging_particles_are_conditional_and_reduced_motion_safe) ... ok
+test_focus_from_home_targets_safe_mode (tests.test_task09_power_page.Task09PowerPageTests.test_focus_from_home_targets_safe_mode) ... ok
+test_mode_change_uses_preview_confirmation_verification_and_revert (tests.test_task09_power_page.Task09PowerPageTests.test_mode_change_uses_preview_confirmation_verification_and_revert) ... ok
+test_power_layout_matches_7_5_blueprint (tests.test_task09_power_page.Task09PowerPageTests.test_power_layout_matches_7_5_blueprint) ... ok
+test_power_page_has_exact_state_summary_advanced_timer_and_errors (tests.test_task09_power_page.Task09PowerPageTests.test_power_page_has_exact_state_summary_advanced_timer_and_errors) ... ok
+test_power_svg_layers_exist_and_are_layered (tests.test_task09_power_page.Task09PowerPageTests.test_power_svg_layers_exist_and_are_layered) ... ok
+test_registry_uses_dedicated_power_page (tests.test_task09_power_page.Task09PowerPageTests.test_registry_uses_dedicated_power_page) ... ok
+test_ring_targets_modes_and_interaction_motion (tests.test_task09_power_page.Task09PowerPageTests.test_ring_targets_modes_and_interaction_motion) ... ok
+test_safe_full_auto_visual_states_are_explicit (tests.test_task09_power_page.Task09PowerPageTests.test_safe_full_auto_visual_states_are_explicit) ... ok
+test_unknown_loading_failure_and_success_states_exist (tests.test_task09_power_page.Task09PowerPageTests.test_unknown_loading_failure_and_success_states_exist) ... ok
+
+----------------------------------------------------------------------
+Ran 12 tests in 0.003s
+
+OK

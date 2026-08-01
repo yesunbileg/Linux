@@ -1,0 +1,12 @@
+test_design_singletons_and_preview_exist (tests.test_task03_design_system.Task03DesignSystemTests.test_design_singletons_and_preview_exist) ... ok
+test_exact_canvas_breakpoints_and_shell_metrics (tests.test_task03_design_system.Task03DesignSystemTests.test_exact_canvas_breakpoints_and_shell_metrics) ... ok
+test_motion_contract_and_reduced_motion (tests.test_task03_design_system.Task03DesignSystemTests.test_motion_contract_and_reduced_motion) ... ok
+test_preview_covers_required_modes (tests.test_task03_design_system.Task03DesignSystemTests.test_preview_covers_required_modes) ... ok
+test_shell_consumes_foundation_tokens (tests.test_task03_design_system.Task03DesignSystemTests.test_shell_consumes_foundation_tokens) ... ok
+test_spacing_radius_type_icon_and_depth_tokens (tests.test_task03_design_system.Task03DesignSystemTests.test_spacing_radius_type_icon_and_depth_tokens) ... ok
+test_theme_roles_bind_caelestia_and_fallback_contrast (tests.test_task03_design_system.Task03DesignSystemTests.test_theme_roles_bind_caelestia_and_fallback_contrast) ... ok
+
+----------------------------------------------------------------------
+Ran 7 tests in 0.003s
+
+OK

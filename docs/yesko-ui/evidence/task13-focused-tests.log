@@ -1,0 +1,15 @@
+test_all_production_layers_are_used_by_qml (tests.test_task13_assets.Task13AssetTests.test_all_production_layers_are_used_by_qml) ... ok
+test_all_required_asset_groups_and_layers_exist (tests.test_task13_assets.Task13AssetTests.test_all_required_asset_groups_and_layers_exist) ... ok
+test_asset_preview_covers_every_layer_theme_size_and_scale (tests.test_task13_assets.Task13AssetTests.test_asset_preview_covers_every_layer_theme_size_and_scale) ... ok
+test_asset_qa_config_has_all_scales_themes_and_page_sizes (tests.test_task13_assets.Task13AssetTests.test_asset_qa_config_has_all_scales_themes_and_page_sizes) ... ok
+test_every_production_svg_is_qt_safe_xml_with_viewbox (tests.test_task13_assets.Task13AssetTests.test_every_production_svg_is_qt_safe_xml_with_viewbox) ... ok
+test_metadata_is_complete_unique_and_points_to_canonical_assets (tests.test_task13_assets.Task13AssetTests.test_metadata_is_complete_unique_and_points_to_canonical_assets) ... ok
+test_no_flattened_live_state_raster_assets_are_shipped (tests.test_task13_assets.Task13AssetTests.test_no_flattened_live_state_raster_assets_are_shipped) ... ok
+test_pipeline_documents_canonical_policy_theme_and_validator (tests.test_task13_assets.Task13AssetTests.test_pipeline_documents_canonical_policy_theme_and_validator) ... ok
+test_semantic_glyphs_are_theme_neutral_and_qml_supplies_state_colour (tests.test_task13_assets.Task13AssetTests.test_semantic_glyphs_are_theme_neutral_and_qml_supplies_state_colour) ... ok
+test_validator_passes_for_the_repository (tests.test_task13_assets.Task13AssetTests.test_validator_passes_for_the_repository) ... ok
+
+----------------------------------------------------------------------
+Ran 10 tests in 0.545s
+
+OK

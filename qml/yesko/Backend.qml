@@ -8,19 +8,81 @@ Item {
     id: root
 
     readonly property string executable: "/home/home/YESKO-CONTROL-CENTER/bin/yesko-control"
+
     property var snapshotData: ({})
     property var statusData: ({})
     property string statusModule: ""
+    property var statusCache: ({})
+    property var latestStatusRequestIds: ({})
+    property int statusRequestSequence: 0
+    property string activeStatusModule: ""
+    property int activeStatusRequestId: 0
+    property string pendingStatusModule: ""
+    property int pendingStatusRequestId: 0
+    property var statusQueue: []
+
     property string output: ""
-    property string taskState: "idle"
+    property string taskState: "idle" // Legacy UI compatibility: idle/loading/success/error/cancelled.
     property string taskStage: ""
     property bool busy
+
+    property int operationSequence: 0
+    property string operationId: ""
     property string operationKind: ""
     property string operationLabel: ""
     property string operationModule: ""
+    property string operationOwnerPage: ""
+    property string operationAction: ""
+    property string operationState: "idle"
     property string lastOperationModule: ""
+    property string lastOperationOwnerPage: ""
+    property string lastOperationAction: ""
     property string operationStartedAt: ""
     property real operationProgress: -1
+    property bool operationProgressReliable: false
+    property int operationStepIndex: 0
+    property int operationStepCount: 0
+    property bool operationCancellable: false
+    property string operationClosePolicy: "confirm-cancel"
+    property string operationSummary: ""
+    property string operationErrorCode: ""
+    property var operationDetail: ({})
+    property string operationSnapshot: ""
+    property bool operationRollbackAvailable: false
+    property var operationStageStates: ({})
+    property var operationHistory: []
+    property string requestedFocusPage: ""
+    property string requestedFocusControl: ""
+    property bool reducedMotion: false
+    property string motionPreference: "unknown"
+    property string motionPreferenceSource: "default"
+    property bool motionPreferenceReliable: false
+
+    readonly property var activeOperation: ({
+        id: operationId,
+        kind: operationKind,
+        module: operationModule,
+        ownerPage: operationOwnerPage,
+        action: operationAction,
+        label: operationLabel,
+        state: operationState,
+        stage: taskStage,
+        stepIndex: operationStepIndex,
+        stepCount: operationStepCount,
+        progress: operationProgress,
+        progressReliable: operationProgressReliable,
+        startedAt: operationStartedAt,
+        cancellable: operationCancellable,
+        closePolicy: operationClosePolicy,
+        summary: operationSummary,
+        errorCode: operationErrorCode,
+        detail: operationDetail,
+        snapshot: operationSnapshot,
+        rollbackAvailable: operationRollbackAvailable,
+        stageStates: operationStageStates,
+        technicalLog: output
+    })
+
     property var lastResult: ({})
     property var formState: ({
         downloads: { url: "", output: "", mode: "video-1080", extras: "none", type: "video", quality: "Best", subs: "false", thumbnail: "false", cover: "false" },
@@ -28,6 +90,7 @@ Item {
         hotkeys: { key: "", text: "", id: "" },
         pointer: { profile: "adaptive", sensitivity: "0.30", scroll_factor: "0.30" }
     })
+
     property bool authVisible
     property bool confirmationVisible
     property string confirmationTitle: "Confirm action"
@@ -37,6 +100,7 @@ Item {
     property bool confirmationPrivileged
     property string pendingModule: ""
     property string pendingAction: ""
+    property string pendingOwnerPage: ""
     property var pendingParams: ({})
     property bool pendingIsUpdate
     property string authPurpose: ""
@@ -52,6 +116,10 @@ Item {
         }
     }
 
+    function clone(value: var): var {
+        return JSON.parse(JSON.stringify(value));
+    }
+
     function params(command: list<string>, values: var): list<string> {
         const result = command.slice();
         for (const key of Object.keys(values ?? {})) {
@@ -62,34 +130,108 @@ Item {
         return result;
     }
 
+    function ownerForModule(moduleName: string): string {
+        const owners = {
+            overview: "home",
+            hotkeys: "input",
+            touchpad: "input",
+            media: "media",
+            downloads: "media",
+            battery: "power",
+            network: "network",
+            updates: "maintenance",
+            health: "maintenance",
+            tools: "tools"
+        };
+        return owners[moduleName] ?? moduleName;
+    }
+
     function moduleData(moduleName: string): var {
-        if (statusModule === moduleName && Object.keys(statusData).length)
-            return statusData;
+        const cached = statusCache[moduleName];
+        if (cached?.data && Object.keys(cached.data).length)
+            return cached.data;
         return snapshotData.modules?.[moduleName] ?? {};
     }
 
     function canStart(): bool { return !busy; }
 
-    function begin(kind: string, label: string, moduleName = ""): bool {
+    function requestPageFocus(pageId: string, controlId: string): void {
+        requestedFocusPage = pageId;
+        requestedFocusControl = controlId;
+        changed();
+    }
+
+    function clearPageFocus(pageId: string, controlId: string): void {
+        if (requestedFocusPage === pageId && requestedFocusControl === controlId) {
+            requestedFocusPage = "";
+            requestedFocusControl = "";
+            changed();
+        }
+    }
+
+    function begin(kind: string, label: string, moduleName = "", ownerPage = "", actionName = "",
+                   cancellable = false, closePolicy = "confirm-cancel", state = "running"): bool {
         if (!canStart())
             return false;
+        operationSequence += 1;
+        operationId = "op-" + operationSequence;
         operationKind = kind;
         operationLabel = label;
         operationModule = moduleName;
+        operationOwnerPage = ownerPage.length ? ownerPage : ownerForModule(moduleName);
+        operationAction = actionName;
+        operationState = state;
         operationStartedAt = new Date().toLocaleTimeString();
         operationProgress = -1;
+        operationProgressReliable = false;
+        operationStepIndex = 0;
+        operationStepCount = 0;
+        operationCancellable = cancellable;
+        operationClosePolicy = closePolicy;
+        operationSummary = "";
+        operationErrorCode = "";
+        operationDetail = {};
+        operationSnapshot = "";
+        operationRollbackAvailable = false;
+        operationStageStates = {};
+        taskState = state === "error" ? "error" : state === "cancelled" ? "cancelled" : "loading";
+        taskStage = actionName;
+        output = "";
         busy = true;
+        changed();
         return true;
+    }
+
+    function normalizedOperationState(state: string): string {
+        if (state === "success") return "success";
+        if (state === "error" || state === "incompatible") return "error";
+        if (state === "cancelled") return "cancelled";
+        if (state === "warning" || state === "warn") return "warning";
+        if (state === "auth") return "auth";
+        if (state === "confirming") return "confirming";
+        if (state === "waiting") return "waiting";
+        return "running";
     }
 
     function finish(): void {
         if (!busy)
             return;
+        const completed = clone(activeOperation);
+        const history = operationHistory.slice();
+        history.unshift(completed);
+        operationHistory = history.slice(0, 50);
         lastOperationModule = operationModule;
+        lastOperationOwnerPage = operationOwnerPage;
+        lastOperationAction = operationAction;
         busy = false;
         operationKind = "";
         operationLabel = "";
         operationModule = "";
+        operationOwnerPage = "";
+        operationAction = "";
+        operationState = "idle";
+        operationCancellable = false;
+        operationClosePolicy = "confirm-cancel";
         operationFinished();
         changed();
     }
@@ -99,33 +241,88 @@ Item {
     }
 
     function setFormValue(form: string, key: string, value: string): void {
-        const next = JSON.parse(JSON.stringify(formState));
+        const next = clone(formState);
         if (!next[form])
             next[form] = {};
         next[form][key] = value;
         formState = next;
     }
 
+    function isValidHttpUrl(value: string): bool {
+        const text = String(value ?? "").trim();
+        return /^https?:\/\/[^\/\s?#]+(?::\d+)?\/[^\s]+$/i.test(text);
+    }
+
     function refreshSnapshot(): void {
-        if (snapshotProc.running || !begin("snapshot", "Refreshing status", "overview"))
+        if (snapshotProc.running || !begin("snapshot", "Refreshing status", "overview", "home", "snapshot", true, "safe-background"))
             return;
         snapshotProc.exec([executable, "snapshot", "--json"]);
     }
 
     function refreshStatus(moduleName: string): void {
-        if (statusProc.running)
-            statusProc.signal(15);
-        statusModule = moduleName;
-        statusProc.exec([executable, "status", moduleName, "--json"]);
+        statusRequestSequence += 1;
+        const requestId = statusRequestSequence;
+        const latest = clone(latestStatusRequestIds);
+        latest[moduleName] = requestId;
+        latestStatusRequestIds = latest;
+
+        // Keep only the newest queued request per module without dropping requests for other modules.
+        const queue = statusQueue.filter(entry => entry.module !== moduleName);
+        queue.push({ module: moduleName, requestId: requestId });
+        statusQueue = queue;
+        pendingStatusModule = queue[0]?.module ?? "";
+        pendingStatusRequestId = queue[0]?.requestId ?? 0;
+        if (!statusProc.running)
+            startPendingStatus();
     }
 
-    function runAction(moduleName: string, actionName: string, values: var): void {
-        if (!begin("action", moduleName + " · " + actionName, moduleName))
+    function startPendingStatus(): void {
+        if (!statusQueue.length || statusProc.running)
+            return;
+        const queue = statusQueue.slice();
+        const next = queue.shift();
+        statusQueue = queue;
+        activeStatusModule = next.module;
+        activeStatusRequestId = next.requestId;
+        pendingStatusModule = queue[0]?.module ?? "";
+        pendingStatusRequestId = queue[0]?.requestId ?? 0;
+        statusProc.exec([executable, "status", activeStatusModule, "--json"]);
+    }
+
+    function cacheStatus(moduleName: string, requestId: int, result: var): void {
+        if ((latestStatusRequestIds[moduleName] ?? 0) !== requestId)
+            return;
+        const cache = clone(statusCache);
+        cache[moduleName] = {
+            data: result,
+            state: result.state ?? (result.ok ? "ready" : "error"),
+            updatedAt: result.updatedAt ?? result.updated_at ?? new Date().toISOString(),
+            error: result.humanSummary ?? result.error ?? "",
+            errorCode: result.errorCode ?? "",
+            humanSummary: result.humanSummary ?? "",
+            technicalDetails: result.technicalDetails ?? result.output ?? "",
+            requestId: requestId
+        };
+        statusCache = cache;
+        statusModule = moduleName;
+        statusData = result;
+        changed();
+    }
+
+    function runAction(moduleName: string, actionName: string, values: var, ownerPage = ""): void {
+        if (!begin("action", moduleName + " · " + actionName, moduleName, ownerPage, actionName, true, "confirm-cancel"))
             return;
         runActionConfirmed(moduleName, actionName, values);
     }
 
     function runActionConfirmed(moduleName: string, actionName: string, values: var): void {
+        operationKind = "action";
+        operationModule = moduleName;
+        operationOwnerPage = operationOwnerPage.length ? operationOwnerPage : ownerForModule(moduleName);
+        operationAction = actionName;
+        operationState = "running";
+        taskState = "loading";
+        taskStage = actionName;
         output = "";
         const command = params([executable, "action", moduleName, actionName], values ?? {});
         command.push("--json");
@@ -150,29 +347,38 @@ Item {
         return purposes[moduleName + "/" + actionName] ?? "Authorize this system action.";
     }
 
-    function requestAuth(moduleName: string, actionName: string, values: var, isUpdate: bool): void {
+    function requestAuth(moduleName: string, actionName: string, values: var, isUpdate: bool, ownerPage = ""): void {
         if (!canStart() && operationKind !== "confirmation")
             return;
+        if (!busy) {
+            begin("auth", purposeFor(moduleName, actionName), moduleName, ownerPage, actionName, false, "confirm-cancel", "auth");
+        } else {
+            operationKind = "auth";
+            operationLabel = purposeFor(moduleName, actionName);
+            operationModule = moduleName;
+            operationOwnerPage = ownerPage.length ? ownerPage : (operationOwnerPage.length ? operationOwnerPage : ownerForModule(moduleName));
+            operationAction = actionName;
+            operationState = "auth";
+            taskState = "loading";
+        }
         pendingModule = moduleName;
         pendingAction = actionName;
+        pendingOwnerPage = operationOwnerPage;
         pendingParams = values ?? {};
         pendingIsUpdate = isUpdate ?? false;
         authPurpose = purposeFor(moduleName, actionName);
-        operationKind = "auth";
-        operationLabel = authPurpose;
-        operationModule = moduleName;
-        operationStartedAt = new Date().toLocaleTimeString();
-        operationProgress = -1;
-        busy = true;
         authVisible = true;
+        changed();
     }
 
     function requestConfirmation(moduleName: string, actionName: string, values: var, privileged: bool,
-                                 title: string, detail: string, impact: string, rollbackText: string, isUpdate = false): void {
-        if (!canStart())
+                                 title: string, detail: string, impact: string, rollbackText: string,
+                                 isUpdate = false, ownerPage = ""): void {
+        if (!begin("confirmation", title, moduleName, ownerPage, actionName, false, "confirm-cancel", "confirming"))
             return;
         pendingModule = moduleName;
         pendingAction = actionName;
+        pendingOwnerPage = operationOwnerPage;
         pendingParams = values ?? {};
         pendingIsUpdate = isUpdate;
         confirmationPrivileged = privileged;
@@ -181,12 +387,6 @@ Item {
         confirmationImpact = impact;
         confirmationRollback = rollbackText;
         confirmationVisible = true;
-        operationKind = "confirmation";
-        operationLabel = title;
-        operationModule = moduleName;
-        operationStartedAt = new Date().toLocaleTimeString();
-        operationProgress = -1;
-        busy = true;
     }
 
     function confirmAction(): void {
@@ -194,7 +394,7 @@ Item {
             return;
         confirmationVisible = false;
         if (confirmationPrivileged) {
-            requestAuth(pendingModule, pendingAction, pendingParams, pendingIsUpdate);
+            requestAuth(pendingModule, pendingAction, pendingParams, pendingIsUpdate, pendingOwnerPage);
             return;
         }
         const moduleName = pendingModule;
@@ -202,26 +402,37 @@ Item {
         const values = pendingParams;
         pendingModule = "";
         pendingAction = "";
+        pendingOwnerPage = "";
         pendingParams = {};
-        runActionConfirmed(moduleName, actionName, values);
+        pendingIsUpdate = false;
+        if (moduleName === "updates")
+            runUpdateConfirmed(actionName, values);
+        else
+            runActionConfirmed(moduleName, actionName, values);
     }
 
     function cancelConfirmation(): void {
         confirmationVisible = false;
         pendingModule = "";
         pendingAction = "";
+        pendingOwnerPage = "";
         pendingParams = {};
         pendingIsUpdate = false;
+        taskState = "cancelled";
+        operationState = "cancelled";
         finish();
     }
 
     function cancelAuth(): void {
         pendingModule = "";
         pendingAction = "";
+        pendingOwnerPage = "";
         pendingParams = {};
         pendingIsUpdate = false;
         authPurpose = "";
         authVisible = false;
+        taskState = "cancelled";
+        operationState = "cancelled";
         finish();
     }
 
@@ -230,12 +441,29 @@ Item {
             return;
         authVisible = false;
         output = "";
+        operationState = "running";
+        taskState = "loading";
         if (pendingIsUpdate) {
-            taskState = "loading";
+            operationKind = "update";
+            operationModule = "updates";
+            operationOwnerPage = "maintenance";
+            operationAction = "run";
+            operationCancellable = true;
+            operationClosePolicy = "confirm-cancel";
             taskStage = "authentication";
+            operationStepIndex = 1;
+            operationStepCount = 6;
+            operationStageStates = { authentication: "running" };
             taskProc.exec([executable, "update", "run", "--auth-stdin", "--json-lines"]);
             taskProc.write(password + "\n");
         } else {
+            operationKind = "action";
+            operationModule = pendingModule;
+            operationOwnerPage = pendingOwnerPage.length ? pendingOwnerPage : ownerForModule(pendingModule);
+            operationAction = pendingAction;
+            operationCancellable = true;
+            operationClosePolicy = "confirm-cancel";
+            taskStage = pendingAction;
             const command = params([executable, "action", pendingModule, pendingAction], pendingParams);
             command.push("--auth-stdin", "--json");
             authProc.exec(command);
@@ -244,14 +472,15 @@ Item {
         password = "";
         pendingModule = "";
         pendingAction = "";
+        pendingOwnerPage = "";
         pendingParams = {};
         pendingIsUpdate = false;
+        changed();
     }
 
-    function runTask(moduleName: string, actionName: string, values: var): void {
-        if (!begin("task", moduleName + " · " + actionName, moduleName))
+    function runTask(moduleName: string, actionName: string, values: var, ownerPage = ""): void {
+        if (!begin("task", moduleName + " · " + actionName, moduleName, ownerPage, actionName, true, "safe-background"))
             return;
-        output = "";
         taskState = "loading";
         taskStage = actionName;
         const command = params([executable, "task", moduleName, actionName], values ?? {});
@@ -259,42 +488,133 @@ Item {
         taskProc.exec(command);
     }
 
-    function runUpdateOperation(operation: string): void {
-        if (!begin("update", "Update · " + operation, "updates"))
+    function runUpdateOperation(operation: string, values = ({})): void {
+        const label = operation === "backup" ? "Creating backup"
+                    : operation === "check" ? "Checking compatibility"
+                    : operation === "reapply" ? "Restoring YESKO integration"
+                    : operation === "rollback" ? "Restoring backup"
+                    : "Update · " + operation;
+        if (!begin("update", label, "updates", "maintenance", operation, true, "confirm-cancel"))
             return;
+        runUpdateConfirmed(operation, values);
+    }
+
+    function runUpdateConfirmed(operation: string, values = ({})): void {
+        operationKind = "update";
+        operationModule = "updates";
+        operationOwnerPage = "maintenance";
+        operationAction = operation;
+        operationState = "running";
+        taskState = "loading";
+        taskStage = operation;
+        operationCancellable = true;
+        operationClosePolicy = "confirm-cancel";
         output = "";
-        actionProc.exec([executable, "update", operation, "--json"]);
+        const command = [executable, "update", operation];
+        if (values?.snapshot)
+            command.push("--snapshot", String(values.snapshot));
+        command.push("--json");
+        actionProc.exec(command);
+        changed();
     }
 
     function cancelTask(): void { cancelCurrent(); }
 
     function cancelCurrent(): void {
+        let signalled = false;
         for (const process of [snapshotProc, actionProc, authProc, taskProc]) {
-            if (process.running)
+            if (process.running) {
                 process.signal(15);
+                signalled = true;
+            }
         }
-        if (authVisible)
+        if (authVisible) {
             cancelAuth();
-        if (confirmationVisible)
+            return;
+        }
+        if (confirmationVisible) {
             cancelConfirmation();
+            return;
+        }
+        if (busy && !signalled) {
+            taskState = "cancelled";
+            operationState = "cancelled";
+            finish();
+        }
+    }
+
+    function updateStageIndex(stage: string): int {
+        const stages = { authentication: 1, snapshot: 2, preflight: 3, update: 4, reapply: 5, verify: 6, complete: 6 };
+        return stages[stage] ?? 0;
+    }
+
+    function boundedTechnicalLog(text: string): string {
+        const maximumCharacters = 262144;
+        const maximumLines = 2000;
+        let value = String(text ?? "");
+        const lines = value.split("\n");
+        if (lines.length > maximumLines)
+            value = lines.slice(lines.length - maximumLines).join("\n");
+        if (value.length > maximumCharacters)
+            value = value.slice(value.length - maximumCharacters);
+        return value;
+    }
+
+    function appendOutput(text: string): void {
+        if (!String(text ?? "").length)
+            return;
+        output = boundedTechnicalLog(output + (output.length ? "\n" : "") + String(text));
     }
 
     function consumeEvent(raw: string): void {
         if (!raw.trim())
             return;
         const event = parse(raw);
-        taskState = event.state ?? taskState;
+        const finished = event.event === "finished";
         taskStage = event.stage ?? event.action ?? taskStage;
-        if (event.progress !== undefined)
-            operationProgress = Number(event.progress);
-        else if (operationKind === "update" && event.stage) {
-            const stages = { authentication: 8, snapshot: 20, preflight: 35, update: 60, reapply: 78, verify: 95, complete: 100 };
-            operationProgress = stages[event.stage] ?? operationProgress;
+        if (operationKind === "update" && event.stage) {
+            operationStepIndex = updateStageIndex(event.stage);
+            operationStepCount = 6;
+            const states = clone(operationStageStates);
+            const eventState = String(event.state ?? "loading");
+            states[event.stage] = eventState === "success" ? "success"
+                                : eventState === "warning" || eventState === "warn" ? "warning"
+                                : eventState === "cancelled" ? "cancelled"
+                                : eventState === "error" || eventState === "incompatible" ? "error"
+                                : "running";
+            operationStageStates = states;
         }
-        if (event.message)
-            output += (output.length ? "\n" : "") + event.message;
-        if (event.error)
-            output += (output.length ? "\n" : "") + event.error;
+        if (event.detail !== undefined)
+            operationDetail = event.detail;
+        if (event.snapshot !== undefined)
+            operationSnapshot = String(event.snapshot);
+        if (event.rollback_available !== undefined)
+            operationRollbackAvailable = event.rollback_available === true;
+        if (event.progress !== undefined && (event.progress_reliable === true || event.progressReliable === true)) {
+            operationProgress = Number(event.progress);
+            operationProgressReliable = true;
+        } else if (event.progress !== undefined) {
+            operationProgress = -1;
+            operationProgressReliable = false;
+        }
+        if (finished) {
+            const finalState = event.state ?? taskState;
+            taskState = finalState === "incompatible" ? "error" : finalState;
+            operationState = normalizedOperationState(finalState);
+        } else {
+            taskState = "loading";
+            operationState = "running";
+        }
+        if (event.humanSummary || event.message) {
+            operationSummary = event.humanSummary ?? event.message;
+        }
+        if (event.technicalDetails || event.message)
+            appendOutput(event.technicalDetails ?? event.message);
+        if (event.error) {
+            operationSummary = event.humanSummary ?? event.error;
+            operationErrorCode = String(event.errorCode ?? event.exit_code ?? "");
+            appendOutput(event.technicalDetails ?? event.error);
+        }
         changed();
     }
 
@@ -306,6 +626,31 @@ Item {
         onExited: (code, status) => {
             root.lastResult = root.parse(snapshotOut.text);
             root.snapshotData = root.lastResult;
+            const uiPreferences = root.lastResult.ui_preferences ?? {};
+            root.reducedMotion = uiPreferences.reduced_motion === true;
+            root.motionPreference = String(uiPreferences.motion_preference ?? "unknown");
+            root.motionPreferenceSource = String(uiPreferences.source ?? "default");
+            root.motionPreferenceReliable = uiPreferences.reliable === true;
+            if (root.lastResult.modules) {
+                const cache = root.clone(root.statusCache);
+                for (const moduleName of Object.keys(root.lastResult.modules)) {
+                    root.statusRequestSequence += 1;
+                    cache[moduleName] = {
+                        data: root.lastResult.modules[moduleName],
+                        state: root.lastResult.modules[moduleName].state ?? "ready",
+                        updatedAt: root.lastResult.modules[moduleName].updatedAt ?? root.lastResult.modules[moduleName].updated_at ?? root.lastResult.generated_at,
+                        error: root.lastResult.modules[moduleName].humanSummary ?? root.lastResult.modules[moduleName].error ?? "",
+                        errorCode: root.lastResult.modules[moduleName].errorCode ?? "",
+                        humanSummary: root.lastResult.modules[moduleName].humanSummary ?? "",
+                        technicalDetails: root.lastResult.modules[moduleName].technicalDetails ?? root.lastResult.modules[moduleName].output ?? "",
+                        requestId: root.statusRequestSequence
+                    };
+                }
+                root.statusCache = cache;
+            }
+            root.taskState = root.lastResult.ok === false ? "error" : "success";
+            root.operationState = root.normalizedOperationState(root.taskState);
+            root.operationSummary = root.lastResult.humanSummary ?? root.lastResult.error ?? "Status refreshed";
             root.finish();
         }
     }
@@ -313,7 +658,15 @@ Item {
     Process {
         id: statusProc
         stdout: StdioCollector { id: statusOut }
-        onExited: root.statusData = root.parse(statusOut.text)
+        onExited: (code, status) => {
+            const moduleName = root.activeStatusModule;
+            const requestId = root.activeStatusRequestId;
+            const result = root.parse(statusOut.text);
+            root.activeStatusModule = "";
+            root.activeStatusRequestId = 0;
+            root.cacheStatus(moduleName, requestId, result);
+            root.startPendingStatus();
+        }
     }
 
     Process {
@@ -321,14 +674,20 @@ Item {
         stdout: StdioCollector { id: actionOut }
         stderr: StdioCollector { id: actionErr }
         onExited: (code, status) => {
+            const completedModule = root.operationModule;
             const result = root.parse(actionOut.text);
             root.lastResult = result;
-            root.output = result.output ?? result.error ?? actionErr.text;
+            root.output = root.boundedTechnicalLog(result.technicalDetails ?? result.output ?? result.error ?? actionErr.text);
             root.taskState = result.state ?? (code === 0 ? "success" : "error");
-            result.state = root.taskState;
+            root.operationState = root.normalizedOperationState(root.taskState);
+            root.operationSummary = result.humanSummary ?? result.error ?? (code === 0 ? "Completed" : "Action failed");
+            root.operationErrorCode = String(result.errorCode ?? (code === 0 ? "" : code));
+            root.operationDetail = result.data ?? result.detail ?? result;
+            root.operationSnapshot = String(result.snapshot ?? "");
+            root.operationRollbackAvailable = result.rollback_available === true || result.safety_snapshot !== undefined;
             root.finish();
-            if (root.statusModule)
-                root.refreshStatus(root.statusModule);
+            if (completedModule.length)
+                root.refreshStatus(completedModule);
         }
     }
 
@@ -338,14 +697,17 @@ Item {
         stdout: StdioCollector { id: authOut }
         stderr: StdioCollector { id: authErr }
         onExited: (code, status) => {
+            const completedModule = root.operationModule;
             const result = root.parse(authOut.text);
             root.lastResult = result;
-            root.output = result.output ?? result.error ?? authErr.text;
+            root.output = root.boundedTechnicalLog(result.technicalDetails ?? result.output ?? result.error ?? authErr.text);
             root.taskState = result.state ?? (code === 0 ? "success" : "error");
-            result.state = root.taskState;
+            root.operationState = root.normalizedOperationState(root.taskState);
+            root.operationSummary = result.humanSummary ?? result.error ?? (code === 0 ? "Completed" : "Action failed");
+            root.operationErrorCode = String(result.errorCode ?? (code === 0 ? "" : code));
             root.finish();
-            if (root.statusModule)
-                root.refreshStatus(root.statusModule);
+            if (completedModule.length)
+                root.refreshStatus(completedModule);
         }
     }
 
@@ -360,13 +722,25 @@ Item {
             splitMarker: "\n"
             onRead: data => {
                 if (data.trim())
-                    root.output += (root.output.length ? "\n" : "") + data;
+                    root.appendOutput(data);
             }
         }
         onExited: (code, status) => {
+            const completedModule = root.operationModule;
             if (root.taskState === "loading")
                 root.taskState = code === 0 ? "success" : (code === 143 ? "cancelled" : "error");
+            root.operationState = root.normalizedOperationState(root.taskState);
+            if (root.operationKind === "update" && root.operationAction === "run" && root.taskStage.length && ["cancelled", "error"].includes(root.operationState)) {
+                const states = root.clone(root.operationStageStates);
+                states[root.taskStage] = root.operationState;
+                root.operationStageStates = states;
+            }
+            root.operationErrorCode = code === 0 ? "" : String(code);
+            if (!root.operationSummary.length)
+                root.operationSummary = root.taskState === "success" ? "Completed" : root.taskState === "cancelled" ? "Cancelled" : "Task failed";
             root.finish();
+            if (completedModule.length)
+                root.refreshStatus(completedModule);
         }
     }
 }

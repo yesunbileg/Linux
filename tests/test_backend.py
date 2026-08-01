@@ -3,6 +3,7 @@ from __future__ import annotations
 import json
 import os
 import signal
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -18,6 +19,39 @@ from yesko_control.core import redact, run_command
 
 
 class BackendContractTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls) -> None:
+        super().setUpClass()
+        shipped = ROOT / "libexec" / "yesko-auth-broker"
+        cls._broker_temp = None
+        if shipped.is_file() and os.access(shipped, os.X_OK):
+            cls.broker_binary = shipped
+            return
+        compiler = shutil.which("cc")
+        if compiler is None:
+            cls.broker_binary = None
+            return
+        cls._broker_temp = tempfile.TemporaryDirectory(prefix="yesko-broker-test-")
+        output = Path(cls._broker_temp.name) / "yesko-auth-broker"
+        source = ROOT / "libexec" / "yesko-auth-broker.c"
+        result = subprocess.run(
+            [compiler, "-std=c11", "-D_POSIX_C_SOURCE=200809L", "-Wall", "-Wextra", "-Werror", str(source), "-o", str(output)],
+            text=True, stdout=subprocess.PIPE, stderr=subprocess.PIPE, check=False,
+        )
+        if result.returncode != 0:
+            raise RuntimeError(f"Could not compile test broker: {result.stderr}")
+        cls.broker_binary = output
+
+    @classmethod
+    def tearDownClass(cls) -> None:
+        if cls._broker_temp is not None:
+            cls._broker_temp.cleanup()
+        super().tearDownClass()
+
+    def require_broker(self) -> Path:
+        if self.broker_binary is None:
+            self.skipTest("C compiler and prebuilt authentication broker are both unavailable")
+        return self.broker_binary
     def run_cli(self, *args: str, env: dict[str, str] | None = None, input_text: str | None = None) -> subprocess.CompletedProcess[str]:
         merged = os.environ.copy()
         merged["YESKO_CONTROL_ROOT"] = str(ROOT)
@@ -158,14 +192,14 @@ class BackendContractTests(unittest.TestCase):
         self.assertIn("requires --auth-stdin", result.stdout)
 
     def test_broker_rejects_arbitrary_commands_before_reading_password(self) -> None:
-        broker = ROOT / "libexec" / "yesko-auth-broker"
+        broker = self.require_broker()
         result = subprocess.run([str(broker), "shell", "anything"], input="ignored\n", text=True,
                                 stdout=subprocess.PIPE, stderr=subprocess.PIPE, check=False)
         self.assertEqual(result.returncode, 64)
         self.assertIn("not allowlisted", result.stderr)
 
     def test_broker_empty_password_is_cancelled_without_sudo(self) -> None:
-        broker = ROOT / "libexec" / "yesko-auth-broker"
+        broker = self.require_broker()
         result = subprocess.run([str(broker), "updates", "authorize"], input="", text=True,
                                 stdout=subprocess.PIPE, stderr=subprocess.PIPE, check=False)
         self.assertEqual(result.returncode, 65)

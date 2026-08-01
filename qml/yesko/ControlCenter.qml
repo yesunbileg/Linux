@@ -3,34 +3,130 @@ import QtQuick.Layouts
 import Caelestia.Blobs
 import Caelestia.Config
 import qs.components
-import qs.components.containers
-import qs.components.controls
 import qs.services
 import qs.modules.nexus as NexusModule
-import qs.modules.nexus.common
 import qs.modules.yesko.components
+import qs.modules.yesko.design
 
 Item {
     id: root
 
     required property var backend
-    property bool closeConfirmVisible
+    property bool closeConfirmVisible: false
+    property bool commandPaletteOpen: false
+    property bool taskDrawerOpen: false
+    property bool taskResultDismissed: true
 
     readonly property NexusModule.NexusState nState: NexusModule.NexusState {
         id: nState
         onClose: root.requestClose()
     }
-    property color blobColour: Colours.tPalette.m3surfaceContainerLow
+    property color blobColour: ThemeRoles.surfaceLow
     signal close
 
-    implicitWidth: implicitHeight * Tokens.sizes.nexus.ratio
-    implicitHeight: nState.screen.height * Tokens.sizes.nexus.heightMult
+    readonly property var currentPage: PageRegistry.pages[nState.currentPageIdx] ?? PageRegistry.pages[0]
+    readonly property var lastOperation: backend.operationHistory.length ? backend.operationHistory[0] : ({})
+    readonly property var displayOperation: backend.busy ? backend.activeOperation : lastOperation
+    readonly property bool showTaskPill: backend.busy || (!taskResultDismissed && ["success", "warning", "error", "cancelled"].includes(displayOperation?.state))
+    readonly property var commandEntries: {
+        const entries = CommandRegistry.commands.slice();
+        for (const operation of backend.operationHistory.slice(0, 5)) {
+            const pageIndex = root.pageIndexForId(operation.ownerPage);
+            entries.push({
+                label: "Recent · " + (operation.label || operation.action || "Operation"),
+                description: operation.summary || operation.state || "Recent operation",
+                keywords: "recent history " + (operation.module || "") + " " + (operation.action || ""),
+                icon: operation.state === "error" ? "error" : operation.state === "success" ? "check" : "history",
+                page: operation.ownerPage,
+                pageIndex: pageIndex,
+                behavior: "navigate"
+            });
+        }
+        return entries;
+    }
+
+    implicitHeight: DesignMetrics.clamp(nState.screen.height * Tokens.sizes.nexus.heightMult,
+                                        DesignMetrics.minimumWindowHeight,
+                                        DesignMetrics.maximumWindowHeight)
+    implicitWidth: DesignMetrics.clamp(implicitHeight * Tokens.sizes.nexus.ratio,
+                                       DesignMetrics.minimumWindowWidth,
+                                       DesignMetrics.maximumWindowWidth)
+
+    function syncMotionPreference(): void {
+        MotionTokens.reducedMotion = backend.reducedMotion === true;
+    }
+
+    function pageIndexForId(pageId: string): int {
+        for (let index = 0; index < PageRegistry.pages.length; ++index) {
+            if (PageRegistry.pages[index].pageId === pageId)
+                return index;
+        }
+        return 0;
+    }
+
+    function pageSummary(): string {
+        if (backend.busy && backend.operationOwnerPage === currentPage.pageId)
+            return backend.operationProgressReliable ? Math.round(backend.operationProgress) + "%"
+                                                     : backend.operationStepCount > 0 ? "Step " + backend.operationStepIndex + " of " + backend.operationStepCount
+                                                                                     : backend.taskStage || "Working";
+        const data = backend.moduleData(currentPage.module);
+        const state = String(data?.state ?? data?.health ?? "");
+        return state.length ? state : currentPage.description;
+    }
+
+    function refreshCurrentPage(): void {
+        if (currentPage.pageId === "home")
+            backend.refreshSnapshot();
+        else
+            backend.refreshStatus(currentPage.module);
+    }
+
+    function openCommandPalette(): void {
+        commandPaletteOpen = true;
+    }
+
+    function closeCommandPalette(): void {
+        commandPaletteOpen = false;
+        nav.focusPage(nState.currentPageIdx);
+    }
+
+    function handleCommand(command: var): void {
+        commandPaletteOpen = false;
+        if (!command)
+            return;
+        if (command.dangerous === true || command.behavior === "navigate") {
+            nState.currentPageIdx = Math.max(0, Number(command.pageIndex ?? 0));
+            return;
+        }
+        if (command.behavior === "action") {
+            backend.runAction(command.module, command.action, {}, command.page ?? backend.ownerForModule(command.module));
+            return;
+        }
+        if (command.behavior === "task")
+            backend.runTask(command.module, command.action, {}, command.page ?? backend.ownerForModule(command.module));
+    }
+
+    function dismissTaskResult(): void {
+        taskResultDismissed = true;
+        taskDrawerOpen = false;
+        taskSuccessTimer.stop();
+    }
+
+    function requestClose(): void {
+        if (backend.busy)
+            closeConfirmVisible = true;
+        else
+            WindowFactory.forceClose();
+    }
+
+    Shortcut { sequence: "Ctrl+K"; onActivated: root.openCommandPalette() }
+    Shortcut { sequence: "Ctrl+R"; onActivated: root.refreshCurrentPage() }
 
     TapHandler { onTapped: root.focus = true }
 
     BlobGroup {
         id: blobGroup
-        smoothing: root.Tokens.rounding.medium
+        smoothing: Tokens.rounding.medium
         color: root.blobColour
     }
 
@@ -38,78 +134,116 @@ Item {
         anchors.fill: parent
         group: blobGroup
         opacity: root.blobColour.a
-        radius: Tokens.rounding.large
-        borderLeft: nav.width + nav.anchors.margins * 2
-        borderRight: Tokens.padding.medium
-        borderTop: Tokens.padding.medium
-        borderBottom: Tokens.padding.medium
+        radius: DesignMetrics.radiusMainPanel
+        borderLeft: nav.width + shellMargin * 2
+        borderRight: shellMargin
+        borderTop: shellMargin
+        borderBottom: shellMargin
     }
 
-    BlobRect {
-        id: closeRect
-        anchors.right: parent.right
-        anchors.top: parent.top
-        group: blobGroup
-        opacity: root.blobColour.a
-        radius: Tokens.rounding.medium
-        implicitWidth: closeButton.implicitWidth + Tokens.padding.extraSmall * 2
-        implicitHeight: closeButton.implicitHeight + Tokens.padding.extraSmall
-    }
-
-    IconButton {
-        id: closeButton
-        anchors.centerIn: closeRect
-        icon: "close"
-        type: IconButton.Text
-        label.fill: 0
-        inactiveOnColour: hovered ? Colours.palette.m3error : Colours.palette.m3onSurfaceVariant
-        stateLayer.opacity: 0
-        onClicked: root.requestClose()
-        label.scale: pressed ? 0.8 : 1
-        Behavior on label.scale { Anim {} }
-    }
-
-    ConnectedRect {
-        visible: root.backend.busy
-        anchors.right: closeRect.left
-        anchors.rightMargin: Tokens.spacing.small
-        anchors.top: parent.top
-        implicitWidth: taskText.implicitWidth + cancelTask.implicitWidth + Tokens.padding.large
-        implicitHeight: Math.max(taskText.implicitHeight, cancelTask.implicitHeight) + Tokens.padding.small
-        RowLayout {
-            anchors.fill: parent
-            anchors.margins: Tokens.padding.small
-            MaterialIcon { text: "pending_actions"; color: Colours.palette.m3primary }
-            StyledText { id: taskText; text: root.backend.busy ? root.backend.operationLabel + " · " + (root.backend.operationProgress >= 0 ? Math.round(root.backend.operationProgress) + "%" : (root.backend.taskStage || "running")) + " · started " + root.backend.operationStartedAt : (root.backend.taskState === "success" ? "Done ✓" : root.backend.taskState === "error" ? "Action failed" : "Task cancelled"); color: root.backend.taskState === "error" ? Colours.palette.m3error : Colours.palette.m3onSurface; elide: Text.ElideRight; Layout.maximumWidth: 330 }
-            TextButton { id: cancelTask; visible: root.backend.busy; text: "Stop task"; type: TextButton.Text; onClicked: root.backend.cancelCurrent() }
-        }
-    }
+    readonly property int shellMargin: DesignMetrics.pageHorizontalPaddingFor(width)
 
     NavPane {
         id: nav
         anchors.top: parent.top
         anchors.bottom: parent.bottom
         anchors.left: parent.left
-        anchors.margins: Tokens.padding.large
-        nState: nState
+        anchors.margins: root.shellMargin
+        nState: root.nState
         backend: root.backend
-        width: Math.min(280, Math.max(220, Math.round(root.width * 0.26)))
+        width: DesignMetrics.sidebarWidthFor(root.width, root.width - root.shellMargin * 2)
+        z: 5
     }
 
-    Pages {
+    Item {
+        id: mainRegion
         anchors.left: nav.right
         anchors.right: parent.right
         anchors.top: parent.top
         anchors.bottom: parent.bottom
-        anchors.leftMargin: nav.anchors.margins + anchors.margins
-        anchors.margins: Tokens.padding.extraLarge
-        nState: nState
-        backend: root.backend
+        anchors.leftMargin: root.shellMargin
+        anchors.rightMargin: root.shellMargin
+        anchors.topMargin: root.shellMargin
+        anchors.bottomMargin: root.shellMargin
+
+        Item {
+            id: mainFrame
+            anchors.top: parent.top
+            anchors.bottom: parent.bottom
+            anchors.horizontalCenter: parent.horizontalCenter
+            width: Math.min(parent.width, DesignMetrics.maximumContentWidth)
+
+            GlassPanel {
+                id: header
+                anchors.left: parent.left
+                anchors.right: parent.right
+                anchors.top: parent.top
+                height: DesignMetrics.headerPreferredHeight
+                panelRadius: DesignMetrics.radiusSmallCard
+                contentPadding: DesignMetrics.space12
+                depthLevel: 1
+
+                RowLayout {
+                    anchors.fill: parent
+                    spacing: DesignMetrics.space12
+
+                    ColumnLayout {
+                        Layout.fillWidth: true
+                        spacing: DesignMetrics.space2
+                        Text {
+                            Layout.fillWidth: true
+                            text: root.currentPage.label
+                            color: ThemeRoles.textPrimary
+                            font.pixelSize: DesignMetrics.cardTitleText
+                            font.weight: Font.DemiBold
+                            elide: Text.ElideRight
+                            Accessible.role: Accessible.Heading
+                            Accessible.name: text
+                        }
+                        Text {
+                            Layout.fillWidth: true
+                            text: root.pageSummary()
+                            color: ThemeRoles.textSecondary
+                            font.pixelSize: DesignMetrics.secondaryText
+                            elide: Text.ElideRight
+                            Accessible.role: Accessible.StaticText
+                            Accessible.name: text
+                        }
+                    }
+
+                    TaskPill {
+                        visible: root.showTaskPill
+                        operation: root.displayOperation
+                        onClicked: root.taskDrawerOpen = true
+                    }
+                    VisualIconButton {
+                        icon: "refresh"
+                        label: "Refresh " + root.currentPage.label
+                        loading: root.backend.busy && root.backend.operationKind === "snapshot"
+                        onClicked: root.refreshCurrentPage()
+                    }
+                    VisualIconButton {
+                        icon: "close"
+                        label: "Close YESKO Control Center"
+                        onClicked: root.requestClose()
+                    }
+                }
+            }
+
+            Pages {
+                id: pages
+                anchors.left: parent.left
+                anchors.right: parent.right
+                anchors.top: header.bottom
+                anchors.bottom: parent.bottom
+                anchors.topMargin: DesignMetrics.space16
+                nState: root.nState
+                backend: root.backend
+            }
+        }
     }
 
-    AuthDialog {
-        backend: root.backend
-    }
+    AuthDialog { backend: root.backend }
 
     CloseTaskDialog {
         backend: root.backend
@@ -118,10 +252,11 @@ Item {
             root.closeConfirmVisible = false;
             WindowFactory.hideForTask();
         }
+        onCancelDialog: root.closeConfirmVisible = false
         onStopAndClose: {
             root.closeConfirmVisible = false;
             root.backend.cancelCurrent();
-            WindowFactory.close();
+            WindowFactory.forceClose();
         }
     }
 
@@ -130,12 +265,48 @@ Item {
         visible: root.backend.confirmationVisible
     }
 
-    Behavior on blobColour { CAnim {} }
-
-    function requestClose(): void {
-        if (root.backend.busy)
-            root.closeConfirmVisible = true;
-        else
-            WindowFactory.close();
+    TaskDrawer {
+        operation: root.displayOperation
+        open: root.taskDrawerOpen
+        onCloseRequested: root.taskDrawerOpen = false
+        onCancelRequested: root.backend.cancelCurrent()
+        onDismissRequested: root.dismissTaskResult()
     }
+
+    CommandPalette {
+        open: root.commandPaletteOpen
+        commands: root.commandEntries
+        onDismissed: root.closeCommandPalette()
+        onCommandChosen: command => root.handleCommand(command)
+    }
+
+    Timer {
+        id: taskSuccessTimer
+        interval: MotionTokens.taskSuccessHold
+        repeat: false
+        onTriggered: {
+            if (["success", "cancelled"].includes(root.lastOperation?.state))
+                root.taskResultDismissed = true;
+        }
+    }
+
+    Component.onCompleted: root.syncMotionPreference()
+
+    Connections {
+        target: root.backend
+        function onChanged(): void {
+            root.syncMotionPreference();
+            if (root.backend.busy) {
+                root.taskResultDismissed = false;
+                taskSuccessTimer.stop();
+            }
+        }
+        function onOperationFinished(): void {
+            root.taskResultDismissed = false;
+            if (["success", "cancelled"].includes(root.backend.operationHistory[0]?.state))
+                taskSuccessTimer.restart();
+        }
+    }
+
+    Behavior on blobColour { CAnim {} }
 }

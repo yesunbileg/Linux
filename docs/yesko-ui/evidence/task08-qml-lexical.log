@@ -1,0 +1,4 @@
+qml/yesko/pages/MediaPage.qml PASS [(107, 107), (128, 128), (7, 7)]
+qml/yesko/visuals/LyricsPreview.qml PASS [(33, 33), (77, 77), (2, 2)]
+qml/yesko/visuals/DownloadVisual.qml PASS [(7, 7), (3, 3), (2, 2)]
+qml/yesko/PageCompRegistry.qml PASS [(28, 28), (0, 0), (3, 3)]

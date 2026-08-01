@@ -1,0 +1,46 @@
+{
+  "ok": true,
+  "root": "/mnt/data/YESKO-CONTROL-CENTER-WORK/YESKO-CONTROL-CENTER",
+  "pageFileCount": 7,
+  "svgCount": 45,
+  "testFileCount": 19,
+  "generatedFilesExcludedFromRelease": [
+    "tests/__pycache__/test_task17_release.cpython-313.pyc",
+    "tests/__pycache__/test_task04_components_assets.cpython-313.pyc",
+    "tests/__pycache__/test_task08_media_page.cpython-313.pyc",
+    "tests/__pycache__/test_task13_assets.cpython-313.pyc",
+    "tests/__pycache__/test_task12_tools.cpython-313.pyc",
+    "tests/__pycache__/test_task09_power_page.cpython-313.pyc",
+    "tests/__pycache__/test_task16_release_qa.cpython-313.pyc",
+    "tests/__pycache__/test_task07_input_page.cpython-313.pyc",
+    "tests/__pycache__/test_backend.cpython-313.pyc",
+    "tests/__pycache__/test_task06_home_page.cpython-313.pyc",
+    "tests/__pycache__/test_task05_global_shell.cpython-313.pyc",
+    "tests/__pycache__/test_task14_motion_accessibility.cpython-313.pyc",
+    "tests/__pycache__/test_task15_normalization_errors.cpython-313.pyc",
+    "tests/__pycache__/test_task03_design_system.cpython-313.pyc",
+    "tests/__pycache__/test_task11_maintenance.cpython-313.pyc",
+    "tests/__pycache__/test_update.cpython-313.pyc",
+    "tests/__pycache__/test_task10_network_security.cpython-313.pyc",
+    "tests/__pycache__/test_integration.cpython-313.pyc",
+    "tests/__pycache__/test_task02_safety_state.cpython-313.pyc",
+    "tools/__pycache__/validate_qml_imports.cpython-313.pyc",
+    "tools/__pycache__/build_release.cpython-313.pyc",
+    "tools/__pycache__/verify_release.cpython-313.pyc",
+    "tools/__pycache__/validate_package.cpython-313.pyc",
+    "tools/__pycache__/analyze_qml_references.cpython-313.pyc",
+    "src/yesko_control/__pycache__/core.cpython-313.pyc",
+    "src/yesko_control/__pycache__/__init__.cpython-313.pyc",
+    "src/yesko_control/__pycache__/update.cpython-313.pyc",
+    "src/yesko_control/__pycache__/cli.cpython-313.pyc"
+  ],
+  "cliHelp": {
+    "returncode": 0,
+    "stdout": "usage: yesko-control [-h] {snapshot,status,action,task,update} ...\n\npositional arguments:\n  {snapshot,status,action,task,update}\n\noptions:\n  -h, --help            show this help message and exit\n",
+    "stderr": ""
+  },
+  "errors": [],
+  "warnings": [
+    "source tree contains generated/cache files excluded from release: 28"
+  ]
+}

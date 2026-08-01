@@ -1,0 +1,110 @@
+{
+  "componentCount": 61,
+  "entryComponents": [
+    "Backend",
+    "CommandRegistry",
+    "ControlCenter",
+    "NavPane",
+    "PageCompRegistry",
+    "PageRegistry",
+    "Pages",
+    "WindowFactory",
+    "YeskoIntegration",
+    "YeskoWindow"
+  ],
+  "reachableCount": 54,
+  "reachable": [
+    "AdvancedDrawer",
+    "AlignCanvas",
+    "AuthDialog",
+    "Backend",
+    "BatteryHero",
+    "CloseTaskDialog",
+    "CommandPalette",
+    "CommandRegistry",
+    "ConfirmationDialog",
+    "ControlCenter",
+    "CoreOrb",
+    "DesignMetrics",
+    "DownloadVisual",
+    "EmptyState",
+    "GaugeArc",
+    "GlassPanel",
+    "HeroStage",
+    "InlineMessage",
+    "InputPage",
+    "KeyboardDeck",
+    "LauncherDock",
+    "LoadingSkeleton",
+    "LyricsPreview",
+    "MaintenanceStack",
+    "MediaPage",
+    "ModeTile",
+    "MotionTokens",
+    "NavPane",
+    "NetworkSecurityPage",
+    "NetworkShield",
+    "OrbitSelector",
+    "OutputCard",
+    "OverviewPage",
+    "PageCompRegistry",
+    "PageRegistry",
+    "Pages",
+    "PointerCurve",
+    "PowerPage",
+    "ScrollCurve",
+    "StatusBadge",
+    "StatusNode",
+    "SudoClock",
+    "TaskDrawer",
+    "TaskPill",
+    "ThemeRoles",
+    "ToolsPage",
+    "Tooltip",
+    "TouchpadPreview",
+    "UpdatesPage",
+    "VisualActionButton",
+    "VisualIconButton",
+    "WindowFactory",
+    "YeskoIntegration",
+    "YeskoWindow"
+  ],
+  "previewHarnesses": [
+    "AssetPreview",
+    "ComponentPreview",
+    "DesignPreview"
+  ],
+  "intentionallyRetained": [
+    {
+      "component": "AuthSheet",
+      "path": "qml/yesko/components/AuthSheet.qml",
+      "reason": "Reusable embedded authentication-sheet variant required by the shared component contract."
+    },
+    {
+      "component": "ConfirmSheet",
+      "path": "qml/yesko/components/ConfirmSheet.qml",
+      "reason": "Reusable embedded confirmation-sheet variant required by the shared component contract."
+    },
+    {
+      "component": "FocusRing",
+      "path": "qml/yesko/components/FocusRing.qml",
+      "reason": "Reusable focus primitive retained for external/custom component composition."
+    },
+    {
+      "component": "ResponsiveGrid",
+      "path": "qml/yesko/components/ResponsiveGrid.qml",
+      "reason": "Development/design-system grid primitive used by ComponentPreview."
+    }
+  ],
+  "unreachableCandidates": [],
+  "zeroReferenceComponents": [
+    "AssetPreview",
+    "AuthSheet",
+    "ComponentPreview",
+    "ConfirmSheet",
+    "DesignPreview",
+    "FocusRing"
+  ],
+  "duplicateComponentNames": {},
+  "note": "Static evidence only. Inspect dynamic loading and external consumers before deletion."
+}

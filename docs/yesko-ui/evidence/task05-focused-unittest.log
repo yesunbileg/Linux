@@ -1,0 +1,12 @@
+test_all_repository_close_routes_remain_guarded (tests.test_task05_global_shell.Task05GlobalShellTests.test_all_repository_close_routes_remain_guarded) ... ok
+test_command_palette_searches_actions_and_protects_dangerous_results (tests.test_task05_global_shell.Task05GlobalShellTests.test_command_palette_searches_actions_and_protects_dangerous_results) ... ok
+test_exact_seven_page_registry (tests.test_task05_global_shell.Task05GlobalShellTests.test_exact_seven_page_registry) ... ok
+test_header_uses_task_pill_refresh_and_protected_close (tests.test_task05_global_shell.Task05GlobalShellTests.test_header_uses_task_pill_refresh_and_protected_close) ... ok
+test_page_instances_and_transition_contract_remain (tests.test_task05_global_shell.Task05GlobalShellTests.test_page_instances_and_transition_contract_remain) ... ok
+test_sidebar_is_visual_and_compact_without_permanent_search (tests.test_task05_global_shell.Task05GlobalShellTests.test_sidebar_is_visual_and_compact_without_permanent_search) ... ok
+test_task_pill_drawer_lifecycle (tests.test_task05_global_shell.Task05GlobalShellTests.test_task_pill_drawer_lifecycle) ... ok
+
+----------------------------------------------------------------------
+Ran 7 tests in 0.001s
+
+OK

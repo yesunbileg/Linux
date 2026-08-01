@@ -158,6 +158,36 @@ def _snapshot_root() -> Path:
     return Path(override) if override else Path(os.path.expanduser(load_manifest()["snapshot"]["root"]))
 
 
+def _path_size(path: Path) -> int:
+    if path.is_file() or path.is_symlink():
+        try:
+            return path.lstat().st_size
+        except OSError:
+            return 0
+    total = 0
+    for child in path.rglob("*"):
+        try:
+            if child.is_file() or child.is_symlink():
+                total += child.lstat().st_size
+        except OSError:
+            continue
+    return total
+
+
+def _snapshot_records_are_complete(source: Path, metadata: dict[str, Any]) -> bool:
+    records = metadata.get("paths")
+    if metadata.get("schema") != 1 or not isinstance(records, list):
+        return False
+    for record in records:
+        if not isinstance(record, dict) or not isinstance(record.get("source"), str):
+            return False
+        if record.get("present"):
+            archived = source / "files" / record["source"].lstrip("/")
+            if not archived.exists() and not archived.is_symlink():
+                return False
+    return True
+
+
 def create_snapshot() -> Path:
     stamp = time.strftime("%Y%m%d-%H%M%S")
     destination = _snapshot_root() / stamp
@@ -184,34 +214,64 @@ def create_snapshot() -> Path:
             shutil.copytree(source, target, symlinks=True)
         else:
             shutil.copy2(source, target, follow_symlinks=False)
-    metadata = {"schema": 1, "created_at": utc_now(), "paths": copied, "excludes_media_libraries": True}
+    size_bytes = _path_size(files_root)
+    metadata = {
+        "schema": 1,
+        "created_at": utc_now(),
+        "paths": copied,
+        "size_bytes": size_bytes,
+        "complete": True,
+        "excludes_media_libraries": True,
+    }
     _write_atomic(destination / "snapshot.json", json.dumps(metadata, indent=2) + "\n")
     return destination
+
+
+def _read_snapshot(path: Path) -> dict[str, Any]:
+    try:
+        metadata = json.loads((path / "snapshot.json").read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError) as error:
+        raise ControlError(f"snapshot metadata is invalid: {error}") from error
+    if not _snapshot_records_are_complete(path, metadata):
+        raise ControlError("snapshot is incomplete or uses an unsupported schema")
+    return metadata
 
 
 def _latest_snapshot() -> Path:
     root = _snapshot_root()
     options = sorted((path for path in root.glob("*") if (path / "snapshot.json").is_file()), reverse=True) if root.exists() else []
-    if not options:
-        raise ControlError("no YESKO update snapshot is available")
-    return options[0]
+    for option in options:
+        try:
+            _read_snapshot(option)
+        except ControlError:
+            continue
+        return option
+    raise ControlError("no complete YESKO update snapshot is available")
+
+
+def _resolve_snapshot(snapshot: str | None) -> Path:
+    root = _snapshot_root().resolve()
+    source = Path(snapshot).expanduser().resolve() if snapshot else _latest_snapshot().resolve()
+    try:
+        source.relative_to(root)
+    except ValueError as error:
+        raise ControlError("snapshot must be inside the configured YESKO snapshot root") from error
+    return source
 
 
 def rollback(snapshot: str | None = None) -> dict[str, Any]:
-    source = Path(snapshot).resolve() if snapshot else _latest_snapshot()
-    try:
-        metadata = json.loads((source / "snapshot.json").read_text(encoding="utf-8"))
-    except (OSError, json.JSONDecodeError) as error:
-        raise ControlError(f"snapshot metadata is invalid: {error}") from error
-    if metadata.get("schema") != 1 or not isinstance(metadata.get("paths"), list):
-        raise ControlError("snapshot schema is unsupported")
+    source = _resolve_snapshot(snapshot)
+    metadata = _read_snapshot(source)
+
+    # Preserve the exact current state before replacing any target. If this fails,
+    # rollback aborts without changing the system.
+    safety_snapshot = create_snapshot()
+
     restored: list[str] = []
     for record in metadata["paths"]:
         target = Path(record["source"])
         archived = source / "files" / str(target).lstrip("/")
         if record.get("present"):
-            if not archived.exists() and not archived.is_symlink():
-                raise ControlError(f"snapshot is incomplete: {target}")
             if target.is_dir() and not target.is_symlink():
                 shutil.rmtree(target)
             else:
@@ -227,7 +287,15 @@ def rollback(snapshot: str | None = None) -> dict[str, Any]:
             else:
                 target.unlink(missing_ok=True)
         restored.append(str(target))
-    return {"ok": True, "action": "rollback", "state": "success", "snapshot": str(source), "restored": restored, "updated_at": utc_now()}
+    return {
+        "ok": True,
+        "action": "rollback",
+        "state": "success",
+        "snapshot": str(source),
+        "safety_snapshot": str(safety_snapshot),
+        "restored": restored,
+        "updated_at": utc_now(),
+    }
 
 
 def _update_command() -> list[str]:

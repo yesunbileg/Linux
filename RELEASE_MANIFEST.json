@@ -1,0 +1,3434 @@
+{
+  "schema": 1,
+  "name": "YESKO Control Center Final",
+  "root": "YESKO-CONTROL-CENTER",
+  "fileCount": 682,
+  "files": [
+    {
+      "path": ".gitignore",
+      "size": 77,
+      "sha256": "17d48de2bab5a711471c902776fa256944f834306c249da4a73bdda10f943eab"
+    },
+    {
+      "path": "README.md",
+      "size": 3245,
+      "sha256": "01578caa6f274f28066d3b24430e2b0915845fb88cf9076161eaba0a3af21196"
+    },
+    {
+      "path": "bin/yesko-control",
+      "size": 380,
+      "sha256": "14b1fe97fd7debb3df46e3bb68c1337965d04d4e0a55bbf9d84cbf4687c87878"
+    },
+    {
+      "path": "docs/yesko-ui/BACKEND_UI_CONTRACT.md",
+      "size": 12999,
+      "sha256": "ddca13bacd71824709f431d541d29bc9560e86255d640caebe3f4e3a8be8bdf0"
+    },
+    {
+      "path": "docs/yesko-ui/BASELINE_TEST_RESULTS.md",
+      "size": 3876,
+      "sha256": "6e5fbccb14f857b9ac5141a97568defa4b93238643dc27c29a5ff14732266a0c"
+    },
+    {
+      "path": "docs/yesko-ui/DESIGN_SYSTEM.md",
+      "size": 1799,
+      "sha256": "ffaedd48f30de0c93257afcbe7729ef675971546d5072f8ff47e5e6fa7611260"
+    },
+    {
+      "path": "docs/yesko-ui/FINAL_FILE_INVENTORY.md",
+      "size": 8656,
+      "sha256": "3e07b2441018cde005101d59844ef5c1503c994944c7109bce4c469dd32583e2"
+    },
+    {
+      "path": "docs/yesko-ui/FINAL_IMPLEMENTATION_REPORT.md",
+      "size": 11842,
+      "sha256": "ac080b74463be4843144f27d6abaf624b43a14eff533980e2b52910e2dfb1a32"
+    },
+    {
+      "path": "docs/yesko-ui/INSTALL_AND_RUN.md",
+      "size": 3256,
+      "sha256": "cacb5372fd4a044e9e505f46c1c334a6a1a42b7fc308e4870b1ab724eb38b337"
+    },
+    {
+      "path": "docs/yesko-ui/KNOWN_RISKS.md",
+      "size": 1631,
+      "sha256": "c258f8bb28fe28eacff64fa9ae6393a97782e3119a2e40f718dabeeace0fbb3d"
+    },
+    {
+      "path": "docs/yesko-ui/LEGACY_UNUSED_CANDIDATES.md",
+      "size": 2675,
+      "sha256": "ffb96710609cacc791214873f670b61059eb96b75a783f1530f8f684bed1c16c"
+    },
+    {
+      "path": "docs/yesko-ui/LIVE_VALIDATION_CHECKLIST.md",
+      "size": 3633,
+      "sha256": "8f178107228e712cdcfaeb456a2c3a3b6b40eee844e2c1dd0359c17ee33107fd"
+    },
+    {
+      "path": "docs/yesko-ui/MASTER_BLUEPRINT_SOURCE.md",
+      "size": 51186,
+      "sha256": "beda60e5efa92c6a42f7e302ad728af3fe4f5471dbe3a6ef0c178c3d4b15c9da"
+    },
+    {
+      "path": "docs/yesko-ui/REPOSITORY_MAP.md",
+      "size": 11519,
+      "sha256": "5a4b727f56a78df7bfbb19d5bec371fc355b10dd8251a29dd5f23241c6859d50"
+    },
+    {
+      "path": "docs/yesko-ui/REQUIREMENT_COMPLIANCE_MATRIX.md",
+      "size": 19425,
+      "sha256": "94002b4629bd9f6ab37fe315d0838757554537507edac42a364f9db06d6bbc47"
+    },
+    {
+      "path": "docs/yesko-ui/RUNTIME_CAPABILITIES.md",
+      "size": 552,
+      "sha256": "52231aeeeb516d616d67f072e180ff03806f89818b57e2c338f7408e82f3ad8b"
+    },
+    {
+      "path": "docs/yesko-ui/SHARED_COMPONENTS.md",
+      "size": 1421,
+      "sha256": "9211c11fb506a89358ccb72911454e0a7c8631a7cb5f4a40bed0a3d97402bdb2"
+    },
+    {
+      "path": "docs/yesko-ui/TASK_STATUS.md",
+      "size": 2336,
+      "sha256": "7627591a14d19a2ace6d6727d857aeb43bee7e398f603957b62dbfbc61a33632"
+    },
+    {
+      "path": "docs/yesko-ui/USER_JOURNEY_MATRIX.md",
+      "size": 4849,
+      "sha256": "a8a6cfeb262b99653a3bcc5e3f156133818364bda45a1f6b3b41ce22510dae7e"
+    },
+    {
+      "path": "docs/yesko-ui/evidence/task01-broker-syntax.exit",
+      "size": 1,
+      "sha256": "5feceb66ffc86f38d952786c6d696c79c2dbc239dd4e91b46729d73a27fb57e9"
+    },
+    {
+      "path": "docs/yesko-ui/evidence/task01-broker-syntax.log",
+      "size": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "docs/yesko-ui/evidence/task01-cli-help.exit",
+      "size": 1,
+      "sha256": "5feceb66ffc86f38d952786c6d696c79c2dbc239dd4e91b46729d73a27fb57e9"
+    },
+    {
+      "path": "docs/yesko-ui/evidence/task01-cli-help.log",
+      "size": 195,
+      "sha256": "0c613e42111615d917a9e8b27432a98c7871ef78ca48f4f826528d9c104f4ee6"
+    },
+    {
+      "path": "docs/yesko-ui/evidence/task01-compileall.exit",
+      "size": 1,
+      "sha256": "5feceb66ffc86f38d952786c6d696c79c2dbc239dd4e91b46729d73a27fb57e9"
+    },
+    {
+      "path": "docs/yesko-ui/evidence/task01-compileall.log",
+      "size": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "docs/yesko-ui/evidence/task01-manifest-json.exit",
+      "size": 1,
+      "sha256": "5feceb66ffc86f38d952786c6d696c79c2dbc239dd4e91b46729d73a27fb57e9"
+    },
+    {
+      "path": "docs/yesko-ui/evidence/task01-manifest-json.log",
+      "size": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "docs/yesko-ui/evidence/task01-qmllint-path.exit",
+      "size": 1,
+      "sha256": "6b86b273ff34fce19d6b804eff5a3f5747ada4eaa22f1d49c01e52ddb7875b4b"
+    },
+    {
+      "path": "docs/yesko-ui/evidence/task01-qmllint-path.log",
+      "size": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "docs/yesko-ui/evidence/task01-unittest.exit",
+      "size": 1,
+      "sha256": "6b86b273ff34fce19d6b804eff5a3f5747ada4eaa22f1d49c01e52ddb7875b4b"
+    },
+    {
+      "path": "docs/yesko-ui/evidence/task01-unittest.log",
+      "size": 6184,
+      "sha256": "d34e1277e06fbb57438768d3146ca99d3dd8dbfd7e20f3053d0884e38d722320"
+    },
+    {
+      "path": "docs/yesko-ui/evidence/task02-broker-syntax.exit",
+      "size": 2,
+      "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+    },
+    {
+      "path": "docs/yesko-ui/evidence/task02-broker-syntax.log",
+      "size": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "docs/yesko-ui/evidence/task02-checkpoint-sha256.txt",
+      "size": 111,
+      "sha256": "cbbe6b23ae574596fc297acaf38d9aa75bc30902d720f193e57256fd78ae7da5"
+    },
+    {
+      "path": "docs/yesko-ui/evidence/task02-cli-help.exit",
+      "size": 2,
+      "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+    },
+    {
+      "path": "docs/yesko-ui/evidence/task02-cli-help.log",
+      "size": 195,
+      "sha256": "0c613e42111615d917a9e8b27432a98c7871ef78ca48f4f826528d9c104f4ee6"
+    },
+    {
+      "path": "docs/yesko-ui/evidence/task02-compileall.exit",
+      "size": 2,
+      "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+    },
+    {
+      "path": "docs/yesko-ui/evidence/task02-compileall.log",
+      "size": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "docs/yesko-ui/evidence/task02-diff-check.exit",
+      "size": 2,
+      "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+    },
+    {
+      "path": "docs/yesko-ui/evidence/task02-diff-check.log",
+      "size": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "docs/yesko-ui/evidence/task02-focused-unittest.exit",
+      "size": 2,
+      "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+    },
+    {
+      "path": "docs/yesko-ui/evidence/task02-focused-unittest.log",
+      "size": 1276,
+      "sha256": "84761ff13f34c40cad26b89a49991e377099acbc8fb7f1dceda5564b4cc26e2a"
+    },
+    {
+      "path": "docs/yesko-ui/evidence/task02-full-unittest.exit",
+      "size": 2,
+      "sha256": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865"
+    },
+    {
+      "path": "docs/yesko-ui/evidence/task02-full-unittest.log",
+      "size": 7314,
+      "sha256": "8a51f34317ff0fa2bb6bf37d65f4e088251f716179b9e8be8c963b234e541468"
+    },
+    {
+      "path": "docs/yesko-ui/evidence/task02-manifest-json.exit",
+      "size": 2,
+      "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+    },
+    {
+      "path": "docs/yesko-ui/evidence/task02-manifest-json.log",
+      "size": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "docs/yesko-ui/evidence/task02-qml-lexical.exit",
+      "size": 2,
+      "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+    },
+    {
+      "path": "docs/yesko-ui/evidence/task02-qml-lexical.log",
+      "size": 24,
+      "sha256": "5341acc6b89ccb6fcb65da608974e366e77eee17e3d82b7fc117616fa4c34e25"
+    },
+    {
+      "path": "docs/yesko-ui/evidence/task02-qmllint-availability.log",
+      "size": 19,
+      "sha256": "3c61de2086c21a5726884bb84da5cbf48af4e3521dc0870e6795e065b379422d"
+    },
+    {
+      "path": "docs/yesko-ui/evidence/task03-broker-syntax.exit",
+      "size": 2,
+      "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+    },
+    {
+      "path": "docs/yesko-ui/evidence/task03-broker-syntax.log",
+      "size": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "docs/yesko-ui/evidence/task03-checkpoint-sha256.txt",
+      "size": 111,
+      "sha256": "a1f1a5a752f6b437c5d392a55618c746fab198a814b32dae6d77480403322dfe"
+    },
+    {
+      "path": "docs/yesko-ui/evidence/task03-compileall.exit",
+      "size": 2,
+      "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+    },
+    {
+      "path": "docs/yesko-ui/evidence/task03-compileall.log",
+      "size": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "docs/yesko-ui/evidence/task03-diff-check.exit",
+      "size": 2,
+      "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+    },
+    {
+      "path": "docs/yesko-ui/evidence/task03-diff-check.log",
+      "size": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "docs/yesko-ui/evidence/task03-focused-unittest.exit",
+      "size": 2,
+      "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+    },
+    {
+      "path": "docs/yesko-ui/evidence/task03-focused-unittest.log",
+      "size": 1159,
+      "sha256": "67692f59c8c2330f214f7c2395cb8e73bf617bd354fc9331221d91c6ef1b07e5"
+    },
+    {
+      "path": "docs/yesko-ui/evidence/task03-full-unittest.exit",
+      "size": 2,
+      "sha256": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865"
+    },
+    {
+      "path": "docs/yesko-ui/evidence/task03-full-unittest.log",
+      "size": 8334,
+      "sha256": "6a21ba34d15deb0f4bcfd6c2eeaef3bd5c4ec63ca5d188b40b692e9316f6b431"
+    },
+    {
+      "path": "docs/yesko-ui/evidence/task04-asset-json.exit",
+      "size": 2,
+      "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+    },
+    {
+      "path": "docs/yesko-ui/evidence/task04-asset-json.log",
+      "size": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "docs/yesko-ui/evidence/task04-checkpoint-sha256.txt",
+      "size": 111,
+      "sha256": "6ec3bc617f98d3efbc749d3a8b5bbaf50cc525b1e7d076322f2a25af9094ac94"
+    },
+    {
+      "path": "docs/yesko-ui/evidence/task04-compileall.exit",
+      "size": 2,
+      "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+    },
+    {
+      "path": "docs/yesko-ui/evidence/task04-compileall.log",
+      "size": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "docs/yesko-ui/evidence/task04-diff-check.exit",
+      "size": 2,
+      "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+    },
+    {
+      "path": "docs/yesko-ui/evidence/task04-diff-check.log",
+      "size": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "docs/yesko-ui/evidence/task04-focused-unittest.exit",
+      "size": 2,
+      "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+    },
+    {
+      "path": "docs/yesko-ui/evidence/task04-focused-unittest.log",
+      "size": 1279,
+      "sha256": "32a69aacd0b2328d46d69caaeb7caada47e72dca2c649988a4cc4c897a2304b7"
+    },
+    {
+      "path": "docs/yesko-ui/evidence/task04-full-unittest.exit",
+      "size": 2,
+      "sha256": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865"
+    },
+    {
+      "path": "docs/yesko-ui/evidence/task04-full-unittest.log",
+      "size": 195792,
+      "sha256": "58c570997cd3af43c16a5f631106bae9d019e6bca05a38d95ef5172d61ad15d0"
+    },
+    {
+      "path": "docs/yesko-ui/evidence/task04-svg-validation.exit",
+      "size": 2,
+      "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+    },
+    {
+      "path": "docs/yesko-ui/evidence/task04-svg-validation.log",
+      "size": 103,
+      "sha256": "00665bf80580934fee0f3f3345a7ae70430b480b75351624c94ba494a208762d"
+    },
+    {
+      "path": "docs/yesko-ui/evidence/task05-checkpoint-sha256.txt",
+      "size": 111,
+      "sha256": "fdfc51692bfb02c60a6d0221b6e01d59a3f69f06a0334ef17efddfadd3464dbc"
+    },
+    {
+      "path": "docs/yesko-ui/evidence/task05-compileall.exit",
+      "size": 2,
+      "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+    },
+    {
+      "path": "docs/yesko-ui/evidence/task05-compileall.log",
+      "size": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "docs/yesko-ui/evidence/task05-diff-check.exit",
+      "size": 2,
+      "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+    },
+    {
+      "path": "docs/yesko-ui/evidence/task05-diff-check.log",
+      "size": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "docs/yesko-ui/evidence/task05-focused-unittest.exit",
+      "size": 2,
+      "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+    },
+    {
+      "path": "docs/yesko-ui/evidence/task05-focused-unittest.log",
+      "size": 1231,
+      "sha256": "839dbe9d2dfd789cfbe55d9dbd33f1782a73323cbe13290091c5293affc060f5"
+    },
+    {
+      "path": "docs/yesko-ui/evidence/task05-full-unittest.exit",
+      "size": 2,
+      "sha256": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865"
+    },
+    {
+      "path": "docs/yesko-ui/evidence/task05-full-unittest.log",
+      "size": 211606,
+      "sha256": "a4c62f86f877292f90842dc975c0d44bf9d251c7b8ad9dc1318ae9c3512807af"
+    },
+    {
+      "path": "docs/yesko-ui/evidence/task06-checkpoint-sha256.txt",
+      "size": 111,
+      "sha256": "a9d704ff2fd6bb1f2bdbd23be24f390fabe35c686eb9ba9e293b4edb1db97a1c"
+    },
+    {
+      "path": "docs/yesko-ui/evidence/task06-checkpoint-verify.log",
+      "size": 12812,
+      "sha256": "d3062b2876fa0fb91edf0cb965e4141fd24220ce19feebd40139915fbdf9796f"
+    },
+    {
+      "path": "docs/yesko-ui/evidence/task06-compileall.exit",
+      "size": 2,
+      "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+    },
+    {
+      "path": "docs/yesko-ui/evidence/task06-compileall.log",
+      "size": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "docs/yesko-ui/evidence/task06-diff-check.exit",
+      "size": 2,
+      "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+    },
+    {
+      "path": "docs/yesko-ui/evidence/task06-diff-check.log",
+      "size": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "docs/yesko-ui/evidence/task06-focused-tests.exit",
+      "size": 2,
+      "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+    },
+    {
+      "path": "docs/yesko-ui/evidence/task06-focused-tests.log",
+      "size": 1348,
+      "sha256": "f8c4a93d7628b7b24ca379ec9ca5c4b2c3e6f0793b0f3b3c17d5ff2e33a62238"
+    },
+    {
+      "path": "docs/yesko-ui/evidence/task06-full-tests.exit",
+      "size": 2,
+      "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+    },
+    {
+      "path": "docs/yesko-ui/evidence/task06-full-tests.log",
+      "size": 8909,
+      "sha256": "3f0c07b9df5168d240b61be5427440dddbc72640a89219559a9ab78104e56c4c"
+    },
+    {
+      "path": "docs/yesko-ui/evidence/task06-qml-lexical.exit",
+      "size": 2,
+      "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+    },
+    {
+      "path": "docs/yesko-ui/evidence/task06-qml-lexical.log",
+      "size": 338,
+      "sha256": "b0e9c27a678c7a0ca81a2fa8a2643281495e4a617ee7c1b97e2e69eecbf6f800"
+    },
+    {
+      "path": "docs/yesko-ui/evidence/task07-checkpoint-sha256.txt",
+      "size": 111,
+      "sha256": "dd4dd2e6b0c9e0084cd4a9bc558e7f0f7c405beb0ecb21b2fa63712c849611a0"
+    },
+    {
+      "path": "docs/yesko-ui/evidence/task07-checkpoint-verify.log",
+      "size": 14606,
+      "sha256": "0c9374b29b470ef37956a6b4864e716c00de869b2fb4a06a5732b29649059402"
+    },
+    {
+      "path": "docs/yesko-ui/evidence/task07-compileall.exit",
+      "size": 2,
+      "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+    },
+    {
+      "path": "docs/yesko-ui/evidence/task07-compileall.log",
+      "size": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "docs/yesko-ui/evidence/task07-diff-check.exit",
+      "size": 2,
+      "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+    },
+    {
+      "path": "docs/yesko-ui/evidence/task07-diff-check.log",
+      "size": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "docs/yesko-ui/evidence/task07-focused-tests.exit",
+      "size": 2,
+      "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+    },
+    {
+      "path": "docs/yesko-ui/evidence/task07-focused-tests.log",
+      "size": 1805,
+      "sha256": "71bbfdc477b36d91da201f4b3eff60bb074a964afab87ebf839c397023955f8d"
+    },
+    {
+      "path": "docs/yesko-ui/evidence/task07-full-tests.exit",
+      "size": 2,
+      "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+    },
+    {
+      "path": "docs/yesko-ui/evidence/task07-full-tests.log",
+      "size": 10555,
+      "sha256": "3fd6898f2aba73da2a2569ae4f291fb193ef925a5a6edcab1791ba78196766d5"
+    },
+    {
+      "path": "docs/yesko-ui/evidence/task07-qml-lexical.exit",
+      "size": 2,
+      "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+    },
+    {
+      "path": "docs/yesko-ui/evidence/task07-qml-lexical.log",
+      "size": 272,
+      "sha256": "cd0015b41c41b0dd47a19e733a6517a4854f21e18e5f3b5de46aef3dd94b415e"
+    },
+    {
+      "path": "docs/yesko-ui/evidence/task08-checkpoint-sha256.txt",
+      "size": 111,
+      "sha256": "a4d9a35c39917c91464df099669b4282b68849d8681f105a2141b597002130b4"
+    },
+    {
+      "path": "docs/yesko-ui/evidence/task08-checkpoint-verify.log",
+      "size": 16016,
+      "sha256": "06d7b93e991ded0828329d272c212185fb5d212e33b843a00f3b8a4c0ec2d149"
+    },
+    {
+      "path": "docs/yesko-ui/evidence/task08-compileall.exit",
+      "size": 2,
+      "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+    },
+    {
+      "path": "docs/yesko-ui/evidence/task08-compileall.log",
+      "size": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "docs/yesko-ui/evidence/task08-diff-check.exit",
+      "size": 2,
+      "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+    },
+    {
+      "path": "docs/yesko-ui/evidence/task08-diff-check.log",
+      "size": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "docs/yesko-ui/evidence/task08-focused-tests.exit",
+      "size": 2,
+      "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+    },
+    {
+      "path": "docs/yesko-ui/evidence/task08-focused-tests.log",
+      "size": 1947,
+      "sha256": "6e1243042b0b4000060b335615e36ce670dc6e62d953922a8ca4dcee6e793515"
+    },
+    {
+      "path": "docs/yesko-ui/evidence/task08-full-tests.exit",
+      "size": 2,
+      "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+    },
+    {
+      "path": "docs/yesko-ui/evidence/task08-full-tests.log",
+      "size": 12331,
+      "sha256": "2081088c82588fcd1d764a3bd6017e94e4c134ad4e3c24cf7ed7678dd50f3b57"
+    },
+    {
+      "path": "docs/yesko-ui/evidence/task08-qml-lexical.exit",
+      "size": 2,
+      "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+    },
+    {
+      "path": "docs/yesko-ui/evidence/task08-qml-lexical.log",
+      "size": 268,
+      "sha256": "cf1fc7ae68142387729165dcab641ed3ef829c48435f460b5a7d31b349740b48"
+    },
+    {
+      "path": "docs/yesko-ui/evidence/task09-checkpoint-sha256.txt",
+      "size": 111,
+      "sha256": "b25cec9187dc7736a3b32a9a020c496189d3841b1767c5e52f87f4fa01dddabe"
+    },
+    {
+      "path": "docs/yesko-ui/evidence/task09-checkpoint-verify.log",
+      "size": 18846,
+      "sha256": "ea0e11626793ddcc0e1e7ca3d06a54b10d5d390d74ffff71842ed470af9d04b8"
+    },
+    {
+      "path": "docs/yesko-ui/evidence/task09-compileall.exit",
+      "size": 2,
+      "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+    },
+    {
+      "path": "docs/yesko-ui/evidence/task09-compileall.log",
+      "size": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "docs/yesko-ui/evidence/task09-diff-check.exit",
+      "size": 2,
+      "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+    },
+    {
+      "path": "docs/yesko-ui/evidence/task09-diff-check.log",
+      "size": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "docs/yesko-ui/evidence/task09-focused-tests.exit",
+      "size": 2,
+      "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+    },
+    {
+      "path": "docs/yesko-ui/evidence/task09-focused-tests.log",
+      "size": 1997,
+      "sha256": "e76916bccf8d5638f18b9a2bfdd8ed3f7c2bc6ba4bf3a3aa774e37c46a9a96c2"
+    },
+    {
+      "path": "docs/yesko-ui/evidence/task09-full-tests.exit",
+      "size": 2,
+      "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+    },
+    {
+      "path": "docs/yesko-ui/evidence/task09-full-tests.log",
+      "size": 14157,
+      "sha256": "d534efe1e7e1b61f8d20e8066926079d2bb30b02cf262a0ffa22b2e5022e54a2"
+    },
+    {
+      "path": "docs/yesko-ui/evidence/task09-qml-svg-validation.exit",
+      "size": 2,
+      "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+    },
+    {
+      "path": "docs/yesko-ui/evidence/task09-qml-svg-validation.log",
+      "size": 863,
+      "sha256": "edd63d95e03c3260aa1bb703113c4f06258f2fa15e80bd8c2c1a47ee1f027b02"
+    },
+    {
+      "path": "docs/yesko-ui/evidence/task10-checkpoint-sha256.txt",
+      "size": 168,
+      "sha256": "496fcda1e1ce5c485054e1f9d08b6feae85e107c57629e86e95116111637ae20"
+    },
+    {
+      "path": "docs/yesko-ui/evidence/task10-checkpoint-verify.log",
+      "size": 21779,
+      "sha256": "a01276c3e75b29ec179a6048297eecf4de246773a052b1bef2ba8beef42f56ff"
+    },
+    {
+      "path": "docs/yesko-ui/evidence/task10-compileall.exit",
+      "size": 2,
+      "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+    },
+    {
+      "path": "docs/yesko-ui/evidence/task10-compileall.log",
+      "size": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "docs/yesko-ui/evidence/task10-diff-check.exit",
+      "size": 2,
+      "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+    },
+    {
+      "path": "docs/yesko-ui/evidence/task10-diff-check.log",
+      "size": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "docs/yesko-ui/evidence/task10-focused-tests.exit",
+      "size": 2,
+      "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+    },
+    {
+      "path": "docs/yesko-ui/evidence/task10-focused-tests.log",
+      "size": 2247,
+      "sha256": "7e7b55e5cb51b285114d510f2a1826e20b085232234e6b4897f62a53ec42a5b7"
+    },
+    {
+      "path": "docs/yesko-ui/evidence/task10-full-tests.exit",
+      "size": 2,
+      "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+    },
+    {
+      "path": "docs/yesko-ui/evidence/task10-full-tests.log",
+      "size": 16234,
+      "sha256": "824fdedaac78149bb3197c11b78ca94460c4e73cc0c3a1b246b92e7b823364e7"
+    },
+    {
+      "path": "docs/yesko-ui/evidence/task10-qml-svg-validation.exit",
+      "size": 2,
+      "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+    },
+    {
+      "path": "docs/yesko-ui/evidence/task10-qml-svg-validation.log",
+      "size": 1277,
+      "sha256": "af0558799c23fd3352b2f060e6a1f513578b8eff3dfc059c882b1d422db035a7"
+    },
+    {
+      "path": "docs/yesko-ui/evidence/task11-checkpoint-sha256.txt",
+      "size": 168,
+      "sha256": "2a13b4b654f9fa0b92d1fdeb419b440c7213578108ae0c6b56f74bd85641a6df"
+    },
+    {
+      "path": "docs/yesko-ui/evidence/task11-checkpoint-verify.log",
+      "size": 23876,
+      "sha256": "d752696511c0879f9eac886edc65982263107b3ef852bf38d0b74dfbcb9725c2"
+    },
+    {
+      "path": "docs/yesko-ui/evidence/task11-compileall.exit",
+      "size": 2,
+      "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+    },
+    {
+      "path": "docs/yesko-ui/evidence/task11-compileall.log",
+      "size": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "docs/yesko-ui/evidence/task11-diff-check.exit",
+      "size": 2,
+      "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+    },
+    {
+      "path": "docs/yesko-ui/evidence/task11-diff-check.log",
+      "size": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "docs/yesko-ui/evidence/task11-focused-tests.exit",
+      "size": 2,
+      "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+    },
+    {
+      "path": "docs/yesko-ui/evidence/task11-focused-tests.log",
+      "size": 2271,
+      "sha256": "278439b75990050b7eb1153b93e3ddb4a9f317fe3b392ec712c0c73be6629050"
+    },
+    {
+      "path": "docs/yesko-ui/evidence/task11-full-tests.exit",
+      "size": 2,
+      "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+    },
+    {
+      "path": "docs/yesko-ui/evidence/task11-full-tests.log",
+      "size": 18334,
+      "sha256": "83d297c4362b0c727884d40e9b82a0c965f502e56c6cff8a959e26f52e7d0e9e"
+    },
+    {
+      "path": "docs/yesko-ui/evidence/task11-qml-svg-validation.exit",
+      "size": 2,
+      "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+    },
+    {
+      "path": "docs/yesko-ui/evidence/task11-qml-svg-validation.log",
+      "size": 793,
+      "sha256": "a78b8897313f890c001ace0156484d63e8b316c754a86a371320cc5ee30f6173"
+    },
+    {
+      "path": "docs/yesko-ui/evidence/task12-checkpoint-sha256.txt",
+      "size": 89,
+      "sha256": "41c5fdc383743949292a0f999b1990e3140abb86b56986f8f4c9cd1e4385869b"
+    },
+    {
+      "path": "docs/yesko-ui/evidence/task12-checkpoint-verify.log",
+      "size": 18916,
+      "sha256": "5d39ad40e328a15a15be6535bd966ec548ce033d4bfc567d7531ffa5465f11f0"
+    },
+    {
+      "path": "docs/yesko-ui/evidence/task12-compileall.exit",
+      "size": 2,
+      "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+    },
+    {
+      "path": "docs/yesko-ui/evidence/task12-compileall.log",
+      "size": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "docs/yesko-ui/evidence/task12-diff-check.exit",
+      "size": 2,
+      "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+    },
+    {
+      "path": "docs/yesko-ui/evidence/task12-diff-check.log",
+      "size": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "docs/yesko-ui/evidence/task12-focused-tests.exit",
+      "size": 2,
+      "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+    },
+    {
+      "path": "docs/yesko-ui/evidence/task12-focused-tests.log",
+      "size": 2157,
+      "sha256": "3b7bc5f5b2d81398c27588f7e024533bfdb6da59c3c9c67d8ccfae7f9a1a720d"
+    },
+    {
+      "path": "docs/yesko-ui/evidence/task12-full-tests.exit",
+      "size": 2,
+      "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+    },
+    {
+      "path": "docs/yesko-ui/evidence/task12-full-tests.log",
+      "size": 20320,
+      "sha256": "baa142ac367df9df34870d627af14d31090894cf89a1b1e5a5b7324350baf792"
+    },
+    {
+      "path": "docs/yesko-ui/evidence/task12-qml-svg-validation.exit",
+      "size": 2,
+      "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+    },
+    {
+      "path": "docs/yesko-ui/evidence/task12-qml-svg-validation.log",
+      "size": 509,
+      "sha256": "1ff08c2fcf10bc3bfcd17a979f38aed6ec51caa464bc7276566fb81bc624cba6"
+    },
+    {
+      "path": "docs/yesko-ui/evidence/task13-asset-validation.exit",
+      "size": 2,
+      "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+    },
+    {
+      "path": "docs/yesko-ui/evidence/task13-asset-validation.log",
+      "size": 111,
+      "sha256": "926e4ee6353c255aa83709e7e765a47ad4f6dba69789c9f3f43c26ada595690e"
+    },
+    {
+      "path": "docs/yesko-ui/evidence/task13-assets/asset-contact-sheet-dark.png",
+      "size": 439702,
+      "sha256": "f163773d60f19379469546ebc6c805d440ef80eb5ddfdf35403843bfc4b73d46"
+    },
+    {
+      "path": "docs/yesko-ui/evidence/task13-assets/asset-contact-sheet-light.png",
+      "size": 84338,
+      "sha256": "22016a1efde8bf6ed30138fb40f8c4b9903fe6fc00a170b99ba291e6011a4d14"
+    },
+    {
+      "path": "docs/yesko-ui/evidence/task13-assets/input_keyboard_deck_back@1.25x.png",
+      "size": 1052,
+      "sha256": "ec02784f61157f76d8dbbf50386c12e37389f23a1e451da330bd7690f5a88c79"
+    },
+    {
+      "path": "docs/yesko-ui/evidence/task13-assets/input_keyboard_deck_back@1.5x.png",
+      "size": 1235,
+      "sha256": "7664f9497ec257438715c29fd439644946c9057368f77fb742cbd4e7efe96813"
+    },
+    {
+      "path": "docs/yesko-ui/evidence/task13-assets/input_keyboard_deck_back@1x.png",
+      "size": 887,
+      "sha256": "12f9012880f10ea23f737ab079156526bfb448701a3741850d0a453cb24c94e9"
+    },
+    {
+      "path": "docs/yesko-ui/evidence/task13-assets/input_keyboard_deck_back@2x.png",
+      "size": 1507,
+      "sha256": "e74d7166458cd115f01ab3bcae85b1466c5171febb98112331bd7ea0a6b2320f"
+    },
+    {
+      "path": "docs/yesko-ui/evidence/task13-assets/input_keyboard_deck_highlight@1.25x.png",
+      "size": 322,
+      "sha256": "9c5b2a2b87e4586372e645d9a9a7166f6e4bf9b02745a885872b7c88844229d1"
+    },
+    {
+      "path": "docs/yesko-ui/evidence/task13-assets/input_keyboard_deck_highlight@1.5x.png",
+      "size": 405,
+      "sha256": "b2d2f723bb899e61c1d5eb284c8c43cf5544d32f1da541e358834feb0f3e43fc"
+    },
+    {
+      "path": "docs/yesko-ui/evidence/task13-assets/input_keyboard_deck_highlight@1x.png",
+      "size": 301,
+      "sha256": "ec1755892fc76117ca8c4fa0c5b6046e131c5bc64b293d698cf137cb69456e5c"
+    },
+    {
+      "path": "docs/yesko-ui/evidence/task13-assets/input_keyboard_deck_highlight@2x.png",
+      "size": 550,
+      "sha256": "eea0566980ee3c2c80ed3ac452ea261fdac9789e7b5efbb5d6e3a2313089d2eb"
+    },
+    {
+      "path": "docs/yesko-ui/evidence/task13-assets/input_keyboard_deck_surface@1.25x.png",
+      "size": 627,
+      "sha256": "cb41a430e1ed71e0027165174c93041b05da167c48fae9cec8cd3fbd852c1c48"
+    },
+    {
+      "path": "docs/yesko-ui/evidence/task13-assets/input_keyboard_deck_surface@1.5x.png",
+      "size": 785,
+      "sha256": "ee2cf5b59526254a6012ed28e4f2eef4789a80b5fb310ada83635dd839f48dc4"
+    },
+    {
+      "path": "docs/yesko-ui/evidence/task13-assets/input_keyboard_deck_surface@1x.png",
+      "size": 516,
+      "sha256": "a15e2289c93d43e2093a21a631eaa415900c158562eeb78cca19825d9f22b54b"
+    },
+    {
+      "path": "docs/yesko-ui/evidence/task13-assets/input_keyboard_deck_surface@2x.png",
+      "size": 1102,
+      "sha256": "a05aa03e4dfbd93e859db9eaa727e311c4d08719285c0cf2e858c0b29b997282"
+    },
+    {
+      "path": "docs/yesko-ui/evidence/task13-assets/input_touchpad_frame@1.25x.png",
+      "size": 1566,
+      "sha256": "807c1449dcdb9b2ff3923c9da7dffe72376fc20ed2cbe7cc94c4492afe4ff9a1"
+    },
+    {
+      "path": "docs/yesko-ui/evidence/task13-assets/input_touchpad_frame@1.5x.png",
+      "size": 1974,
+      "sha256": "ca09aa8b69a966635d7b5b620ffb9a7e5b39b3299fa32b5e02fdc1b27186ed0e"
+    },
+    {
+      "path": "docs/yesko-ui/evidence/task13-assets/input_touchpad_frame@1x.png",
+      "size": 1205,
+      "sha256": "41fcfe418f71301f75e9e813fbafdef3492fe99d55f69cabb7ce163390f738a7"
+    },
+    {
+      "path": "docs/yesko-ui/evidence/task13-assets/input_touchpad_frame@2x.png",
+      "size": 2806,
+      "sha256": "dc7c3304c334a46eff2594e21b0476b34596e1a2aa288bbe5c6ccebd88762814"
+    },
+    {
+      "path": "docs/yesko-ui/evidence/task13-assets/maintenance_layer_back@1.25x.png",
+      "size": 562,
+      "sha256": "90e9f228704a850fe39c8c96466ab0357d871717af8472bec083888a4a683fe3"
+    },
+    {
+      "path": "docs/yesko-ui/evidence/task13-assets/maintenance_layer_back@1.5x.png",
+      "size": 674,
+      "sha256": "79223aa376e189e1cb4dbc2eb410860c5fda7138bec0f1fc8bea36a2bed8a145"
+    },
+    {
+      "path": "docs/yesko-ui/evidence/task13-assets/maintenance_layer_back@1x.png",
+      "size": 476,
+      "sha256": "173eff0033c3d1c4ed221d5325aed8bb98542ae4498790986b86c1462efadffb"
+    },
+    {
+      "path": "docs/yesko-ui/evidence/task13-assets/maintenance_layer_back@2x.png",
+      "size": 884,
+      "sha256": "0f2965a70de57e24e0d1560ba799174fe17eb2f242b786ffd29f8116c8b94315"
+    },
+    {
+      "path": "docs/yesko-ui/evidence/task13-assets/maintenance_layer_check@1.25x.png",
+      "size": 476,
+      "sha256": "5c19bc745c0984f3c7173dead9e4a0957ac301e6ed0ae6a0a9b1dd8dbf6a9364"
+    },
+    {
+      "path": "docs/yesko-ui/evidence/task13-assets/maintenance_layer_check@1.5x.png",
+      "size": 558,
+      "sha256": "6f89dbb8efd384dcdfaae5839932f0b5bac21bb1c964f77f368b107cb1fe0725"
+    },
+    {
+      "path": "docs/yesko-ui/evidence/task13-assets/maintenance_layer_check@1x.png",
+      "size": 347,
+      "sha256": "867db0b19d1f1342ecdbd9b3705fe60e084f4fd479f6f855bce6054bd690007b"
+    },
+    {
+      "path": "docs/yesko-ui/evidence/task13-assets/maintenance_layer_check@2x.png",
+      "size": 770,
+      "sha256": "38eb1853e8d21f05f8f9997192b50794fa636ee98e7e0838af5b1aa0fe0ae1f0"
+    },
+    {
+      "path": "docs/yesko-ui/evidence/task13-assets/maintenance_layer_edge@1.25x.png",
+      "size": 909,
+      "sha256": "e2244d318eeed752dfd0a4c7eee28ba23400c0a61bcf306feac87b437ca258e9"
+    },
+    {
+      "path": "docs/yesko-ui/evidence/task13-assets/maintenance_layer_edge@1.5x.png",
+      "size": 1102,
+      "sha256": "2c5c7905a483461931c1d0089cbbd8f51034e9329971f9148c17a794b497fee8"
+    },
+    {
+      "path": "docs/yesko-ui/evidence/task13-assets/maintenance_layer_edge@1x.png",
+      "size": 719,
+      "sha256": "24a71a198c399a225d3a02770ef4246a2a1d41dad3c7bb628d81d298d527fab3"
+    },
+    {
+      "path": "docs/yesko-ui/evidence/task13-assets/maintenance_layer_edge@2x.png",
+      "size": 1419,
+      "sha256": "a76594e1e33381bf0578a0587030efb207bd613b6241dd064f265a852ef90f7d"
+    },
+    {
+      "path": "docs/yesko-ui/evidence/task13-assets/maintenance_layer_error@1.25x.png",
+      "size": 407,
+      "sha256": "03ae18c87eb69a30a38268c0698811a241a84cfff604b43a1fe15d80a635654a"
+    },
+    {
+      "path": "docs/yesko-ui/evidence/task13-assets/maintenance_layer_error@1.5x.png",
+      "size": 427,
+      "sha256": "c53575c81b76aaed878670f038cb78a982fa2ba16725a6139be4c9f70952035c"
+    },
+    {
+      "path": "docs/yesko-ui/evidence/task13-assets/maintenance_layer_error@1x.png",
+      "size": 281,
+      "sha256": "24ed0146735170a93abe9498c0e720ae80531fb5775a4a0e1f3c764a0646c1f5"
+    },
+    {
+      "path": "docs/yesko-ui/evidence/task13-assets/maintenance_layer_error@2x.png",
+      "size": 615,
+      "sha256": "7d61e3ac04d7e55464c510c43ef684b59f59379165e7bd7213576adfcb15589c"
+    },
+    {
+      "path": "docs/yesko-ui/evidence/task13-assets/maintenance_layer_highlight@1.25x.png",
+      "size": 291,
+      "sha256": "4f008ee0995bd6f6fe554cb2247c347fc3430f407208b645920ca6e30699d977"
+    },
+    {
+      "path": "docs/yesko-ui/evidence/task13-assets/maintenance_layer_highlight@1.5x.png",
+      "size": 362,
+      "sha256": "165d3cd59580a620be8bf30da29d473014b31d9c1a9e812ceb189f470f71d7aa"
+    },
+    {
+      "path": "docs/yesko-ui/evidence/task13-assets/maintenance_layer_highlight@1x.png",
+      "size": 227,
+      "sha256": "fc78051896d859e611be3956f568fd9fbb39ef0ee7b727a51357959406709917"
+    },
+    {
+      "path": "docs/yesko-ui/evidence/task13-assets/maintenance_layer_highlight@2x.png",
+      "size": 462,
+      "sha256": "b2a5569197ccb6941992d239d4a26512f88d46a3ad8a691a52b118b861a3113c"
+    },
+    {
+      "path": "docs/yesko-ui/evidence/task13-assets/maintenance_layer_surface@1.25x.png",
+      "size": 1659,
+      "sha256": "e1ee487006de1756c6fb3f13d8eff16db8f30bb0855789f744816102d07ae056"
+    },
+    {
+      "path": "docs/yesko-ui/evidence/task13-assets/maintenance_layer_surface@1.5x.png",
+      "size": 2126,
+      "sha256": "f85e0d7b4ceb10a3ebe9730e9305dd98b07c066374afe360eb56c2285199b5bb"
+    },
+    {
+      "path": "docs/yesko-ui/evidence/task13-assets/maintenance_layer_surface@1x.png",
+      "size": 1360,
+      "sha256": "a9540998d6c598bf357bff442f97e6699042727d4c5bfab5e09b8110e8e59acf"
+    },
+    {
+      "path": "docs/yesko-ui/evidence/task13-assets/maintenance_layer_surface@2x.png",
+      "size": 2771,
+      "sha256": "02e6abf23a5531d05cdf395d5561d3a1a250425def5e699ee4551613e84c1985"
+    },
+    {
+      "path": "docs/yesko-ui/evidence/task13-assets/maintenance_layer_warning@1.25x.png",
+      "size": 846,
+      "sha256": "d93d8394fe08f841e1a1527523e35fcb74c5139a13c4c10b98d3a0061d4b4ec3"
+    },
+    {
+      "path": "docs/yesko-ui/evidence/task13-assets/maintenance_layer_warning@1.5x.png",
+      "size": 1024,
+      "sha256": "941905b5937b42756432241417387369576524b12542ba598c7f2d6b5856608d"
+    },
+    {
+      "path": "docs/yesko-ui/evidence/task13-assets/maintenance_layer_warning@1x.png",
+      "size": 682,
+      "sha256": "2576130d8d0fd00e965d04e36dcff108780a73784ed11a2eb7a16782145afc71"
+    },
+    {
+      "path": "docs/yesko-ui/evidence/task13-assets/maintenance_layer_warning@2x.png",
+      "size": 1326,
+      "sha256": "3db7436d4c9425879599a2eb11840f8dff95cdbaa88baf242e146a453925c237"
+    },
+    {
+      "path": "docs/yesko-ui/evidence/task13-assets/maintenance_snapshot_card@1.25x.png",
+      "size": 868,
+      "sha256": "8003187af944cbd2f9aeaa09cda4ec2d5b0591bba8a01ee4480ff722c933aa22"
+    },
+    {
+      "path": "docs/yesko-ui/evidence/task13-assets/maintenance_snapshot_card@1.5x.png",
+      "size": 931,
+      "sha256": "56583a0cb9d0e7e751def2da0174f7e4bd3868979fcfcf47d11f3b2e0838ee09"
+    },
+    {
+      "path": "docs/yesko-ui/evidence/task13-assets/maintenance_snapshot_card@1x.png",
+      "size": 611,
+      "sha256": "69b0b00382fa8b4b5a8d94b93b352c6a24018401b6632490fa14bf5c29c64b4c"
+    },
+    {
+      "path": "docs/yesko-ui/evidence/task13-assets/maintenance_snapshot_card@2x.png",
+      "size": 1068,
+      "sha256": "7afd035038dfecbda074dc00cbde6f036b59e4d5d4c9feab4ef2fd87cda67a1b"
+    },
+    {
+      "path": "docs/yesko-ui/evidence/task13-assets/maintenance_tool_spark@1.25x.png",
+      "size": 620,
+      "sha256": "84a7aab18a91450a105e8a4f6059de536ccafccd6b418ad807dd02408731c2cc"
+    },
+    {
+      "path": "docs/yesko-ui/evidence/task13-assets/maintenance_tool_spark@1.5x.png",
+      "size": 658,
+      "sha256": "3b13586ed800660b01102e708885790f4d7665469440fc873215d7b4e3459a67"
+    },
+    {
+      "path": "docs/yesko-ui/evidence/task13-assets/maintenance_tool_spark@1x.png",
+      "size": 427,
+      "sha256": "ed97e553bb26fa8a98836ce52bf7b56b2decfcb0e0022c17c04990f45d30f98c"
+    },
+    {
+      "path": "docs/yesko-ui/evidence/task13-assets/maintenance_tool_spark@2x.png",
+      "size": 815,
+      "sha256": "5a5365285e6614e5c39ee630ab5ae918d5bdee040c7a2aaea42c38c95f657337"
+    },
+    {
+      "path": "docs/yesko-ui/evidence/task13-assets/network_clock_hand@1.25x.png",
+      "size": 908,
+      "sha256": "33e902ae452dc8eef4f8aba5ba4e7f3091f71615b76bfa82129aa98750de3791"
+    },
+    {
+      "path": "docs/yesko-ui/evidence/task13-assets/network_clock_hand@1.5x.png",
+      "size": 1117,
+      "sha256": "1748be11a6b22d67d68601dc4edfc7fcc34dfab7332ef77b15a3bd3211aa944c"
+    },
+    {
+      "path": "docs/yesko-ui/evidence/task13-assets/network_clock_hand@1x.png",
+      "size": 680,
+      "sha256": "5f0dc7aec617e743d24a558a65ca3ac4511b6a2997dc9631af779675f8614fb7"
+    },
+    {
+      "path": "docs/yesko-ui/evidence/task13-assets/network_clock_hand@2x.png",
+      "size": 1445,
+      "sha256": "37ecd81adcbe2c17007ca96bc073d72ac178e3be7a994c60c85c9c3f0ecf545f"
+    },
+    {
+      "path": "docs/yesko-ui/evidence/task13-assets/network_clock_ticks@1.25x.png",
+      "size": 951,
+      "sha256": "9b69235b6d91646550352368c80f18ad3d3a37ca347ed0308f5a6ef128c4f490"
+    },
+    {
+      "path": "docs/yesko-ui/evidence/task13-assets/network_clock_ticks@1.5x.png",
+      "size": 1180,
+      "sha256": "a2cac4f985c0060018e596aee8124907b6c76132cbc8b4cb1f9f2cdb0f2d583f"
+    },
+    {
+      "path": "docs/yesko-ui/evidence/task13-assets/network_clock_ticks@1x.png",
+      "size": 798,
+      "sha256": "653bdac37b90983aef3698ce92054a2b0d3982f3b8630b422c2a31a974f2c4ac"
+    },
+    {
+      "path": "docs/yesko-ui/evidence/task13-assets/network_clock_ticks@2x.png",
+      "size": 1644,
+      "sha256": "1bd5ae6719cbcfb81acdd694cd5d29d070391db980602bb49e906309298f64e3"
+    },
+    {
+      "path": "docs/yesko-ui/evidence/task13-assets/network_computer_back@1.25x.png",
+      "size": 2186,
+      "sha256": "9f000d5f7598863edd9ccd8e761c3500c8d3e4feeabbe790c3221808911063c5"
+    },
+    {
+      "path": "docs/yesko-ui/evidence/task13-assets/network_computer_back@1.5x.png",
+      "size": 2666,
+      "sha256": "6b8da75447b58b539277d7e0fb85c2653447b77cb9177a36e465ace7289d6753"
+    },
+    {
+      "path": "docs/yesko-ui/evidence/task13-assets/network_computer_back@1x.png",
+      "size": 1621,
+      "sha256": "9217692ac5311c622a5a83c81a9ce2106a1205edaa317d08becaf20de9146fdf"
+    },
+    {
+      "path": "docs/yesko-ui/evidence/task13-assets/network_computer_back@2x.png",
+      "size": 3594,
+      "sha256": "979063179e05c88438964ca6e590d188a96977298d7bd80de9e3fb26f2cd26b1"
+    },
+    {
+      "path": "docs/yesko-ui/evidence/task13-assets/network_computer_glass@1.25x.png",
+      "size": 723,
+      "sha256": "523baec24bb91233201d269a224c5218f6b2b86f6bd922c7a899094e5041937a"
+    },
+    {
+      "path": "docs/yesko-ui/evidence/task13-assets/network_computer_glass@1.5x.png",
+      "size": 824,
+      "sha256": "c68facfec9cd5ffdf010a86dce4ca8f74461a8eac5e6f03adb4e77ed49ad3985"
+    },
+    {
+      "path": "docs/yesko-ui/evidence/task13-assets/network_computer_glass@1x.png",
+      "size": 604,
+      "sha256": "e29457ee7004d1f83147f18dcdfb3c986b70af7366dcce923d8c8cef3ce8d860"
+    },
+    {
+      "path": "docs/yesko-ui/evidence/task13-assets/network_computer_glass@2x.png",
+      "size": 1090,
+      "sha256": "e71b57f49906912123284ad83e5c4ecdaeeb88768cd2a47e7a5d2d294447a21f"
+    },
+    {
+      "path": "docs/yesko-ui/evidence/task13-assets/network_computer_screen@1.25x.png",
+      "size": 1483,
+      "sha256": "6a32a705a630793fe1e79d163b2bf5b62b6a570c6091ae077b953b81d5fd1a93"
+    },
+    {
+      "path": "docs/yesko-ui/evidence/task13-assets/network_computer_screen@1.5x.png",
+      "size": 1750,
+      "sha256": "f5bfdd88faf0fda2a1d115c98292e148fc252599082cebe5b315047e381ccc09"
+    },
+    {
+      "path": "docs/yesko-ui/evidence/task13-assets/network_computer_screen@1x.png",
+      "size": 1183,
+      "sha256": "4036b71a5b8d0098781d0869df0916c8cfab559d595f22255dcfbb176c3abb94"
+    },
+    {
+      "path": "docs/yesko-ui/evidence/task13-assets/network_computer_screen@2x.png",
+      "size": 2184,
+      "sha256": "fdf87bc89b1bb68ea0400582dd3cbb525e27fd763be3ce75032a7cd76e8becb0"
+    },
+    {
+      "path": "docs/yesko-ui/evidence/task13-assets/network_globe_back@1.25x.png",
+      "size": 9015,
+      "sha256": "54eb8db8bb2b43c30e636a20019e5b1ccfc1c42b1a6844d9f22fedf2e5cae22d"
+    },
+    {
+      "path": "docs/yesko-ui/evidence/task13-assets/network_globe_back@1.5x.png",
+      "size": 11292,
+      "sha256": "a16011d8e5b10217f8eed3b3cc0ce665f08e59ec1d178dbac86cdda3477c2cdf"
+    },
+    {
+      "path": "docs/yesko-ui/evidence/task13-assets/network_globe_back@1x.png",
+      "size": 6756,
+      "sha256": "05055c063ce3c6eea934044ac935066a5542556262b50c954820629e6ed841d7"
+    },
+    {
+      "path": "docs/yesko-ui/evidence/task13-assets/network_globe_back@2x.png",
+      "size": 15727,
+      "sha256": "14f85f6e47e30a34cdd5000f0a217fecfa0c50495eb6c7b14901c49fab92fba4"
+    },
+    {
+      "path": "docs/yesko-ui/evidence/task13-assets/network_globe_glass@1.25x.png",
+      "size": 1075,
+      "sha256": "a306f068abda093df4645d38a907dc27efe63f8d2a9765aaa877431a3d3a9bb1"
+    },
+    {
+      "path": "docs/yesko-ui/evidence/task13-assets/network_globe_glass@1.5x.png",
+      "size": 1261,
+      "sha256": "7b345b4f0699c2c0a9adf35d101e6a78bdbec6ea07483a263bd4beb9f08ea1c2"
+    },
+    {
+      "path": "docs/yesko-ui/evidence/task13-assets/network_globe_glass@1x.png",
+      "size": 869,
+      "sha256": "46d7f0737b2cb5e12f63cce36a46994fe88f417299249b977c2040fec7e18e38"
+    },
+    {
+      "path": "docs/yesko-ui/evidence/task13-assets/network_globe_glass@2x.png",
+      "size": 1705,
+      "sha256": "b4798628357b72a4e1eda321da63c0532defa6623ee96457a2ae5ad643a7db13"
+    },
+    {
+      "path": "docs/yesko-ui/evidence/task13-assets/network_globe_grid@1.25x.png",
+      "size": 4810,
+      "sha256": "6fa243763f33b12b7f0d33100664dda57c049d73b7c8ddc035d8ea9076576a78"
+    },
+    {
+      "path": "docs/yesko-ui/evidence/task13-assets/network_globe_grid@1.5x.png",
+      "size": 5856,
+      "sha256": "d2858218d8798445d6c202c4ae3fb9317d4070da65fe2930ea0ec9a0cf88a673"
+    },
+    {
+      "path": "docs/yesko-ui/evidence/task13-assets/network_globe_grid@1x.png",
+      "size": 3442,
+      "sha256": "e8fc6303b23ee1674c1688ca59cc7de1596dce01abe9ea186dd0e4d04288f980"
+    },
+    {
+      "path": "docs/yesko-ui/evidence/task13-assets/network_globe_grid@2x.png",
+      "size": 8115,
+      "sha256": "2b193adc80f75aaaa9236fd2eacac8ebc883e7850f03ad45809db037d45dc470"
+    },
+    {
+      "path": "docs/yesko-ui/evidence/task13-assets/network_lock_body@1.25x.png",
+      "size": 3814,
+      "sha256": "9489fd121e94339852f0cd73fd2f38b68690a9a35e793765d9e078cac1169a5e"
+    },
+    {
+      "path": "docs/yesko-ui/evidence/task13-assets/network_lock_body@1.5x.png",
+      "size": 4758,
+      "sha256": "85bc8f68c4aeb2a462052ed91b4b88a5603376b56ca26e6b686f0e275bc641cd"
+    },
+    {
+      "path": "docs/yesko-ui/evidence/task13-assets/network_lock_body@1x.png",
+      "size": 2813,
+      "sha256": "e6fc74fa58bc1a778461e23710ad304182ec7e2ee36c31080806881b9baa454d"
+    },
+    {
+      "path": "docs/yesko-ui/evidence/task13-assets/network_lock_body@2x.png",
+      "size": 6465,
+      "sha256": "264d4fd41fc497dfbfc2b9e0910338e05516d259b8f7a19eccbdf2cbcf38dc91"
+    },
+    {
+      "path": "docs/yesko-ui/evidence/task13-assets/network_lock_shackle@1.25x.png",
+      "size": 1225,
+      "sha256": "71234d801c3ba74404a5f06b69e7887da73cb19adc6a998ea371c96bed8db74d"
+    },
+    {
+      "path": "docs/yesko-ui/evidence/task13-assets/network_lock_shackle@1.5x.png",
+      "size": 1489,
+      "sha256": "85e3cc538b9228897c0e4566b98a33625fddcf829c38c39dfe7226f9ef226540"
+    },
+    {
+      "path": "docs/yesko-ui/evidence/task13-assets/network_lock_shackle@1x.png",
+      "size": 975,
+      "sha256": "afbb3b3f8d504a658141447bda97b2a90ead7763b4f4541f1b50b5605270007c"
+    },
+    {
+      "path": "docs/yesko-ui/evidence/task13-assets/network_lock_shackle@2x.png",
+      "size": 1962,
+      "sha256": "3b1d7de08ca76179a40180adb515b9e33d3cf8d7256c84f11a11ffc615dbe976"
+    },
+    {
+      "path": "docs/yesko-ui/evidence/task13-assets/network_shield_back@1.25x.png",
+      "size": 8610,
+      "sha256": "a2cdcf4e7f891cb983e6fa4bd4fc6a26bb4a99bb4030b4ecd69e728808a56611"
+    },
+    {
+      "path": "docs/yesko-ui/evidence/task13-assets/network_shield_back@1.5x.png",
+      "size": 10956,
+      "sha256": "e00d44993e3baca087efbc0449a9557bde2933fc2914d48bf36934d94a4e913d"
+    },
+    {
+      "path": "docs/yesko-ui/evidence/task13-assets/network_shield_back@1x.png",
+      "size": 6644,
+      "sha256": "5ef573fa3cb6a38f4edbafed9b6da01f4dcff6886287dcf444376eae5f842973"
+    },
+    {
+      "path": "docs/yesko-ui/evidence/task13-assets/network_shield_back@2x.png",
+      "size": 15227,
+      "sha256": "c0039f28dcf44f3f3bb673f4d7ab517c21e9972ceab64b0ed1914e80e70f9af1"
+    },
+    {
+      "path": "docs/yesko-ui/evidence/task13-assets/network_shield_check@1.25x.png",
+      "size": 959,
+      "sha256": "79e75e6b7a4b608079e8d959c101cc48292f6a30f992aae876bd8c8d3c1de9aa"
+    },
+    {
+      "path": "docs/yesko-ui/evidence/task13-assets/network_shield_check@1.5x.png",
+      "size": 1118,
+      "sha256": "aaaf08f65f661ee8009966233f77ead72f0643a3819a96cc7260eac422bd2b88"
+    },
+    {
+      "path": "docs/yesko-ui/evidence/task13-assets/network_shield_check@1x.png",
+      "size": 673,
+      "sha256": "7c81e9b0a78cd763489c4cf640984b7f91b8deb3391374e8031ce9e6fd6af628"
+    },
+    {
+      "path": "docs/yesko-ui/evidence/task13-assets/network_shield_check@2x.png",
+      "size": 1486,
+      "sha256": "2aec3706b378f9ce7d343a7ef046b9ea9cc2912261df01938c31d779f017deac"
+    },
+    {
+      "path": "docs/yesko-ui/evidence/task13-assets/network_shield_front@1.25x.png",
+      "size": 2638,
+      "sha256": "f38ebfd7df5c4fed043a152e1c5f3246bfa2744c7341afe145bccdadb65d8abf"
+    },
+    {
+      "path": "docs/yesko-ui/evidence/task13-assets/network_shield_front@1.5x.png",
+      "size": 3175,
+      "sha256": "0096f3d2da6d3ecf74f8151b275af6bef4eb7f38bc28d00789c93908210d1723"
+    },
+    {
+      "path": "docs/yesko-ui/evidence/task13-assets/network_shield_front@1x.png",
+      "size": 2187,
+      "sha256": "b82163fe85a315addea11731fdb303afdb84e22ff7fb0033698832dddec22cdb"
+    },
+    {
+      "path": "docs/yesko-ui/evidence/task13-assets/network_shield_front@2x.png",
+      "size": 4248,
+      "sha256": "c7edafcc134ef1624079fa411a386798f86c93bbf4729f8fd7fbe912164d2bc3"
+    },
+    {
+      "path": "docs/yesko-ui/evidence/task13-assets/network_shield_inner@1.25x.png",
+      "size": 3097,
+      "sha256": "a11644e1ba2b8238aea887213a82a650ae8bf77959f38bc7d3518d25169dad2b"
+    },
+    {
+      "path": "docs/yesko-ui/evidence/task13-assets/network_shield_inner@1.5x.png",
+      "size": 3827,
+      "sha256": "6fa59573901bd27cb4a699e86f718bd053eefffd1d947651925e4bf45bf11d4f"
+    },
+    {
+      "path": "docs/yesko-ui/evidence/task13-assets/network_shield_inner@1x.png",
+      "size": 2371,
+      "sha256": "5054c02fe03d912c78aa93b942e94b4a5e9a3e94adbc202e563377cd529320e7"
+    },
+    {
+      "path": "docs/yesko-ui/evidence/task13-assets/network_shield_inner@2x.png",
+      "size": 5305,
+      "sha256": "dd05ca985f805733a1e952460d6b937596948733f0fea3d044acd999679e4111"
+    },
+    {
+      "path": "docs/yesko-ui/evidence/task13-assets/network_shield_warning@1.25x.png",
+      "size": 1505,
+      "sha256": "a702553e07d2ed9ee865e41815cce8e88a28fc809994eed44a81e082f7295a20"
+    },
+    {
+      "path": "docs/yesko-ui/evidence/task13-assets/network_shield_warning@1.5x.png",
+      "size": 1747,
+      "sha256": "9f91666506fbcd019009bd705657b20888da0bf73a48ff112fe5ce75ae88954a"
+    },
+    {
+      "path": "docs/yesko-ui/evidence/task13-assets/network_shield_warning@1x.png",
+      "size": 1169,
+      "sha256": "81356ac39a506854f2ee12c110bbaa7eaf0cadb3c8be7d28ae48767a855d2879"
+    },
+    {
+      "path": "docs/yesko-ui/evidence/task13-assets/network_shield_warning@2x.png",
+      "size": 2023,
+      "sha256": "1823f5f84eaa07ae7cf31d872b5a7f8146b2271eb0e657de3b265779a6f95799"
+    },
+    {
+      "path": "docs/yesko-ui/evidence/task13-assets/power_battery_glass_highlight@1.25x.png",
+      "size": 1225,
+      "sha256": "9c91a609cd5506634ae20831af93c142f380092365875182b18c819a0081c669"
+    },
+    {
+      "path": "docs/yesko-ui/evidence/task13-assets/power_battery_glass_highlight@1.5x.png",
+      "size": 1589,
+      "sha256": "48661c0873374cf7137047ee15b45fe1f87528a39ff24187522fff8aea43ad56"
+    },
+    {
+      "path": "docs/yesko-ui/evidence/task13-assets/power_battery_glass_highlight@1x.png",
+      "size": 1030,
+      "sha256": "5ecb7b59eb9f5c2060d325d634f4599639f054f5dd9cd05ea446ed4278121142"
+    },
+    {
+      "path": "docs/yesko-ui/evidence/task13-assets/power_battery_glass_highlight@2x.png",
+      "size": 2205,
+      "sha256": "6aadd88f280a36d87b25fb3990928340829814a32dbf38d5f3aa6b52c5dbcb4e"
+    },
+    {
+      "path": "docs/yesko-ui/evidence/task13-assets/power_battery_inner_mask@1.25x.png",
+      "size": 1311,
+      "sha256": "29e1a8580ecc65eab281f6eb220c71103132f93a8ced7d73b85dc873972821f5"
+    },
+    {
+      "path": "docs/yesko-ui/evidence/task13-assets/power_battery_inner_mask@1.5x.png",
+      "size": 1608,
+      "sha256": "f39de39e1b12bc9b0a76bc6d9b2edcc30c7d63af17697bf26163f5b9629361ec"
+    },
+    {
+      "path": "docs/yesko-ui/evidence/task13-assets/power_battery_inner_mask@1x.png",
+      "size": 1050,
+      "sha256": "b397f023a467bbc25b1120b129c991efc37c5aac66f2076561cc1cd2276e877c"
+    },
+    {
+      "path": "docs/yesko-ui/evidence/task13-assets/power_battery_inner_mask@2x.png",
+      "size": 2171,
+      "sha256": "21e504f915673d3beb351a8991cc284d48676b110a23f360d49f93649dacd907"
+    },
+    {
+      "path": "docs/yesko-ui/evidence/task13-assets/power_battery_lightning@1.25x.png",
+      "size": 959,
+      "sha256": "a42eef13eeae4fb233440a188250ee9e61a78f1b24e6143d5c654715164fbb21"
+    },
+    {
+      "path": "docs/yesko-ui/evidence/task13-assets/power_battery_lightning@1.5x.png",
+      "size": 1114,
+      "sha256": "ce5ee5bd39bb3003e0e89bffabcf1d564bbfb65b88442eeeb775c162ea801124"
+    },
+    {
+      "path": "docs/yesko-ui/evidence/task13-assets/power_battery_lightning@1x.png",
+      "size": 756,
+      "sha256": "cef8db5481f86110fb42251c4642d2f5967eb88327c66456cddd6180702c166f"
+    },
+    {
+      "path": "docs/yesko-ui/evidence/task13-assets/power_battery_lightning@2x.png",
+      "size": 1407,
+      "sha256": "1d2a21c40dc426b32c7f989dd8830cbade9da58c6061340007adc93c4d989310"
+    },
+    {
+      "path": "docs/yesko-ui/evidence/task13-assets/power_battery_shadow@1.25x.png",
+      "size": 850,
+      "sha256": "793b5994066d78b457b6370d88bcee38a831c77292850f95a60c3e278ba88323"
+    },
+    {
+      "path": "docs/yesko-ui/evidence/task13-assets/power_battery_shadow@1.5x.png",
+      "size": 1006,
+      "sha256": "86bf714ba7487b5d644a8f49b15a4ba01e42826dbdba510cd2c9a3fb84dca416"
+    },
+    {
+      "path": "docs/yesko-ui/evidence/task13-assets/power_battery_shadow@1x.png",
+      "size": 689,
+      "sha256": "fb05788f9c6516c24e6d12392e444d485b1c3655cf9f9aedc69da1c20ee5c824"
+    },
+    {
+      "path": "docs/yesko-ui/evidence/task13-assets/power_battery_shadow@2x.png",
+      "size": 1372,
+      "sha256": "45b7e18ca1dba890f8ac3077df3ac313d1a5e37211aa5d1b2f864216e6b48c3b"
+    },
+    {
+      "path": "docs/yesko-ui/evidence/task13-assets/power_battery_shell_back@1.25x.png",
+      "size": 4520,
+      "sha256": "1872be82e14e2940ca906297cde192e4e444c41fef168af381076e308ba85ea1"
+    },
+    {
+      "path": "docs/yesko-ui/evidence/task13-assets/power_battery_shell_back@1.5x.png",
+      "size": 5723,
+      "sha256": "742d1da58f0d68771e6f27eec7305fd845836e63bd38ed84a2ce786d66829609"
+    },
+    {
+      "path": "docs/yesko-ui/evidence/task13-assets/power_battery_shell_back@1x.png",
+      "size": 3458,
+      "sha256": "d8752f33d9da71ab124e9613e2c22ed069bf7f8087b06dd56c6a872bf7baaa53"
+    },
+    {
+      "path": "docs/yesko-ui/evidence/task13-assets/power_battery_shell_back@2x.png",
+      "size": 8371,
+      "sha256": "d46e95c173a7025826a75180c8e6282086af38016c6849429391832c0c8543a6"
+    },
+    {
+      "path": "docs/yesko-ui/evidence/task13-assets/power_battery_shell_front@1.25x.png",
+      "size": 2106,
+      "sha256": "cbf5b5753e900a35ac09ca76c1cc09c8ce43498a957100a5a8b92e7f54fe46cb"
+    },
+    {
+      "path": "docs/yesko-ui/evidence/task13-assets/power_battery_shell_front@1.5x.png",
+      "size": 2664,
+      "sha256": "378b95904c80bc77d43bd92e017725ad6890fc8ddf8a74a0c18eb2e6eeec07d4"
+    },
+    {
+      "path": "docs/yesko-ui/evidence/task13-assets/power_battery_shell_front@1x.png",
+      "size": 1585,
+      "sha256": "96ee9b31b4631c949a954ebe2a46e3d5f402f5a44ad7b046180c9ed4a19222d0"
+    },
+    {
+      "path": "docs/yesko-ui/evidence/task13-assets/power_battery_shell_front@2x.png",
+      "size": 3950,
+      "sha256": "a255b621548f3f26503b7ed55eadfcec85eb2c2b0212bdeb83c661d18a77853d"
+    },
+    {
+      "path": "docs/yesko-ui/evidence/task13-assets/power_battery_shield@1.25x.png",
+      "size": 1977,
+      "sha256": "a945905bdfd310accfe32d909317b1e4af49c0d27d3d5df4bf5ca55b646e3475"
+    },
+    {
+      "path": "docs/yesko-ui/evidence/task13-assets/power_battery_shield@1.5x.png",
+      "size": 2424,
+      "sha256": "c22e3295d3ad1a8c576c309fe06376a759f6cd5e6e7e50083e8aee8643263e8b"
+    },
+    {
+      "path": "docs/yesko-ui/evidence/task13-assets/power_battery_shield@1x.png",
+      "size": 1517,
+      "sha256": "5d389abde879965731aac9c12a81fa63adde7d551598599757fa91c09194bcc6"
+    },
+    {
+      "path": "docs/yesko-ui/evidence/task13-assets/power_battery_shield@2x.png",
+      "size": 3219,
+      "sha256": "f223a6212f3ce1de628776f5157239fa0a041f45998133f3db46723093a0d8c3"
+    },
+    {
+      "path": "docs/yesko-ui/evidence/task13-assets/power_battery_terminal@1.25x.png",
+      "size": 777,
+      "sha256": "c7c743aafe1f5ce5a0d1d09b680b5cd1aa79685b7ef06a4d6f00ed1a713d682f"
+    },
+    {
+      "path": "docs/yesko-ui/evidence/task13-assets/power_battery_terminal@1.5x.png",
+      "size": 967,
+      "sha256": "2e2007c3b4ad3c26e8413dd042ca2d112887887a8787768630425fc3b856f37e"
+    },
+    {
+      "path": "docs/yesko-ui/evidence/task13-assets/power_battery_terminal@1x.png",
+      "size": 613,
+      "sha256": "e44480b147da8b15f45a64a29a51ecc8ac050764d4a50fe1d54e8a22c080e6ef"
+    },
+    {
+      "path": "docs/yesko-ui/evidence/task13-assets/power_battery_terminal@2x.png",
+      "size": 1256,
+      "sha256": "f77a3ba8dbe06922c03e7a08ad84f65237c74aefe0af58d21495759d114cb6ae"
+    },
+    {
+      "path": "docs/yesko-ui/evidence/task13-assets/power_ring_arrow_forward@1.25x.png",
+      "size": 577,
+      "sha256": "e42e30bfbacceafea09a56de1b95916758e31771d25c28ca02e49eb72c821215"
+    },
+    {
+      "path": "docs/yesko-ui/evidence/task13-assets/power_ring_arrow_forward@1.5x.png",
+      "size": 593,
+      "sha256": "0f1b706ae71c9f21f3ee1dcb5efb02adf95b6499b496d7b1199456b22ec5a3f7"
+    },
+    {
+      "path": "docs/yesko-ui/evidence/task13-assets/power_ring_arrow_forward@1x.png",
+      "size": 459,
+      "sha256": "36740e7081c07cb6db6258f81af4b0f9613859a93563057b46614cc4d3454f6f"
+    },
+    {
+      "path": "docs/yesko-ui/evidence/task13-assets/power_ring_arrow_forward@2x.png",
+      "size": 737,
+      "sha256": "82804165e37e655a252ec3935de60e224ade563556437d469f3fe05dcfc48b24"
+    },
+    {
+      "path": "docs/yesko-ui/evidence/task13-assets/power_ring_arrow_return@1.25x.png",
+      "size": 567,
+      "sha256": "6f2529338991c3ae63146c038a500ad40f085e876cfb964caa2c090e114eaf96"
+    },
+    {
+      "path": "docs/yesko-ui/evidence/task13-assets/power_ring_arrow_return@1.5x.png",
+      "size": 593,
+      "sha256": "669de64d772acf1dbb6620cf0cd0199c13098a673b54771c4366db1a0aa96cc6"
+    },
+    {
+      "path": "docs/yesko-ui/evidence/task13-assets/power_ring_arrow_return@1x.png",
+      "size": 455,
+      "sha256": "180d94ebb1c9a6bba3e2e1bc015bcfba5bc3b201f620c3bff3a14c95692d71e7"
+    },
+    {
+      "path": "docs/yesko-ui/evidence/task13-assets/power_ring_arrow_return@2x.png",
+      "size": 715,
+      "sha256": "b5207d90a886ce3eaee4f1ff8922d0807112784f684b1dc8844a70b83983082c"
+    },
+    {
+      "path": "docs/yesko-ui/evidence/task13-assets/power_ring_ticks@1.25x.png",
+      "size": 667,
+      "sha256": "d09f779f93d4e9f881f24330d5a19a25ab88d1e127c983baf5e266415af1146d"
+    },
+    {
+      "path": "docs/yesko-ui/evidence/task13-assets/power_ring_ticks@1.5x.png",
+      "size": 903,
+      "sha256": "a29b19a3e036c2dc236a17d0020d5be673b7d7d71308987814cffa0f2ff74ab0"
+    },
+    {
+      "path": "docs/yesko-ui/evidence/task13-assets/power_ring_ticks@1x.png",
+      "size": 534,
+      "sha256": "15e91be37c50bd14290542295c3e7978159ee774e3e6065687305564d6e23067"
+    },
+    {
+      "path": "docs/yesko-ui/evidence/task13-assets/power_ring_ticks@2x.png",
+      "size": 1322,
+      "sha256": "e332a15b9332dda623e91c74d744e5f7e90613abcfc7da587733f2e71df9bfab"
+    },
+    {
+      "path": "docs/yesko-ui/evidence/task13-assets/tools_claude@1.25x.png",
+      "size": 2325,
+      "sha256": "e4de57c911a219f1c66d6b04436e668f1e221d4c4b56595449047664a5664bed"
+    },
+    {
+      "path": "docs/yesko-ui/evidence/task13-assets/tools_claude@1.5x.png",
+      "size": 2846,
+      "sha256": "670e9c456bdc92ba35803e28c5029a8384a1a646a310a05670834423bcf61081"
+    },
+    {
+      "path": "docs/yesko-ui/evidence/task13-assets/tools_claude@1x.png",
+      "size": 1719,
+      "sha256": "1452829bc66b3a61dab99fc22345e5d633becd5872108e27c03ae153f88f5268"
+    },
+    {
+      "path": "docs/yesko-ui/evidence/task13-assets/tools_claude@2x.png",
+      "size": 3591,
+      "sha256": "5267c493e7e9b83c3606976566aac9c5168370f31f873d9a8de909353084612f"
+    },
+    {
+      "path": "docs/yesko-ui/evidence/task13-assets/tools_codex@1.25x.png",
+      "size": 3088,
+      "sha256": "626dcb7baaa911461d1c3618362c87013f6a476d3b6dd7a5c4591342bf96cc0b"
+    },
+    {
+      "path": "docs/yesko-ui/evidence/task13-assets/tools_codex@1.5x.png",
+      "size": 3577,
+      "sha256": "853859fe17d2e934182f494ca54d08d5310fe16a98ebf7def2c4907691eb3dfc"
+    },
+    {
+      "path": "docs/yesko-ui/evidence/task13-assets/tools_codex@1x.png",
+      "size": 2488,
+      "sha256": "9b6f0cee22f3fedb1ecddc1f54bfe680fde21cb2729856b6de453c718bc34c1a"
+    },
+    {
+      "path": "docs/yesko-ui/evidence/task13-assets/tools_codex@2x.png",
+      "size": 4473,
+      "sha256": "13e4147c5d15c872d49ce127f850faffd8788f74ad75b99e3bcecde4a1f582a9"
+    },
+    {
+      "path": "docs/yesko-ui/evidence/task13-assets/tools_gemini@1.25x.png",
+      "size": 2234,
+      "sha256": "4a1dd0812345d15899ceeefa199ea00606f06684d0a78411cd164ee0ab70262a"
+    },
+    {
+      "path": "docs/yesko-ui/evidence/task13-assets/tools_gemini@1.5x.png",
+      "size": 2699,
+      "sha256": "8e91195ad572c6979d222a6ed6ef0ca07969b6d05cd6c900619e7ffc89ce07e9"
+    },
+    {
+      "path": "docs/yesko-ui/evidence/task13-assets/tools_gemini@1x.png",
+      "size": 1643,
+      "sha256": "69e28a4c6f36c5b44675a9df5825212980adbb3cfbeb9ee4467f4d5240c39bb9"
+    },
+    {
+      "path": "docs/yesko-ui/evidence/task13-assets/tools_gemini@2x.png",
+      "size": 3482,
+      "sha256": "f5f25dfc6c5b5a9dead9686fdb31a24db4667c64ad16c1bab700cc0691f0c410"
+    },
+    {
+      "path": "docs/yesko-ui/evidence/task13-assets/tools_syncthing@1.25x.png",
+      "size": 2773,
+      "sha256": "e3b11236f016325a5684362064a11b478e48ec3775631748d9d893326f8b17e7"
+    },
+    {
+      "path": "docs/yesko-ui/evidence/task13-assets/tools_syncthing@1.5x.png",
+      "size": 3046,
+      "sha256": "596cd10ceb2e1e9ad81fb5396dd55e72aa08cf978110ff16ad92a642e0b8424b"
+    },
+    {
+      "path": "docs/yesko-ui/evidence/task13-assets/tools_syncthing@1x.png",
+      "size": 1941,
+      "sha256": "ef9d50bf4b45ae19c4840dc176ef47c82d8159d39535369cc94069c29236b8d4"
+    },
+    {
+      "path": "docs/yesko-ui/evidence/task13-assets/tools_syncthing@2x.png",
+      "size": 3964,
+      "sha256": "c382e18143402b3dcc9aad3a003836c1a27c927fdc0df75d92d81b381f6bfb32"
+    },
+    {
+      "path": "docs/yesko-ui/evidence/task13-checkpoint-sha256.txt",
+      "size": 89,
+      "sha256": "8379182951cf603fd73049304c37beafac6337d48cb6e8880eddf97cdc39aa77"
+    },
+    {
+      "path": "docs/yesko-ui/evidence/task13-checkpoint-verify.log",
+      "size": 34911,
+      "sha256": "0ec8bcdc4213a99fecdde19679b0639b8cfcb9c4941633c083afe7b9217b1e34"
+    },
+    {
+      "path": "docs/yesko-ui/evidence/task13-compileall.exit",
+      "size": 2,
+      "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+    },
+    {
+      "path": "docs/yesko-ui/evidence/task13-compileall.log",
+      "size": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "docs/yesko-ui/evidence/task13-diff-check.exit",
+      "size": 2,
+      "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+    },
+    {
+      "path": "docs/yesko-ui/evidence/task13-diff-check.log",
+      "size": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "docs/yesko-ui/evidence/task13-focused-tests.exit",
+      "size": 2,
+      "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+    },
+    {
+      "path": "docs/yesko-ui/evidence/task13-focused-tests.log",
+      "size": 1713,
+      "sha256": "bb9dc44ce5ca8e454ebea7aeee3bae0169b00140050cc4a36d0098ad2b0655c1"
+    },
+    {
+      "path": "docs/yesko-ui/evidence/task13-full-tests.exit",
+      "size": 2,
+      "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+    },
+    {
+      "path": "docs/yesko-ui/evidence/task13-full-tests.log",
+      "size": 21874,
+      "sha256": "79039bab6635a17b881310216f92dd673d6273b6f1dbf098f282b264414e67ab"
+    },
+    {
+      "path": "docs/yesko-ui/evidence/task13-qml-validation.exit",
+      "size": 2,
+      "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+    },
+    {
+      "path": "docs/yesko-ui/evidence/task13-qml-validation.log",
+      "size": 223,
+      "sha256": "11c5ded605db761789813faaf3d8d7f0b87d9280d81e615b11b525adae1cfc86"
+    },
+    {
+      "path": "docs/yesko-ui/evidence/task14-checkpoint-sha256.txt",
+      "size": 111,
+      "sha256": "bf4bf91bf4febecd82827b3ac062b007cbea1e1d1acea2cf34f8804ea1ded799"
+    },
+    {
+      "path": "docs/yesko-ui/evidence/task14-checkpoint-verify.log",
+      "size": 35753,
+      "sha256": "8fb7a6a05ea3502d20f19b0bf08891bdff97f611e8df86fcb11678bb469b91ec"
+    },
+    {
+      "path": "docs/yesko-ui/evidence/task14-compileall.exit",
+      "size": 2,
+      "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+    },
+    {
+      "path": "docs/yesko-ui/evidence/task14-compileall.log",
+      "size": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "docs/yesko-ui/evidence/task14-diff-check.exit",
+      "size": 2,
+      "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+    },
+    {
+      "path": "docs/yesko-ui/evidence/task14-diff-check.log",
+      "size": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "docs/yesko-ui/evidence/task14-focused-tests.exit",
+      "size": 2,
+      "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+    },
+    {
+      "path": "docs/yesko-ui/evidence/task14-focused-tests.log",
+      "size": 1520,
+      "sha256": "aa6c8cb9cdfb806672341d43d09cc85547caf23415ace05d84b87b34301a0bd2"
+    },
+    {
+      "path": "docs/yesko-ui/evidence/task14-full-tests.exit",
+      "size": 1,
+      "sha256": "5feceb66ffc86f38d952786c6d696c79c2dbc239dd4e91b46729d73a27fb57e9"
+    },
+    {
+      "path": "docs/yesko-ui/evidence/task14-full-tests.log",
+      "size": 23248,
+      "sha256": "44b481507c326d6d419a08f39a639c56fceb469a64d65cb09dfb5392e169f47a"
+    },
+    {
+      "path": "docs/yesko-ui/evidence/task14-qml-lexical.exit",
+      "size": 2,
+      "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+    },
+    {
+      "path": "docs/yesko-ui/evidence/task14-qml-lexical.log",
+      "size": 23,
+      "sha256": "77f4598a001c426c9ad86eae4181edd2b37bc1c244bc5d3317b1e8ca0ca84d53"
+    },
+    {
+      "path": "docs/yesko-ui/evidence/task15-checkpoint-sha256.txt",
+      "size": 111,
+      "sha256": "86b48bcffd34c6717a32df51f05e27ac98a2e4a5e6e6f568c5cb0666c7969d86"
+    },
+    {
+      "path": "docs/yesko-ui/evidence/task15-checkpoint-verify.exit",
+      "size": 2,
+      "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+    },
+    {
+      "path": "docs/yesko-ui/evidence/task15-checkpoint-verify.log",
+      "size": 36659,
+      "sha256": "d785b73c006b44094c6460f1821e51788259f985cc198ddb6894c7e537c68ac0"
+    },
+    {
+      "path": "docs/yesko-ui/evidence/task15-compileall.exit",
+      "size": 2,
+      "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+    },
+    {
+      "path": "docs/yesko-ui/evidence/task15-compileall.log",
+      "size": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "docs/yesko-ui/evidence/task15-diff-check.exit",
+      "size": 2,
+      "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+    },
+    {
+      "path": "docs/yesko-ui/evidence/task15-diff-check.log",
+      "size": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "docs/yesko-ui/evidence/task15-focused-tests.exit",
+      "size": 2,
+      "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+    },
+    {
+      "path": "docs/yesko-ui/evidence/task15-focused-tests.log",
+      "size": 1341,
+      "sha256": "a550eff6691daebf6b18c631b47428d8155b19a8c110154719be67fe5fba2fd7"
+    },
+    {
+      "path": "docs/yesko-ui/evidence/task15-full-tests.exit",
+      "size": 1,
+      "sha256": "5feceb66ffc86f38d952786c6d696c79c2dbc239dd4e91b46729d73a27fb57e9"
+    },
+    {
+      "path": "docs/yesko-ui/evidence/task15-full-tests.log",
+      "size": 24449,
+      "sha256": "86dd76993df8f67640ff46ba1743ad0a27c0f9a2cb3eb6f40f85ffcdcda78c58"
+    },
+    {
+      "path": "docs/yesko-ui/evidence/task15-qml-lexical.exit",
+      "size": 2,
+      "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+    },
+    {
+      "path": "docs/yesko-ui/evidence/task15-qml-lexical.log",
+      "size": 23,
+      "sha256": "77f4598a001c426c9ad86eae4181edd2b37bc1c244bc5d3317b1e8ca0ca84d53"
+    },
+    {
+      "path": "docs/yesko-ui/evidence/task16-checkpoint-sha256.txt",
+      "size": 111,
+      "sha256": "e81ccd9d89985b5e66e943a1dab75f8d2abf8a00b712188bbc7e1a1100335848"
+    },
+    {
+      "path": "docs/yesko-ui/evidence/task16-checkpoint-verify.exit",
+      "size": 2,
+      "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+    },
+    {
+      "path": "docs/yesko-ui/evidence/task16-checkpoint-verify.log",
+      "size": 46357,
+      "sha256": "6dd3b5114f0f3622ccff137b7cc84a67be784b30706d39d7a7200b0ff2ddbe36"
+    },
+    {
+      "path": "docs/yesko-ui/evidence/task16-compileall.exit",
+      "size": 2,
+      "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+    },
+    {
+      "path": "docs/yesko-ui/evidence/task16-compileall.log",
+      "size": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "docs/yesko-ui/evidence/task16-diff-check.exit",
+      "size": 2,
+      "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+    },
+    {
+      "path": "docs/yesko-ui/evidence/task16-diff-check.log",
+      "size": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "docs/yesko-ui/evidence/task16-focused-tests.exit",
+      "size": 2,
+      "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+    },
+    {
+      "path": "docs/yesko-ui/evidence/task16-focused-tests.log",
+      "size": 1494,
+      "sha256": "f70368dd52ada2a9313d7912a9f65069023e8498b71bccb4e0cce459e2c856d9"
+    },
+    {
+      "path": "docs/yesko-ui/evidence/task16-full-tests.exit",
+      "size": 2,
+      "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+    },
+    {
+      "path": "docs/yesko-ui/evidence/task16-full-tests.log",
+      "size": 25797,
+      "sha256": "7e42e7dec8ae4a280f411f80f8eb8c28dadb89f8540ccda247f7d6b1652709cb"
+    },
+    {
+      "path": "docs/yesko-ui/evidence/task16-layout-contracts/README.md",
+      "size": 315,
+      "sha256": "5b0b648f22761825a7ee424b3d05efb2209fcbd468a259d00ae00177076f0f56"
+    },
+    {
+      "path": "docs/yesko-ui/evidence/task16-layout-contracts/home__compact__dark__normal.png",
+      "size": 29987,
+      "sha256": "2c1c4b9757737de5688cbcd2104e1d14c85194ceaacd2223e787dc84377c7957"
+    },
+    {
+      "path": "docs/yesko-ui/evidence/task16-layout-contracts/home__compact__light__normal.png",
+      "size": 30093,
+      "sha256": "e7094e4aa29dfdfba721750d2977e868c8b77976d8095e2adcbb6b2ca4552717"
+    },
+    {
+      "path": "docs/yesko-ui/evidence/task16-layout-contracts/home__preferred__dark__error.png",
+      "size": 38525,
+      "sha256": "f2e11553f44112a52157c75f99b3a5046ff47b55582ede765073d40667ada492"
+    },
+    {
+      "path": "docs/yesko-ui/evidence/task16-layout-contracts/home__preferred__dark__loading.png",
+      "size": 37793,
+      "sha256": "9a4f39d756e8b71312940ac0f09e25fb2af398784d434511aacc97056a649422"
+    },
+    {
+      "path": "docs/yesko-ui/evidence/task16-layout-contracts/home__preferred__dark__normal.png",
+      "size": 38047,
+      "sha256": "2c032469656f60a63971e730974e5e85041ecb4ff0c5e4d0f257f487c4896b5e"
+    },
+    {
+      "path": "docs/yesko-ui/evidence/task16-layout-contracts/home__preferred__dark__normal@2x.png",
+      "size": 402094,
+      "sha256": "bb00f7c904cb6d7ca82937c055bc7c31bc213eeadb53d8807c6e877b0ad792f5"
+    },
+    {
+      "path": "docs/yesko-ui/evidence/task16-layout-contracts/home__preferred__dark__warning.png",
+      "size": 38765,
+      "sha256": "6a47580160f5239fbacd7944b8df543f1f314e513a96a9412f0b1a76102d8969"
+    },
+    {
+      "path": "docs/yesko-ui/evidence/task16-layout-contracts/home__preferred__light__normal.png",
+      "size": 38044,
+      "sha256": "4d2f66dc14176de951c7a0c3eea361832304211a855015476a3a66e944f6f789"
+    },
+    {
+      "path": "docs/yesko-ui/evidence/task16-layout-contracts/home__wide__dark__normal.png",
+      "size": 41713,
+      "sha256": "b78117367294df12f2fc0d917a9152a35a6cc5ab35b95d34c36517a1ac3bcd84"
+    },
+    {
+      "path": "docs/yesko-ui/evidence/task16-layout-contracts/home__wide__light__normal.png",
+      "size": 41967,
+      "sha256": "ed4c72393e31abb2f64a4409bb35033cda1e670fc97db7f2c8333c1e7dfd76fa"
+    },
+    {
+      "path": "docs/yesko-ui/evidence/task16-layout-contracts/input__compact__dark__normal.png",
+      "size": 21267,
+      "sha256": "6fd66e9ddad1b699934ed9e6ec948b719255eeec574fdbeb127d33029f77d720"
+    },
+    {
+      "path": "docs/yesko-ui/evidence/task16-layout-contracts/input__compact__light__normal.png",
+      "size": 21090,
+      "sha256": "112c116d7c498a7949ed05ef6052d28356591a7e00b27444093a9e8c53f6e209"
+    },
+    {
+      "path": "docs/yesko-ui/evidence/task16-layout-contracts/input__preferred__dark__error.png",
+      "size": 29342,
+      "sha256": "d9b2f3a1c437c3d1b53c7e65a5453a1baaef745f44b5e68bb82da4177e673d12"
+    },
+    {
+      "path": "docs/yesko-ui/evidence/task16-layout-contracts/input__preferred__dark__loading.png",
+      "size": 29125,
+      "sha256": "cbe84b59e59a63970978a87779c547caa2c3c1d4fbc44c2a3bb4915d13966b85"
+    },
+    {
+      "path": "docs/yesko-ui/evidence/task16-layout-contracts/input__preferred__dark__normal.png",
+      "size": 29294,
+      "sha256": "11d1637eea1a25074e3aa3bef9c8f0e371d6fc4e230b5f515da3e4d04c27b8de"
+    },
+    {
+      "path": "docs/yesko-ui/evidence/task16-layout-contracts/input__preferred__dark__normal@2x.png",
+      "size": 250974,
+      "sha256": "44e72373b5280786dbcdaa242d23fc4b9e755d4575e3c6775743d039b41abb04"
+    },
+    {
+      "path": "docs/yesko-ui/evidence/task16-layout-contracts/input__preferred__dark__warning.png",
+      "size": 29501,
+      "sha256": "1c46efd71925978b60c295b7304715cec05d5e0f05f6a46730279e57ffe245fb"
+    },
+    {
+      "path": "docs/yesko-ui/evidence/task16-layout-contracts/input__preferred__light__normal.png",
+      "size": 29081,
+      "sha256": "e41733130b89c067d39f7bc0c45bab2cc9dbab6d82237493e67b80d9cdd63fbf"
+    },
+    {
+      "path": "docs/yesko-ui/evidence/task16-layout-contracts/input__wide__dark__normal.png",
+      "size": 32511,
+      "sha256": "fcabfe5b9805e9e56b322dd9cf74db48ec11022eeab541038a0e7255b221d5e5"
+    },
+    {
+      "path": "docs/yesko-ui/evidence/task16-layout-contracts/input__wide__light__normal.png",
+      "size": 32429,
+      "sha256": "910b253cc7e07d159d18c1afd2ae537fce1368ad667e2fabaa99db31854f3d08"
+    },
+    {
+      "path": "docs/yesko-ui/evidence/task16-layout-contracts/maintenance__compact__dark__normal.png",
+      "size": 29219,
+      "sha256": "8a548e4b4beb82e3976e7324c55da3b4ccba8b4015b5bcb5ef08d2a3258322ea"
+    },
+    {
+      "path": "docs/yesko-ui/evidence/task16-layout-contracts/maintenance__compact__light__normal.png",
+      "size": 28813,
+      "sha256": "aa591b57af816d25ed8a8d564834a5c0a38970a61437b69c3642af9feffea9da"
+    },
+    {
+      "path": "docs/yesko-ui/evidence/task16-layout-contracts/maintenance__preferred__dark__error.png",
+      "size": 35818,
+      "sha256": "cbd44d29d3b87001f7572e604ea5d04e9ff88810b6f883aee965019b4bb190fd"
+    },
+    {
+      "path": "docs/yesko-ui/evidence/task16-layout-contracts/maintenance__preferred__dark__loading.png",
+      "size": 35656,
+      "sha256": "93e5ccf5e39d5e7c25f99590267b749e351169f1dd2ac381edfebc4a5be209d4"
+    },
+    {
+      "path": "docs/yesko-ui/evidence/task16-layout-contracts/maintenance__preferred__dark__normal.png",
+      "size": 35777,
+      "sha256": "cfab54a82b4ea7aef235de3acab4050d5454ca6857697d0776457db4358b9411"
+    },
+    {
+      "path": "docs/yesko-ui/evidence/task16-layout-contracts/maintenance__preferred__dark__normal@2x.png",
+      "size": 285171,
+      "sha256": "f941c7204b3aa77dbc5fc901dd92e396abc4a506823a70dde26e55a4c9146909"
+    },
+    {
+      "path": "docs/yesko-ui/evidence/task16-layout-contracts/maintenance__preferred__dark__warning.png",
+      "size": 36026,
+      "sha256": "c9acdb0b73385bc2f462dc95b2e31094fe7249dc5a60c9c1bcaff641751c1259"
+    },
+    {
+      "path": "docs/yesko-ui/evidence/task16-layout-contracts/maintenance__preferred__light__normal.png",
+      "size": 35612,
+      "sha256": "18ef40f5e4144d12d2a60302591a46cfa2cc2532d0efab6b93a9cb5a2edb9bd2"
+    },
+    {
+      "path": "docs/yesko-ui/evidence/task16-layout-contracts/maintenance__wide__dark__normal.png",
+      "size": 39025,
+      "sha256": "1ef54db74aece6c483b41e1e66f83ed62eea2deddc812c9776e13d62ab81f2bd"
+    },
+    {
+      "path": "docs/yesko-ui/evidence/task16-layout-contracts/maintenance__wide__light__normal.png",
+      "size": 38962,
+      "sha256": "c0bef6176d3537a3c1ddbb63b22a60422312481eda80e33377d17529799c8ebe"
+    },
+    {
+      "path": "docs/yesko-ui/evidence/task16-layout-contracts/manifest.json",
+      "size": 19632,
+      "sha256": "e09f6d26f5751474d050b70f2e8242ce77be24bec2cdf1f729753c458bdba981"
+    },
+    {
+      "path": "docs/yesko-ui/evidence/task16-layout-contracts/media__compact__dark__normal.png",
+      "size": 26074,
+      "sha256": "ade7333901d42ef31e8e615ba39e8b5f53ca8f21b4b043d4e58347350582d6cd"
+    },
+    {
+      "path": "docs/yesko-ui/evidence/task16-layout-contracts/media__compact__light__normal.png",
+      "size": 26143,
+      "sha256": "8554f29d7ecfe95b94401c967c2418a3d34e46372a3fd33328bb686a4d8723ed"
+    },
+    {
+      "path": "docs/yesko-ui/evidence/task16-layout-contracts/media__preferred__dark__error.png",
+      "size": 32595,
+      "sha256": "39d69337a9af12b1b6a0d0c098c634eedd9f640198cacfb016858f997751c541"
+    },
+    {
+      "path": "docs/yesko-ui/evidence/task16-layout-contracts/media__preferred__dark__loading.png",
+      "size": 32411,
+      "sha256": "ce6e598f2864228a9df1e7d4d86216acc5d7dbef06f69124c2522c6bde771f17"
+    },
+    {
+      "path": "docs/yesko-ui/evidence/task16-layout-contracts/media__preferred__dark__normal.png",
+      "size": 32528,
+      "sha256": "4f0ab2fea47a26dc025f8f25f2f7af4c034358d07ee6e831a318ea6eca51db9d"
+    },
+    {
+      "path": "docs/yesko-ui/evidence/task16-layout-contracts/media__preferred__dark__normal@2x.png",
+      "size": 258354,
+      "sha256": "8bd8423bd337b919fb43c94c3f0c9c6ccd90144933ec8d86dc9c89e958423543"
+    },
+    {
+      "path": "docs/yesko-ui/evidence/task16-layout-contracts/media__preferred__dark__warning.png",
+      "size": 32750,
+      "sha256": "39106866f2ba6bff8678ba3ef100f2b4738ad9bfd74293eddcb0f2f3e987b417"
+    },
+    {
+      "path": "docs/yesko-ui/evidence/task16-layout-contracts/media__preferred__light__normal.png",
+      "size": 32629,
+      "sha256": "63ff10243a24cdb70b1ce26ce0157c5baf13c4bfc2794b04f1b9f8952486050c"
+    },
+    {
+      "path": "docs/yesko-ui/evidence/task16-layout-contracts/media__wide__dark__normal.png",
+      "size": 35632,
+      "sha256": "3edc6064df8f180159018917f24380051e694a87d74e5c4a6f2de7c22d019f94"
+    },
+    {
+      "path": "docs/yesko-ui/evidence/task16-layout-contracts/media__wide__light__normal.png",
+      "size": 35843,
+      "sha256": "94bebb4c8be93fcdf1521b2fba0453c4e215e48859ef99b06367bb0be9e2242a"
+    },
+    {
+      "path": "docs/yesko-ui/evidence/task16-layout-contracts/network-security__compact__dark__normal.png",
+      "size": 21081,
+      "sha256": "c59e6263c002be71d9d04219a614003ca12b4301cfd4d90d1f02e06136d521bb"
+    },
+    {
+      "path": "docs/yesko-ui/evidence/task16-layout-contracts/network-security__compact__light__normal.png",
+      "size": 20998,
+      "sha256": "92656387f330cee967d0162d7755feaffa307316753e6a53199dc4cf7bc05a0b"
+    },
+    {
+      "path": "docs/yesko-ui/evidence/task16-layout-contracts/network-security__preferred__dark__error.png",
+      "size": 33109,
+      "sha256": "012a03d1cb58321312c67ec705b0f4bacd366d5da7878c7329ca9ec00c69b1a6"
+    },
+    {
+      "path": "docs/yesko-ui/evidence/task16-layout-contracts/network-security__preferred__dark__loading.png",
+      "size": 32962,
+      "sha256": "9ebf38fb0b300b8ed31d4db71ad978bf4562326cd164a48cc35119ae38d7adca"
+    },
+    {
+      "path": "docs/yesko-ui/evidence/task16-layout-contracts/network-security__preferred__dark__normal.png",
+      "size": 33147,
+      "sha256": "f6bcbacdb4075a268ebcc090ca924135ed96ea97ac89f695fac745dda15a2fd0"
+    },
+    {
+      "path": "docs/yesko-ui/evidence/task16-layout-contracts/network-security__preferred__dark__normal@2x.png",
+      "size": 313307,
+      "sha256": "d87955b01b396392c7c56aed8111d5a1fa5fb97a0f36ad0126653189414b3d9a"
+    },
+    {
+      "path": "docs/yesko-ui/evidence/task16-layout-contracts/network-security__preferred__dark__warning.png",
+      "size": 33291,
+      "sha256": "ca7d2de2d8579a49d6f3d0a2af2af33178925b59c665ebd8fdac6ce0ffd9665b"
+    },
+    {
+      "path": "docs/yesko-ui/evidence/task16-layout-contracts/network-security__preferred__light__normal.png",
+      "size": 32921,
+      "sha256": "324c0e3feeaa25a9f842fa6b130e8934978f1d7f597e41c0d8a8403d217f454a"
+    },
+    {
+      "path": "docs/yesko-ui/evidence/task16-layout-contracts/network-security__wide__dark__normal.png",
+      "size": 36647,
+      "sha256": "d135a21cb9e5f723834685c8ee88f3293c4cdef88297f68855ee1207c9d6dae5"
+    },
+    {
+      "path": "docs/yesko-ui/evidence/task16-layout-contracts/network-security__wide__light__normal.png",
+      "size": 36512,
+      "sha256": "74c7c6534d202944ddc119e59ca9d4902cb833c70a4a0ffec40bc60824686f69"
+    },
+    {
+      "path": "docs/yesko-ui/evidence/task16-layout-contracts/power__compact__dark__normal.png",
+      "size": 26107,
+      "sha256": "d2219ac7b8cac80857238fc229535562dafc0c1f39b51e70c797522b74c18a6b"
+    },
+    {
+      "path": "docs/yesko-ui/evidence/task16-layout-contracts/power__compact__light__normal.png",
+      "size": 26073,
+      "sha256": "5602fdab96dbc513493d5c7ea18e67fc67c47bd4cd40e5089b7d1377ba67df5b"
+    },
+    {
+      "path": "docs/yesko-ui/evidence/task16-layout-contracts/power__preferred__dark__error.png",
+      "size": 33127,
+      "sha256": "53707c38f0e3d5e33c9f8eecc5c86fd3da57d8ecc62435d9fe57006e203ffc4d"
+    },
+    {
+      "path": "docs/yesko-ui/evidence/task16-layout-contracts/power__preferred__dark__loading.png",
+      "size": 32869,
+      "sha256": "20fa11f580f3eba10703357e51f5a16756a1df7063e9c53c59ece0e4f23ec03a"
+    },
+    {
+      "path": "docs/yesko-ui/evidence/task16-layout-contracts/power__preferred__dark__normal.png",
+      "size": 33083,
+      "sha256": "1d973690740de780a9db3b9f448e191c8cb0d2032ae669327bfd77026cb52350"
+    },
+    {
+      "path": "docs/yesko-ui/evidence/task16-layout-contracts/power__preferred__dark__normal@2x.png",
+      "size": 310603,
+      "sha256": "dee0ba0be1af44ff8c15faaa80da75a98d02c8225495fb9f6f99bec355ccb372"
+    },
+    {
+      "path": "docs/yesko-ui/evidence/task16-layout-contracts/power__preferred__dark__warning.png",
+      "size": 33299,
+      "sha256": "5a446e0d36d1fea00766b5da7447c134a9c5b4def4c37d1bad2a51db974045b3"
+    },
+    {
+      "path": "docs/yesko-ui/evidence/task16-layout-contracts/power__preferred__light__normal.png",
+      "size": 32980,
+      "sha256": "2869a06c37950d99d188f73ec1de9f3190a24538f1edc8c3a8cd986b5a930a02"
+    },
+    {
+      "path": "docs/yesko-ui/evidence/task16-layout-contracts/power__wide__dark__normal.png",
+      "size": 36591,
+      "sha256": "90c879845f1eed98dc56b1491ca066650a5ebb9ef8f315d13396a43ed9b3f974"
+    },
+    {
+      "path": "docs/yesko-ui/evidence/task16-layout-contracts/power__wide__light__normal.png",
+      "size": 36637,
+      "sha256": "45a8ebdb39dc83f55d0ba208fe1c1b6529ce9fa4243a0fbf9d5c7eec09e6a546"
+    },
+    {
+      "path": "docs/yesko-ui/evidence/task16-layout-contracts/tools__compact__dark__normal.png",
+      "size": 22870,
+      "sha256": "246e71ee646f19f6f22608188c58270452216e01b80287d4bd063e013c0caa08"
+    },
+    {
+      "path": "docs/yesko-ui/evidence/task16-layout-contracts/tools__compact__light__normal.png",
+      "size": 22703,
+      "sha256": "6414978b9366810fe7fe3b0fcd7fc6504d2c289c031838be1681efc119dd3c1b"
+    },
+    {
+      "path": "docs/yesko-ui/evidence/task16-layout-contracts/tools__preferred__dark__error.png",
+      "size": 28525,
+      "sha256": "28920e312cc248f26eb0dfa2e5595af445d9888951fad2b6a5bd610655086c71"
+    },
+    {
+      "path": "docs/yesko-ui/evidence/task16-layout-contracts/tools__preferred__dark__loading.png",
+      "size": 28257,
+      "sha256": "8a68407838608561bd4edeec14b423adeaa67cbee475595fcd70898beb5eddbc"
+    },
+    {
+      "path": "docs/yesko-ui/evidence/task16-layout-contracts/tools__preferred__dark__normal.png",
+      "size": 28400,
+      "sha256": "3821223c74af2b90639d645bee56c66b4cfd1b2065c04f4fddab0a1b0ff79778"
+    },
+    {
+      "path": "docs/yesko-ui/evidence/task16-layout-contracts/tools__preferred__dark__normal@2x.png",
+      "size": 232610,
+      "sha256": "3fdb209fb4ef1bd4254a256c61fb4697888959226760d24f25d523cab11201cb"
+    },
+    {
+      "path": "docs/yesko-ui/evidence/task16-layout-contracts/tools__preferred__dark__warning.png",
+      "size": 28683,
+      "sha256": "0a5b6d8c9ec72f79de9f8e12e0b0b836e344b587910243589d598dace1b76cb8"
+    },
+    {
+      "path": "docs/yesko-ui/evidence/task16-layout-contracts/tools__preferred__light__normal.png",
+      "size": 28318,
+      "sha256": "ba925995e52ed349ac476555b0df299adbd5aaa79e866840a28deebcb7de3e0f"
+    },
+    {
+      "path": "docs/yesko-ui/evidence/task16-layout-contracts/tools__wide__dark__normal.png",
+      "size": 31652,
+      "sha256": "11e125894fa59e164233ce58f98d51f74fdba7a0752b219549cd1c9e74f498b1"
+    },
+    {
+      "path": "docs/yesko-ui/evidence/task16-layout-contracts/tools__wide__light__normal.png",
+      "size": 31593,
+      "sha256": "a9586dcf6b6e16f1e356c8d714bda4758ac4f9ff41be2eaae537ac4c2c31e9c1"
+    },
+    {
+      "path": "docs/yesko-ui/evidence/task16-layout-generation.exit",
+      "size": 2,
+      "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+    },
+    {
+      "path": "docs/yesko-ui/evidence/task16-layout-generation.log",
+      "size": 148,
+      "sha256": "adb3f6413675d8782ae565f6fe00cb5168bbe137b00fdcac88ca17e57171afa6"
+    },
+    {
+      "path": "docs/yesko-ui/evidence/task16-live-runtime.exit",
+      "size": 3,
+      "sha256": "94d5a38598be77593d4781b8fbd74cb4e2cd05bb006b1b531988ab2db90de9c9"
+    },
+    {
+      "path": "docs/yesko-ui/evidence/task16-live-runtime.log",
+      "size": 60,
+      "sha256": "fa17b6587442fa5490071c014150cc8ad68a24941ecbdbb06bb8bcb3afb3d016"
+    },
+    {
+      "path": "docs/yesko-ui/evidence/task16-package.err",
+      "size": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "docs/yesko-ui/evidence/task16-package.exit",
+      "size": 2,
+      "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+    },
+    {
+      "path": "docs/yesko-ui/evidence/task16-package.json",
+      "size": 2039,
+      "sha256": "e5fd59fbfceb1e3197909b522284720b8c604ba3f26701f2a62f4dceb82dbec3"
+    },
+    {
+      "path": "docs/yesko-ui/evidence/task16-qml-imports.err",
+      "size": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "docs/yesko-ui/evidence/task16-qml-imports.exit",
+      "size": 2,
+      "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+    },
+    {
+      "path": "docs/yesko-ui/evidence/task16-qml-imports.json",
+      "size": 795,
+      "sha256": "60fe1bb66bbbf3e76e80b6542898c8ec98fff6c105d294359e93dbec54bf5471"
+    },
+    {
+      "path": "docs/yesko-ui/evidence/task16-qml-lexical.exit",
+      "size": 2,
+      "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+    },
+    {
+      "path": "docs/yesko-ui/evidence/task16-qml-lexical.log",
+      "size": 23,
+      "sha256": "77f4598a001c426c9ad86eae4181edd2b37bc1c244bc5d3317b1e8ca0ca84d53"
+    },
+    {
+      "path": "docs/yesko-ui/evidence/task16-qml-references.exit",
+      "size": 2,
+      "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+    },
+    {
+      "path": "docs/yesko-ui/evidence/task16-qml-references.json",
+      "size": 3664,
+      "sha256": "2c442577b5f49c64dc3d233a1bc4943b8fe83eb1ec3d837d3c94b4ec93daa82e"
+    },
+    {
+      "path": "docs/yesko-ui/evidence/task16-qml-references.log",
+      "size": 45,
+      "sha256": "558d74e08e1ef1bd4f9cbf4f18df04122672b4aad3c6440cb63a8afba14c85c5"
+    },
+    {
+      "path": "docs/yesko-ui/evidence/task16-qmllint.exit",
+      "size": 3,
+      "sha256": "94d5a38598be77593d4781b8fbd74cb4e2cd05bb006b1b531988ab2db90de9c9"
+    },
+    {
+      "path": "docs/yesko-ui/evidence/task16-qmllint.log",
+      "size": 50,
+      "sha256": "f8b4d8052cde8c1dd6f4788e4cf769ba0a1180b820166516cb53c9acc22490e2"
+    },
+    {
+      "path": "docs/yesko-ui/evidence/task16-svg-validation.exit",
+      "size": 2,
+      "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+    },
+    {
+      "path": "docs/yesko-ui/evidence/task16-svg-validation.log",
+      "size": 52,
+      "sha256": "b8ec182f2885cad627262e927f1550540c19f58319a8b2bacde3b14185c83bc4"
+    },
+    {
+      "path": "docs/yesko-ui/evidence/task17-broker-syntax.exit",
+      "size": 2,
+      "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+    },
+    {
+      "path": "docs/yesko-ui/evidence/task17-broker-syntax.log",
+      "size": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "docs/yesko-ui/evidence/task17-checkpoint-sha256.txt",
+      "size": 111,
+      "sha256": "c94b5ad8591010a53f98b3a5de100d7cba528e865a74f4cc7305b9f757e0b034"
+    },
+    {
+      "path": "docs/yesko-ui/evidence/task17-checkpoint-unzip.log",
+      "size": 49643,
+      "sha256": "d83b6bc60bab55c439626856de6e635de3dcd198e72a629468e37456ae4c70ba"
+    },
+    {
+      "path": "docs/yesko-ui/evidence/task17-compileall.exit",
+      "size": 2,
+      "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+    },
+    {
+      "path": "docs/yesko-ui/evidence/task17-compileall.log",
+      "size": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "docs/yesko-ui/evidence/task17-diff-check.exit",
+      "size": 2,
+      "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+    },
+    {
+      "path": "docs/yesko-ui/evidence/task17-diff-check.log",
+      "size": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "docs/yesko-ui/evidence/task17-final-focused-unittest.exit",
+      "size": 2,
+      "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+    },
+    {
+      "path": "docs/yesko-ui/evidence/task17-final-focused-unittest.log",
+      "size": 1275,
+      "sha256": "4d1080b4913a5229701a433fa8e04ee9880c0c1b4bbceae980633fe89190cc46"
+    },
+    {
+      "path": "docs/yesko-ui/evidence/task17-final-full-unittest.exit",
+      "size": 2,
+      "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+    },
+    {
+      "path": "docs/yesko-ui/evidence/task17-final-full-unittest.log",
+      "size": 26932,
+      "sha256": "0feed8eae2e940294e669a70cb9f8c3bceae83af3884bf77110302e488eb760c"
+    },
+    {
+      "path": "docs/yesko-ui/evidence/task17-final-package.json",
+      "size": 2334,
+      "sha256": "20660ad7da7eaeb7d32e8d41ae9ec44e01751a63191b301dfca07dc8a8bd460f"
+    },
+    {
+      "path": "docs/yesko-ui/evidence/task17-final-qml-imports.json",
+      "size": 795,
+      "sha256": "a350ddcdfc0a891727b1e64f19c02beec8ab62d4af98cced7164dbd177a5dcfc"
+    },
+    {
+      "path": "docs/yesko-ui/evidence/task17-final-qml-lexical.exit",
+      "size": 2,
+      "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+    },
+    {
+      "path": "docs/yesko-ui/evidence/task17-final-qml-lexical.log",
+      "size": 23,
+      "sha256": "37acb29c129f69c4369a0878e621a35beabcf75fa29e7f93a3e68a8380e5aa5e"
+    },
+    {
+      "path": "docs/yesko-ui/evidence/task17-final-svg.log",
+      "size": 52,
+      "sha256": "b8ec182f2885cad627262e927f1550540c19f58319a8b2bacde3b14185c83bc4"
+    },
+    {
+      "path": "docs/yesko-ui/evidence/task17-focused-tests.exit",
+      "size": 2,
+      "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+    },
+    {
+      "path": "docs/yesko-ui/evidence/task17-focused-tests.log",
+      "size": 1275,
+      "sha256": "70a95e8aa653c8454f230ddf6d739358b582053310b9994cd82acea4260bdf8f"
+    },
+    {
+      "path": "docs/yesko-ui/evidence/task17-full-tests.exit",
+      "size": 2,
+      "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+    },
+    {
+      "path": "docs/yesko-ui/evidence/task17-full-tests.log",
+      "size": 26932,
+      "sha256": "4e60d9b9a84c468a5323a5d38bf74d6c7d92e3fe1fbb106f88ba946fdafc50f5"
+    },
+    {
+      "path": "docs/yesko-ui/evidence/task17-package-source.err",
+      "size": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "docs/yesko-ui/evidence/task17-package-source.exit",
+      "size": 2,
+      "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+    },
+    {
+      "path": "docs/yesko-ui/evidence/task17-package-source.json",
+      "size": 2531,
+      "sha256": "77d3811054d173916d2ee37f33df43dea8760d573cf707ad3785b8d95f4e19db"
+    },
+    {
+      "path": "docs/yesko-ui/evidence/task17-post-permission-full-unittest.exit",
+      "size": 2,
+      "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+    },
+    {
+      "path": "docs/yesko-ui/evidence/task17-post-permission-full-unittest.log",
+      "size": 27101,
+      "sha256": "d529f61bb9c2911eebc3a6dd6101d764444f768ffc7f47ccb5fc84ee712f8f15"
+    },
+    {
+      "path": "docs/yesko-ui/evidence/task17-qml-imports.err",
+      "size": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "docs/yesko-ui/evidence/task17-qml-imports.exit",
+      "size": 2,
+      "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+    },
+    {
+      "path": "docs/yesko-ui/evidence/task17-qml-imports.json",
+      "size": 795,
+      "sha256": "a350ddcdfc0a891727b1e64f19c02beec8ab62d4af98cced7164dbd177a5dcfc"
+    },
+    {
+      "path": "docs/yesko-ui/evidence/task17-qml-lexical.exit",
+      "size": 2,
+      "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+    },
+    {
+      "path": "docs/yesko-ui/evidence/task17-qml-lexical.log",
+      "size": 23,
+      "sha256": "37acb29c129f69c4369a0878e621a35beabcf75fa29e7f93a3e68a8380e5aa5e"
+    },
+    {
+      "path": "docs/yesko-ui/evidence/task17-qml-references-after-cleanup.exit",
+      "size": 2,
+      "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+    },
+    {
+      "path": "docs/yesko-ui/evidence/task17-qml-references-after-cleanup.json",
+      "size": 2598,
+      "sha256": "27fbb9d3998dcd51f294df15fc453ce29a65914d38f044b40b8db6d13f8af712"
+    },
+    {
+      "path": "docs/yesko-ui/evidence/task17-qml-references-after-cleanup.log",
+      "size": 45,
+      "sha256": "9fc7aa443439c49a3edc557c573230bd5a3c56b1c4e6537234fdeaa48e5c89c0"
+    },
+    {
+      "path": "docs/yesko-ui/evidence/task17-qmllint.exit",
+      "size": 3,
+      "sha256": "94d5a38598be77593d4781b8fbd74cb4e2cd05bb006b1b531988ab2db90de9c9"
+    },
+    {
+      "path": "docs/yesko-ui/evidence/task17-qmllint.log",
+      "size": 50,
+      "sha256": "f8b4d8052cde8c1dd6f4788e4cf769ba0a1180b820166516cb53c9acc22490e2"
+    },
+    {
+      "path": "docs/yesko-ui/evidence/task17-reproducible-full-unittest.exit",
+      "size": 2,
+      "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+    },
+    {
+      "path": "docs/yesko-ui/evidence/task17-reproducible-full-unittest.log",
+      "size": 27101,
+      "sha256": "5a9da55b7e5094489f5f0788441c222673d357b269436d54a849afe3e4592c6a"
+    },
+    {
+      "path": "docs/yesko-ui/evidence/task17-svg-validation.exit",
+      "size": 2,
+      "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+    },
+    {
+      "path": "docs/yesko-ui/evidence/task17-svg-validation.log",
+      "size": 52,
+      "sha256": "b8ec182f2885cad627262e927f1550540c19f58319a8b2bacde3b14185c83bc4"
+    },
+    {
+      "path": "docs/yesko-ui/task-reports/TASK_01_RESULT.md",
+      "size": 5089,
+      "sha256": "759978fc20b0ee429ce01ace1697222994868facff9ebb4063d007c890220514"
+    },
+    {
+      "path": "docs/yesko-ui/task-reports/TASK_02_RESULT.md",
+      "size": 8620,
+      "sha256": "94a682074ed2c616225b4a17906d97da97830336c37500aadc3f4587dd1d3181"
+    },
+    {
+      "path": "docs/yesko-ui/task-reports/TASK_03_RESULT.md",
+      "size": 4670,
+      "sha256": "c99c9966e9b839bfa7c9a5446c70a05bd035d6ddcec356290105d362e0cb36dc"
+    },
+    {
+      "path": "docs/yesko-ui/task-reports/TASK_04_RESULT.md",
+      "size": 4424,
+      "sha256": "82913b83520c5839e78d44a87e02b1c12876b7519026161ac102f714de27a00e"
+    },
+    {
+      "path": "docs/yesko-ui/task-reports/TASK_05_RESULT.md",
+      "size": 3928,
+      "sha256": "b4929fc4a80c561424f500c16f3bde42beb908c99e6a62378570671c44901bb3"
+    },
+    {
+      "path": "docs/yesko-ui/task-reports/TASK_06_RESULT.md",
+      "size": 5825,
+      "sha256": "6f9eec4b37fc63ea381d4fe27ae0825f4eb1b948e33172bad98590b46aca919a"
+    },
+    {
+      "path": "docs/yesko-ui/task-reports/TASK_07_RESULT.md",
+      "size": 6280,
+      "sha256": "ac27f733cdb41ea3f0db89ea8bd786fba074223e03130c1d23f58e42a8721bd3"
+    },
+    {
+      "path": "docs/yesko-ui/task-reports/TASK_08_RESULT.md",
+      "size": 5086,
+      "sha256": "7b0920eba98aa6809b757945e7052648ee0577b2f97580541abe36f2196b5ff6"
+    },
+    {
+      "path": "docs/yesko-ui/task-reports/TASK_09_RESULT.md",
+      "size": 6010,
+      "sha256": "fe063762315bb3613a556ebd72597eeec81b0d781368941ce5b634eb24f5e92a"
+    },
+    {
+      "path": "docs/yesko-ui/task-reports/TASK_10_RESULT.md",
+      "size": 8297,
+      "sha256": "76d0e862c24cde81c551217c1231058195d618d60f35ceed9777ad9875656068"
+    },
+    {
+      "path": "docs/yesko-ui/task-reports/TASK_11_RESULT.md",
+      "size": 7069,
+      "sha256": "bc2a390a9954d6adb75a67e517e9cbb474244cce469d94089a9b8ceb008d6ff1"
+    },
+    {
+      "path": "docs/yesko-ui/task-reports/TASK_12_RESULT.md",
+      "size": 7876,
+      "sha256": "a8316e91a847139b4404e81193def88a3fb6ea53ea61b7527a7f9ed79591f100"
+    },
+    {
+      "path": "docs/yesko-ui/task-reports/TASK_13_RESULT.md",
+      "size": 7125,
+      "sha256": "f57b050b6fba8401668a282b55841840177452885cd1fbc4c58f114853e47577"
+    },
+    {
+      "path": "docs/yesko-ui/task-reports/TASK_14_RESULT.md",
+      "size": 6100,
+      "sha256": "168c27eb2643c11080ea0663e94f586430f945f77b2e8d15c54e8811dbc1e5c2"
+    },
+    {
+      "path": "docs/yesko-ui/task-reports/TASK_15_RESULT.md",
+      "size": 6035,
+      "sha256": "0bc45a1a2e8371739b70511c403ea1aaaa25360b2e8314013566802ee6dc04e5"
+    },
+    {
+      "path": "docs/yesko-ui/task-reports/TASK_16_RESULT.md",
+      "size": 7096,
+      "sha256": "cea398127bbfd4d87334caf030110dd042e1a27afed2186e9eba8eb625fedf96"
+    },
+    {
+      "path": "docs/yesko-ui/task-reports/TASK_17_RESULT.md",
+      "size": 5074,
+      "sha256": "c9137aac1222347effc7b6015f1fea6a4a3b48e80a05db49de7ed5bb55f0397f"
+    },
+    {
+      "path": "libexec/yesko-auth-broker.c",
+      "size": 6381,
+      "sha256": "9603bf54edd5b6298e3616d0994610a887bfbb5bc5f5c9e1e5134351c78710d8"
+    },
+    {
+      "path": "manifest.json",
+      "size": 2144,
+      "sha256": "2d237938420905e786e41067f5704bd0bf2c87d29dcafbad4bbe3293eb99a267"
+    },
+    {
+      "path": "patches/README.md",
+      "size": 490,
+      "sha256": "66d39f782b06e407fc8e722fd43a7ced05b1a333e7e670d7db5baf0372d9dc1c"
+    },
+    {
+      "path": "qml/yesko/Backend.qml",
+      "size": 30703,
+      "sha256": "c7599579fcf79868597b5030159210454ccb19a5e9be862b9d5777564dbfe308"
+    },
+    {
+      "path": "qml/yesko/CommandRegistry.qml",
+      "size": 4384,
+      "sha256": "af89e6dce1243cf499c51414cf53b3a77eb060228489fa69b61fd1cca83b3690"
+    },
+    {
+      "path": "qml/yesko/ControlCenter.qml",
+      "size": 11409,
+      "sha256": "57018f4fea892decc4f40c270bf507f6337bbc6fb6d46511bc39769f18eaa38c"
+    },
+    {
+      "path": "qml/yesko/NavPane.qml",
+      "size": 8752,
+      "sha256": "19a5ed85d03991345d223ec10e7450f8e8cf427c5e52faa576e6eb958a8fce42"
+    },
+    {
+      "path": "qml/yesko/PageCompRegistry.qml",
+      "size": 429,
+      "sha256": "c5b3d7fb1c016c5fd5b1230c314a9a09890d15e339510d8937394c5c654eec55"
+    },
+    {
+      "path": "qml/yesko/PageRegistry.qml",
+      "size": 1136,
+      "sha256": "7679ba1413fb6549572b53dc77a74c6dbbe77c902c77eed7c1c7ad114d375bcb"
+    },
+    {
+      "path": "qml/yesko/Pages.qml",
+      "size": 5349,
+      "sha256": "86583c055d3e3ff2255a2dc1d72d242993bbdc33ba58f1a380699dc1a4e3c5ec"
+    },
+    {
+      "path": "qml/yesko/WindowFactory.qml",
+      "size": 1744,
+      "sha256": "14601d7b49aec424fb6abbc44aeee3b516224de12505411ee5f1aef4cc6d6bdf"
+    },
+    {
+      "path": "qml/yesko/YeskoIntegration.qml",
+      "size": 620,
+      "sha256": "6b225aec13251f023d1ddbd342506bf82607e1f26f3b222f0591fc60c3c99ab5"
+    },
+    {
+      "path": "qml/yesko/YeskoWindow.qml",
+      "size": 1163,
+      "sha256": "156c8f4b1b3c07d3c9ba040502bdbe5bfaba561d12116bb14a3540a7c2e6a3c0"
+    },
+    {
+      "path": "qml/yesko/assets/ASSET_PIPELINE.md",
+      "size": 3503,
+      "sha256": "c0a33261d79cb9c4af8528320ae8e4987380a61bad43a7079e9b83fab7a2642b"
+    },
+    {
+      "path": "qml/yesko/assets/asset-metadata.json",
+      "size": 13829,
+      "sha256": "6a4b17511d6ba1e0edbc8bb0cf4736733245fdd2d1c6a909225d14d034709f8d"
+    },
+    {
+      "path": "qml/yesko/assets/asset-qa.json",
+      "size": 835,
+      "sha256": "61c345d37189907f55ff32016dedd82d2997ada7fc7ef577101ff8114f2d36eb"
+    },
+    {
+      "path": "qml/yesko/assets/svg/input/input_keyboard_deck_back.svg",
+      "size": 425,
+      "sha256": "37258bb475332878e1a8f36bed8e5a4cacf7e14c13e774be6fc58409066cb3a0"
+    },
+    {
+      "path": "qml/yesko/assets/svg/input/input_keyboard_deck_highlight.svg",
+      "size": 277,
+      "sha256": "a2532759109fe4c97a69167f0cb646f9dc45733cbd8b6064a58393c22da593bd"
+    },
+    {
+      "path": "qml/yesko/assets/svg/input/input_keyboard_deck_surface.svg",
+      "size": 267,
+      "sha256": "7f773ecbc296712e76ebec5530772283caa064ffafb0cd74d5b2c12b641b080a"
+    },
+    {
+      "path": "qml/yesko/assets/svg/input/input_touchpad_frame.svg",
+      "size": 321,
+      "sha256": "4fa7d8361b45542eee9f67ebff52ff86f3bb4273f3b2c2f7dd4146d6fd6c05d3"
+    },
+    {
+      "path": "qml/yesko/assets/svg/maintenance/maintenance_layer_back.svg",
+      "size": 233,
+      "sha256": "58283ac763e4a1f65bc495aefb922baa29aaa050dfdd68eebd9301cbdc3723ec"
+    },
+    {
+      "path": "qml/yesko/assets/svg/maintenance/maintenance_layer_check.svg",
+      "size": 209,
+      "sha256": "bb219090877efeb1994efbd5f16405a47442a8387146050b10bcf62251705a83"
+    },
+    {
+      "path": "qml/yesko/assets/svg/maintenance/maintenance_layer_edge.svg",
+      "size": 184,
+      "sha256": "80149151883d8960c21fda6875bec13c16fcf2ee6e12ee7cc36b9253096666fd"
+    },
+    {
+      "path": "qml/yesko/assets/svg/maintenance/maintenance_layer_error.svg",
+      "size": 190,
+      "sha256": "6389d5bfd5a133be392d8d3f162d833a81f22b80ce7002e5c23a14a501d382bf"
+    },
+    {
+      "path": "qml/yesko/assets/svg/maintenance/maintenance_layer_highlight.svg",
+      "size": 182,
+      "sha256": "b43bdefa6d7de04febbb14126898f5b084140cb70c5f7ee5db77ec29e3c49d98"
+    },
+    {
+      "path": "qml/yesko/assets/svg/maintenance/maintenance_layer_surface.svg",
+      "size": 395,
+      "sha256": "59bb6ee3219023744cc9fcf020aad4f3e2afadf33bca3faf3853fa7bceb8db5d"
+    },
+    {
+      "path": "qml/yesko/assets/svg/maintenance/maintenance_layer_warning.svg",
+      "size": 298,
+      "sha256": "620b49993b6583bb6ba08066a99719a8f48f08e5cb12c670f3f7a1011f6f5012"
+    },
+    {
+      "path": "qml/yesko/assets/svg/maintenance/maintenance_snapshot_card.svg",
+      "size": 301,
+      "sha256": "f73f8e181b023c9fff26306c2585d8ba373aea7c461daec2ee262ee8146a72a1"
+    },
+    {
+      "path": "qml/yesko/assets/svg/maintenance/maintenance_tool_spark.svg",
+      "size": 213,
+      "sha256": "6ac8513811758ab4123c82facefc75f9b1707a2cd9b23252189949998d61a3d8"
+    },
+    {
+      "path": "qml/yesko/assets/svg/network/network_clock_hand.svg",
+      "size": 302,
+      "sha256": "af3a8ddd12444e1fb329407fe4b0e1ff4032ff1b20ec1835b8fc6f9cf8bbfa33"
+    },
+    {
+      "path": "qml/yesko/assets/svg/network/network_clock_ticks.svg",
+      "size": 724,
+      "sha256": "7a6e93143f8d76aa686242fbf87f8a09519c48a8f23a64341bcf83e14589d5a4"
+    },
+    {
+      "path": "qml/yesko/assets/svg/network/network_computer_back.svg",
+      "size": 532,
+      "sha256": "073c695db8d51200dfb8739b17375ce4f0dea9fe30808685ab5236bcd4617e1b"
+    },
+    {
+      "path": "qml/yesko/assets/svg/network/network_computer_glass.svg",
+      "size": 162,
+      "sha256": "7fa330411c86570755d23c4c2650ad6a6dcde445f675964228655da54d11a7d6"
+    },
+    {
+      "path": "qml/yesko/assets/svg/network/network_computer_screen.svg",
+      "size": 310,
+      "sha256": "b94cc408cdd1aec3a840809242a4b41827888b4efc0d36832a35cd69d2c2302b"
+    },
+    {
+      "path": "qml/yesko/assets/svg/network/network_globe_back.svg",
+      "size": 348,
+      "sha256": "7334cef5f31e3d923c39f7341158e74a5befb9624908c9c720983867de3d329e"
+    },
+    {
+      "path": "qml/yesko/assets/svg/network/network_globe_glass.svg",
+      "size": 183,
+      "sha256": "3bb50058af251b7ce659d9048c587efb122b72adc42c6df652b79c05d85ff041"
+    },
+    {
+      "path": "qml/yesko/assets/svg/network/network_globe_grid.svg",
+      "size": 279,
+      "sha256": "01aa0ad59738bdaa3faf0a999dcc96cb501e97d025531664389d32df082750f8"
+    },
+    {
+      "path": "qml/yesko/assets/svg/network/network_lock_body.svg",
+      "size": 528,
+      "sha256": "97ccac0f89a2eafe851fa2960723b19a7c3a9d45b8982e0bac72cab40aa1d7a3"
+    },
+    {
+      "path": "qml/yesko/assets/svg/network/network_lock_shackle.svg",
+      "size": 209,
+      "sha256": "0decac218dad8d2efbfe1b080546024fb637ed8e12bdeaeb49ca02e1c52988f7"
+    },
+    {
+      "path": "qml/yesko/assets/svg/network/network_shield_back.svg",
+      "size": 401,
+      "sha256": "92afef9934f5a0b7d03813d0b9e245445cc6b728dd4059cb63f80c99e2da3161"
+    },
+    {
+      "path": "qml/yesko/assets/svg/network/network_shield_check.svg",
+      "size": 212,
+      "sha256": "41769ae2cc5a735e40b537604886cc00e4aee79374310c75e4defb44140f9504"
+    },
+    {
+      "path": "qml/yesko/assets/svg/network/network_shield_front.svg",
+      "size": 288,
+      "sha256": "902513735cdecce4ffd8615ee02a1b5c9e3aa20f32e53832fa6df82b292aa37a"
+    },
+    {
+      "path": "qml/yesko/assets/svg/network/network_shield_inner.svg",
+      "size": 233,
+      "sha256": "6962af70718043b9c72e6aceb4206d1f2d2e9e157e91a4c7c6bd1e2cc08a1bb9"
+    },
+    {
+      "path": "qml/yesko/assets/svg/network/network_shield_warning.svg",
+      "size": 299,
+      "sha256": "389ed4a92908891fd0298fad9797b024142c7242f181ca768949134e3578a8d8"
+    },
+    {
+      "path": "qml/yesko/assets/svg/optimized/layer_template.svg",
+      "size": 688,
+      "sha256": "f297334e03dd014e56f5e893a91a13d6fe8006ee8d7f65deb08861f28db63e34"
+    },
+    {
+      "path": "qml/yesko/assets/svg/power/power_battery_glass_highlight.svg",
+      "size": 386,
+      "sha256": "0c971c15a62248d86abfed2e2ee9b2a73d48d527c9d7e503bac85b830a47d4b3"
+    },
+    {
+      "path": "qml/yesko/assets/svg/power/power_battery_inner_mask.svg",
+      "size": 150,
+      "sha256": "827a0a29967ac945cca876ebbe6ebba06231e170e23a801f2b83f83dd8f20b9c"
+    },
+    {
+      "path": "qml/yesko/assets/svg/power/power_battery_lightning.svg",
+      "size": 152,
+      "sha256": "6843238acb8b5d2f58619cd74c6d3665c3785379c6d16403883d12042935abcf"
+    },
+    {
+      "path": "qml/yesko/assets/svg/power/power_battery_shadow.svg",
+      "size": 153,
+      "sha256": "b27c104d9380872e9b90635ffa04b3d32044638cd2c50a594db4ced6cba56397"
+    },
+    {
+      "path": "qml/yesko/assets/svg/power/power_battery_shell_back.svg",
+      "size": 389,
+      "sha256": "8b30e1a5e0b46963406af3a8976bc947b9c649aac0394824b6a5e547c6903bc5"
+    },
+    {
+      "path": "qml/yesko/assets/svg/power/power_battery_shell_front.svg",
+      "size": 355,
+      "sha256": "0a10a9d470be8dc310d28ea63dd2d94e286b18ff9f0cfd0b9c96adf88e46687f"
+    },
+    {
+      "path": "qml/yesko/assets/svg/power/power_battery_shield.svg",
+      "size": 371,
+      "sha256": "8e015de9898730a858d29470c9b712cc1ea62981b8ecbb73109e5684833ce0b2"
+    },
+    {
+      "path": "qml/yesko/assets/svg/power/power_battery_terminal.svg",
+      "size": 372,
+      "sha256": "c00eed86e5f2a23e02437ce775751b1b236783d7097cf97c14620cf1afad02f9"
+    },
+    {
+      "path": "qml/yesko/assets/svg/power/power_ring_arrow_forward.svg",
+      "size": 219,
+      "sha256": "9010385cea8562c5f05a7f89b269658b0f26536d6d79ee58f2d6a5f2f21688f4"
+    },
+    {
+      "path": "qml/yesko/assets/svg/power/power_ring_arrow_return.svg",
+      "size": 220,
+      "sha256": "c6f288f8f20462e6d2e5394557114504765b6e41e71e12dbf448be1840caee7a"
+    },
+    {
+      "path": "qml/yesko/assets/svg/power/power_ring_ticks.svg",
+      "size": 1094,
+      "sha256": "9e8b0512e27c134cf7d36655a3ddf0003ce6c1dd38a2778838ae67463b6e7e1b"
+    },
+    {
+      "path": "qml/yesko/assets/svg/source/layer_template.svg",
+      "size": 688,
+      "sha256": "f297334e03dd014e56f5e893a91a13d6fe8006ee8d7f65deb08861f28db63e34"
+    },
+    {
+      "path": "qml/yesko/assets/svg/tools/tools_claude.svg",
+      "size": 342,
+      "sha256": "49bdac438c111794050113df0a2bd51e0d448529488ebc0f0f00eb5a1be7bcd0"
+    },
+    {
+      "path": "qml/yesko/assets/svg/tools/tools_codex.svg",
+      "size": 409,
+      "sha256": "2ca71080d8eed92b21de149337627a0c970229a8978759746780d81c55cf3689"
+    },
+    {
+      "path": "qml/yesko/assets/svg/tools/tools_gemini.svg",
+      "size": 392,
+      "sha256": "69379beb6fb0eafd925858f40d23c7c103099a92dc444812db2d5a2dc9d8806e"
+    },
+    {
+      "path": "qml/yesko/assets/svg/tools/tools_syncthing.svg",
+      "size": 439,
+      "sha256": "b8d8f684d375aa5d65609ca26ead2774d7598de49d46aaf3ebf03cdb535e9ca8"
+    },
+    {
+      "path": "qml/yesko/components/AdvancedDrawer.qml",
+      "size": 1622,
+      "sha256": "20bcdad73814ed5ad8381b3fcd68d8450121cc5385a766f94ab29abf5137ce58"
+    },
+    {
+      "path": "qml/yesko/components/AuthDialog.qml",
+      "size": 5259,
+      "sha256": "9a2d242219cbb7edeca99a67973934a02dcc54f5b7f4deb32e21b79beed26056"
+    },
+    {
+      "path": "qml/yesko/components/AuthSheet.qml",
+      "size": 4770,
+      "sha256": "6202aecfd3bfc2d954c6dceef11f0047fcab0fbf4cf6010ae18915fecd7a8217"
+    },
+    {
+      "path": "qml/yesko/components/CloseTaskDialog.qml",
+      "size": 3724,
+      "sha256": "dd20ae8c5c9365dfd2270dac68244d38616140f2d1ba367c0db426ffd94a9b50"
+    },
+    {
+      "path": "qml/yesko/components/CommandPalette.qml",
+      "size": 4795,
+      "sha256": "00cda1fec54b07a46684d17e6819a0477986e96221512c3e6ab190876692588e"
+    },
+    {
+      "path": "qml/yesko/components/ConfirmSheet.qml",
+      "size": 3820,
+      "sha256": "730ba91372d7810856c1d25794ea3531e13a7fdead6d8585ce36bf6768070238"
+    },
+    {
+      "path": "qml/yesko/components/ConfirmationDialog.qml",
+      "size": 4381,
+      "sha256": "a593fa03cee6b29eebfd41dbfed428f6f09f1c2a7c52326a66967e4c964f6aee"
+    },
+    {
+      "path": "qml/yesko/components/EmptyState.qml",
+      "size": 1382,
+      "sha256": "a08c329aab46aef051d0568b3803e70d2ef54d5e8a2f6012e151cced9706edf4"
+    },
+    {
+      "path": "qml/yesko/components/FocusRing.qml",
+      "size": 487,
+      "sha256": "b89b7b9b98154fafcea005347f5fb4238fee7bc28c392ebc6377c0c23a7a8dd2"
+    },
+    {
+      "path": "qml/yesko/components/GaugeArc.qml",
+      "size": 2298,
+      "sha256": "268062e9f7938e0d2da7dde792d5a7083b7186633059262d3f16d1bc7c839d34"
+    },
+    {
+      "path": "qml/yesko/components/GlassPanel.qml",
+      "size": 3048,
+      "sha256": "fbcacf3c76b135dc1ff1040ca752c576ae9bb9d1362f6bd04094f4d7955b67e1"
+    },
+    {
+      "path": "qml/yesko/components/HeroStage.qml",
+      "size": 248,
+      "sha256": "df1a12dc3eb7cbf34e8af292a943f6fa812473ce184ab877c02e33634c8665c4"
+    },
+    {
+      "path": "qml/yesko/components/InlineMessage.qml",
+      "size": 2162,
+      "sha256": "71258f89ae0767335af16f892b5f648c81883fe0163515336b51d1449e01c2ed"
+    },
+    {
+      "path": "qml/yesko/components/LoadingSkeleton.qml",
+      "size": 709,
+      "sha256": "00c1542da700b6f67fe8cb99e4538d6868f9f56b767c539a1f30f7bc087cf0fb"
+    },
+    {
+      "path": "qml/yesko/components/ModeTile.qml",
+      "size": 2792,
+      "sha256": "63951fb64f61fe27ba7bfda2aa71cff37d72d2832a59e6763dc762be19520a5f"
+    },
+    {
+      "path": "qml/yesko/components/OrbitSelector.qml",
+      "size": 1174,
+      "sha256": "3c77bc04e10ec2d776b6ad6cd19a6ab166f6d96c086522e328f81190aabc42c9"
+    },
+    {
+      "path": "qml/yesko/components/OutputCard.qml",
+      "size": 3495,
+      "sha256": "1f0c8916d78619a1296558cae04c8e22c349621b309fc1fe8dd0e4c190ea554b"
+    },
+    {
+      "path": "qml/yesko/components/PointerCurve.qml",
+      "size": 4409,
+      "sha256": "891819ca5221b3912b58b1847c3fddab42759c61f6e7a550306aa717dc065f6f"
+    },
+    {
+      "path": "qml/yesko/components/ResponsiveGrid.qml",
+      "size": 1017,
+      "sha256": "5192442129e19aa4c3e6c111fc4d7aba90371c9ceaf401b0910b36093c05a135"
+    },
+    {
+      "path": "qml/yesko/components/ScrollCurve.qml",
+      "size": 3039,
+      "sha256": "539d9c9eb84c4311ff0e28e509943cc076b0d2e4e03e515d287d4314f00119b7"
+    },
+    {
+      "path": "qml/yesko/components/StatusBadge.qml",
+      "size": 1798,
+      "sha256": "7d2a98883ed27542e3a08abfa6be0dd1da6edf95d26169374414084e2062144c"
+    },
+    {
+      "path": "qml/yesko/components/StatusNode.qml",
+      "size": 3590,
+      "sha256": "cc17723da040a0d0914b767b7afe942ea8177d8b090ea60bfaa2a4f9c2eafc01"
+    },
+    {
+      "path": "qml/yesko/components/TaskDrawer.qml",
+      "size": 4753,
+      "sha256": "b803f82c52bfbe2411f127412197514c897914cc54bb64fa35ff1454079cf229"
+    },
+    {
+      "path": "qml/yesko/components/TaskPill.qml",
+      "size": 3818,
+      "sha256": "19eb15dd5c23ac35481e15cf71d884681745031287808e0c71d62c844a297d8e"
+    },
+    {
+      "path": "qml/yesko/components/Tooltip.qml",
+      "size": 1025,
+      "sha256": "033fb69d386a23b4c675e1b2a146381357ae8803fb6d16f313f260cea4ae9979"
+    },
+    {
+      "path": "qml/yesko/components/VisualActionButton.qml",
+      "size": 4578,
+      "sha256": "aff2526d6f611abb606cbe3145535d1618a76c5b17b2014309c2f9ba21b89205"
+    },
+    {
+      "path": "qml/yesko/components/VisualIconButton.qml",
+      "size": 2671,
+      "sha256": "9788063acc15bd6f0a49e6cb46aada87080a7b3c80e0d902aa033de122f8510d"
+    },
+    {
+      "path": "qml/yesko/design/AssetPreview.qml",
+      "size": 11233,
+      "sha256": "e0cc16155c0fa7184bf51e15c116147c441b83c0952acd4cb335b425334bee7b"
+    },
+    {
+      "path": "qml/yesko/design/ComponentPreview.qml",
+      "size": 2201,
+      "sha256": "a5d20110dab2215a13fc0c264f38d5746cf31a362242c08af667d864c888885f"
+    },
+    {
+      "path": "qml/yesko/design/DesignMetrics.qml",
+      "size": 6174,
+      "sha256": "b47beec7453de69b080e730ff0de2d5d96e4195213d3f01f2a0aa702428424e6"
+    },
+    {
+      "path": "qml/yesko/design/DesignPreview.qml",
+      "size": 6058,
+      "sha256": "db4475e4458d293ae73e7214687c979dd17c992a7d9f2a6456f992758672e8bb"
+    },
+    {
+      "path": "qml/yesko/design/MotionTokens.qml",
+      "size": 1669,
+      "sha256": "a838fa85ef5fe276c99d82c49b7ce6eb4433bef49511f354e7112a8d9f3277dc"
+    },
+    {
+      "path": "qml/yesko/design/ThemeRoles.qml",
+      "size": 3689,
+      "sha256": "1c02cb9b9db87a806301aa5f3d9061a39660fd5ae54aeced8e9c7122ed9692ff"
+    },
+    {
+      "path": "qml/yesko/pages/InputPage.qml",
+      "size": 25859,
+      "sha256": "78b0e692f8442a0c48a4f0293d8d7c794b2d371816172bafef6a9e631df1b524"
+    },
+    {
+      "path": "qml/yesko/pages/MediaPage.qml",
+      "size": 25172,
+      "sha256": "57783bca9f1a73d89c312211333e90a0222c909a112ce212ab9101407548fb82"
+    },
+    {
+      "path": "qml/yesko/pages/NetworkSecurityPage.qml",
+      "size": 18492,
+      "sha256": "6c41735d977b6cd78e2fc05ea98b94a27726e66fb20f52c3269274e8924a22a6"
+    },
+    {
+      "path": "qml/yesko/pages/OverviewPage.qml",
+      "size": 12660,
+      "sha256": "f1629614f25f3de07c625c93b443fa7b6351f912faf5c2a3f9c0eec30e281e3f"
+    },
+    {
+      "path": "qml/yesko/pages/PowerPage.qml",
+      "size": 18358,
+      "sha256": "1f587c31601801431f3280c0d9d8bc5be704b9678c1b5f716484a693ed01953c"
+    },
+    {
+      "path": "qml/yesko/pages/ToolsPage.qml",
+      "size": 18592,
+      "sha256": "d418deb9310335fdeca1a162ff5ac3376e70f884af4c2e009e72628588d17f06"
+    },
+    {
+      "path": "qml/yesko/pages/UpdatesPage.qml",
+      "size": 26952,
+      "sha256": "56cce362bc10441b548008a903c03c47df331103ea166f4b9add719ed9f19ee1"
+    },
+    {
+      "path": "qml/yesko/visuals/AlignCanvas.qml",
+      "size": 21389,
+      "sha256": "4fb30edd7341a792905181ece2c6f3d0b89a810a57a5174f95837f91c393dda5"
+    },
+    {
+      "path": "qml/yesko/visuals/BatteryHero.qml",
+      "size": 20022,
+      "sha256": "3b2176ad6e9fc4b1d04647560f4b505c1bec756b91d8232ff0da04b3c8b70172"
+    },
+    {
+      "path": "qml/yesko/visuals/CoreOrb.qml",
+      "size": 7891,
+      "sha256": "77e9fa078e6185e5682478af0d1be0123de645c36e0146606e88c3fa4f61d145"
+    },
+    {
+      "path": "qml/yesko/visuals/DownloadVisual.qml",
+      "size": 2898,
+      "sha256": "e5d0bee03ecde3dd86b8e1cdb0eb30456f50757be19e088710d35d192c17342e"
+    },
+    {
+      "path": "qml/yesko/visuals/KeyboardDeck.qml",
+      "size": 8263,
+      "sha256": "195b93ee637efb79ad701509692d2a3da52cfbfed87ee5cf2d4b900fc11297b0"
+    },
+    {
+      "path": "qml/yesko/visuals/LauncherDock.qml",
+      "size": 6248,
+      "sha256": "4cc50773224cbc19a47d69db76095c422944f3b855cef833bd32f99f07c1a9b0"
+    },
+    {
+      "path": "qml/yesko/visuals/LyricsPreview.qml",
+      "size": 8946,
+      "sha256": "d564921d8f0a9c33d4d36c9508e9b851c61e4416d008a6e7a06a9e858207bc9e"
+    },
+    {
+      "path": "qml/yesko/visuals/MaintenanceStack.qml",
+      "size": 11903,
+      "sha256": "0f58bd3c28197f5c1a816cf4ad0cdcf6a9775623e9cff680ac8a7b6b1b6c6e52"
+    },
+    {
+      "path": "qml/yesko/visuals/NetworkShield.qml",
+      "size": 10961,
+      "sha256": "bfdcafafd5cde7bb2aa763063cfa59e10ddf91c50411e3e9e1915af2a82b2519"
+    },
+    {
+      "path": "qml/yesko/visuals/SudoClock.qml",
+      "size": 10228,
+      "sha256": "80016a05fae1139299917a2b95a2f07123840b3feb7b441f59da8f67768549eb"
+    },
+    {
+      "path": "qml/yesko/visuals/TouchpadPreview.qml",
+      "size": 6256,
+      "sha256": "78da4ac7a086a6817cee23d4f3934b2093f9a0b0d54d39a1c562eba4f1d29915"
+    },
+    {
+      "path": "runtime/.gitkeep",
+      "size": 1,
+      "sha256": "01ba4719c80b6fe911b091a7c05124b64eeece964e09c058ef8f9805daca546b"
+    },
+    {
+      "path": "src/yesko_control/__init__.py",
+      "size": 68,
+      "sha256": "cacd98cbf34ab58ccec986087eae4d1115bd57796c3edd855d1f02d486346023"
+    },
+    {
+      "path": "src/yesko_control/cli.py",
+      "size": 4416,
+      "sha256": "4d4a7e4d1f267b3b3c9ca6d6815d7a1918478fc9f1cf878ab959ba7d7adc46a0"
+    },
+    {
+      "path": "src/yesko_control/core.py",
+      "size": 55168,
+      "sha256": "6a0d6507331772bfd4815673b073e3e4a1c3f977a886f37b4c71a0cdfbd3a223"
+    },
+    {
+      "path": "src/yesko_control/update.py",
+      "size": 16488,
+      "sha256": "14a606ccc47884f5639ac5c3953a6397623f7b1255f2d772c9cb7eb0cc082f92"
+    },
+    {
+      "path": "tests/test_backend.py",
+      "size": 11149,
+      "sha256": "c9fdb02628f5017fc8c74fecaa6c39fcfdb63d94e7883302876a9ef6e4731d70"
+    },
+    {
+      "path": "tests/test_integration.py",
+      "size": 4801,
+      "sha256": "bd1b341a6043d3db2d331e3b687a5d9908d42df4bc53fabfdb1e9334f4e2b77c"
+    },
+    {
+      "path": "tests/test_task02_safety_state.py",
+      "size": 6321,
+      "sha256": "50fc2edbf32918179adea720a94bf0e49042c458c2780c96c7fd4800950a9711"
+    },
+    {
+      "path": "tests/test_task03_design_system.py",
+      "size": 5591,
+      "sha256": "e03bf8f5b321de733ba8d3ce388b00e348ab5a21c29fb620eadc26415fa8c56e"
+    },
+    {
+      "path": "tests/test_task04_components_assets.py",
+      "size": 4759,
+      "sha256": "4c057feddcdbbcf67c61a826467c27c991eff462167ae0d8b02133ee5905545a"
+    },
+    {
+      "path": "tests/test_task05_global_shell.py",
+      "size": 5107,
+      "sha256": "3ec734269aa67ba3f702c0a7a7cb9e4ca02f1a62136060fc03f3f9dab16e1ac8"
+    },
+    {
+      "path": "tests/test_task06_home_page.py",
+      "size": 5797,
+      "sha256": "7c3e5bfb85f9b265fa96c2f7bf42d658d03522e36537c06ecc49d23a379cad2e"
+    },
+    {
+      "path": "tests/test_task07_input_page.py",
+      "size": 7062,
+      "sha256": "801b1c94feaca4bcdd1b37f8fbf9e09860b55e34a1ffce021cb21cf90bdf762b"
+    },
+    {
+      "path": "tests/test_task08_media_page.py",
+      "size": 7312,
+      "sha256": "edc94e38eaba44448771d2a3aa002973ffa5e99b629c8a8a4f889acc2bb0e91f"
+    },
+    {
+      "path": "tests/test_task09_power_page.py",
+      "size": 8076,
+      "sha256": "adbd1104fde058bc2ebae822193e06690a48f09627081f3d7c15debe282cbf6b"
+    },
+    {
+      "path": "tests/test_task10_network_security.py",
+      "size": 9880,
+      "sha256": "0e56a6621f0fe667c563df6afecfbd4847fc5596157dfad458aab85cb94fe0a3"
+    },
+    {
+      "path": "tests/test_task11_maintenance.py",
+      "size": 12219,
+      "sha256": "29500345727ed1db22685bda5f6de54308af5f99ad03f68a3dba8d89ad2db8af"
+    },
+    {
+      "path": "tests/test_task12_tools.py",
+      "size": 9508,
+      "sha256": "776dc032c6c5751f44c1bb568fd2464569682e50fd92a7d2c564b780e0cb3ea9"
+    },
+    {
+      "path": "tests/test_task13_assets.py",
+      "size": 8326,
+      "sha256": "f52a1378d99f8e4e5192920c69246fa6e767cb491ddf0215fc4f9244a4a4b12b"
+    },
+    {
+      "path": "tests/test_task14_motion_accessibility.py",
+      "size": 4895,
+      "sha256": "60526e5f6901601a4c5893ff30011e44adc04ea8d858649b27257ee2634ab622"
+    },
+    {
+      "path": "tests/test_task15_normalization_errors.py",
+      "size": 4269,
+      "sha256": "bc19bbd87db8f98a72de25d4a838437ea8dae6a3dc17b2df771de0c04ba39c6c"
+    },
+    {
+      "path": "tests/test_task16_release_qa.py",
+      "size": 5223,
+      "sha256": "a522bd47cf0177025462d655124d2ec85774da8d26e1b2ed76a9197f1e3d3828"
+    },
+    {
+      "path": "tests/test_task17_release.py",
+      "size": 5940,
+      "sha256": "b402e8bb8a01e5ed1643ef035752510643d8fbedf4a0e7bce5aa300dbd6184a1"
+    },
+    {
+      "path": "tests/test_update.py",
+      "size": 5210,
+      "sha256": "61162f6cc5996ac31b1d22da3ebf9505479e414ae670b6ff173c5a80c6244b86"
+    },
+    {
+      "path": "tools/analyze_qml_references.py",
+      "size": 4519,
+      "sha256": "e9cb8b4428874eaa58e1d888c5f2ac61c6f2caf909afe0087d849fc81536ddaa"
+    },
+    {
+      "path": "tools/build_release.py",
+      "size": 4429,
+      "sha256": "63ac8cda3e72915483539c91119e88417043280f66b6b8c496b49842b6cc62a1"
+    },
+    {
+      "path": "tools/generate_static_layout_evidence.py",
+      "size": 19232,
+      "sha256": "b6e9a26b569d2663ef8b4d9320782570332fb8a02b631621d452c19d51c13eef"
+    },
+    {
+      "path": "tools/validate_package.py",
+      "size": 4895,
+      "sha256": "fc7af800dd2b20bd688bbc14e59c9e5fa9289f215cd2f6d8530d3516251aa417"
+    },
+    {
+      "path": "tools/validate_qml_imports.py",
+      "size": 5506,
+      "sha256": "da53bace614c8664ed1ee87321b9f141b6295d3fb81194dcff7008d08582492a"
+    },
+    {
+      "path": "tools/validate_qml_source.py",
+      "size": 3044,
+      "sha256": "f3d3786151f27ffee9572e9b3354718b92b6f45940371fd4a701dec87fd94e91"
+    },
+    {
+      "path": "tools/validate_yesko_assets.py",
+      "size": 7298,
+      "sha256": "1cbb8faa72ec80aef67de831e2e3261f91025d0599e2c480722fed1462e7dc48"
+    },
+    {
+      "path": "tools/verify_release.py",
+      "size": 6193,
+      "sha256": "0660c2ef65a506cca76d3cdc76f9edc19bb190c1a9a93d336eea41e58d8e3ee5"
+    }
+  ],
+  "exclusions": {
+    "directories": [
+      ".git",
+      ".mypy_cache",
+      ".pytest_cache",
+      ".ruff_cache",
+      ".venv",
+      "__pycache__",
+      "checkpoints",
+      "node_modules",
+      "venv"
+    ],
+    "compiledBroker": true,
+    "runtimeGeneratedFiles": true,
+    "nestedCheckpoints": true
+  }
+}

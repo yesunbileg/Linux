@@ -1,0 +1,17 @@
+test_backend_normalizes_only_explicit_dns_fields (tests.test_task10_network_security.Task10NetworkSecurityTests.test_backend_normalizes_only_explicit_dns_fields) ... ok
+test_backend_normalizes_only_explicit_sudo_fields (tests.test_task10_network_security.Task10NetworkSecurityTests.test_backend_normalizes_only_explicit_sudo_fields) ... ok
+test_confirmation_dimensions_and_safe_cancel_contract (tests.test_task10_network_security.Task10NetworkSecurityTests.test_confirmation_dimensions_and_safe_cancel_contract) ... ok
+test_dangerous_changes_use_contextual_confirmation_and_verification (tests.test_task10_network_security.Task10NetworkSecurityTests.test_dangerous_changes_use_contextual_confirmation_and_verification) ... ok
+test_dns_state_visuals_and_context_sensitive_actions (tests.test_task10_network_security.Task10NetworkSecurityTests.test_dns_state_visuals_and_context_sensitive_actions) ... ok
+test_home_focus_and_keyboard_accessibility (tests.test_task10_network_security.Task10NetworkSecurityTests.test_home_focus_and_keyboard_accessibility) ... ok
+test_layout_and_exact_network_canvas_geometry (tests.test_task10_network_security.Task10NetworkSecurityTests.test_layout_and_exact_network_canvas_geometry) ... ok
+test_network_svg_layers_are_valid_original_and_registered (tests.test_task10_network_security.Task10NetworkSecurityTests.test_network_svg_layers_are_valid_original_and_registered) ... ok
+test_packets_pause_hidden_reduced_motion_and_stop_at_failed_shield (tests.test_task10_network_security.Task10NetworkSecurityTests.test_packets_pause_hidden_reduced_motion_and_stop_at_failed_shield) ... ok
+test_registry_uses_dedicated_network_page_without_nine_rows (tests.test_task10_network_security.Task10NetworkSecurityTests.test_registry_uses_dedicated_network_page_without_nine_rows) ... ok
+test_sudo_clock_geometry_labels_and_no_fake_remaining_time (tests.test_task10_network_security.Task10NetworkSecurityTests.test_sudo_clock_geometry_labels_and_no_fake_remaining_time) ... ok
+test_sudo_distinguishes_policy_and_cache (tests.test_task10_network_security.Task10NetworkSecurityTests.test_sudo_distinguishes_policy_and_cache) ... ok
+
+----------------------------------------------------------------------
+Ran 12 tests in 0.003s
+
+OK

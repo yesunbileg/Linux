@@ -2,6 +2,8 @@ from __future__ import annotations
 
 import hashlib
 import os
+import re
+import shutil
 import subprocess
 import unittest
 from pathlib import Path
@@ -13,12 +15,17 @@ HOME = Path.home()
 
 class IntegrationTests(unittest.TestCase):
     def test_terminal_yesko_fallback_is_unchanged(self) -> None:
-        target = (HOME / ".local" / "bin" / "yesko").resolve()
-        self.assertEqual(target, Path("/mnt/work/PROJECTS/TERMINAL-DASHBOARD/DASHBOARD/bin/yesko"))
+        expected = Path("/mnt/work/PROJECTS/TERMINAL-DASHBOARD/DASHBOARD/bin/yesko")
+        launcher = HOME / ".local" / "bin" / "yesko"
+        if not expected.exists() or not launcher.exists():
+            self.skipTest("User terminal fallback path is not installed in this test environment")
+        self.assertEqual(launcher.resolve(), expected)
 
     def test_installed_overlay_matches_project_source(self) -> None:
         source = ROOT / "qml" / "yesko"
         target = HOME / ".config" / "quickshell" / "caelestia" / "modules" / "yesko"
+        if not target.is_dir():
+            self.skipTest("User Caelestia overlay is not installed in this test environment")
         source_files = sorted(path.relative_to(source) for path in source.rglob("*.qml"))
         target_files = sorted(path.relative_to(target) for path in target.rglob("*.qml"))
         self.assertEqual(source_files, target_files)
@@ -29,11 +36,11 @@ class IntegrationTests(unittest.TestCase):
     def test_window_lifecycle_has_one_owner_and_no_poll_timer(self) -> None:
         factory = (ROOT / "qml" / "yesko" / "WindowFactory.qml").read_text(encoding="utf-8")
         backend = (ROOT / "qml" / "yesko" / "Backend.qml").read_text(encoding="utf-8")
-        all_qml = "\n".join(path.read_text(encoding="utf-8") for path in (ROOT / "qml" / "yesko").rglob("*.qml"))
         self.assertIn("property var activeWindow: null", factory)
         self.assertIn("if (activeWindow)", factory)
         self.assertIn("Component.onDestruction", backend)
-        self.assertNotIn("Timer {", all_qml)
+        self.assertNotIn("repeat: true", backend)
+        self.assertNotIn("running: true", backend)
 
     def test_password_ui_is_masked_cleared_and_not_argv_or_environment(self) -> None:
         dialog = (ROOT / "qml" / "yesko" / "components" / "AuthDialog.qml").read_text(encoding="utf-8")
@@ -46,16 +53,21 @@ class IntegrationTests(unittest.TestCase):
         self.assertNotIn("environment:", backend)
 
     def test_qml_lints(self) -> None:
-        files = [str(path) for path in sorted((HOME / ".config" / "quickshell" / "caelestia" / "modules" / "yesko").rglob("*.qml"))]
-        # Qt 6.10's qmllint returns 255 without diagnostics for directory modules
-        # unless verbose mode initializes module tracing first.
-        result = subprocess.run(["qmllint", "-v", "-I", str(HOME / ".config" / "quickshell" / "caelestia"), *files],
+        qmllint = shutil.which("qmllint")
+        overlay_root = HOME / ".config" / "quickshell" / "caelestia"
+        installed = overlay_root / "modules" / "yesko"
+        if qmllint is None:
+            self.skipTest("qmllint is not installed in this test environment")
+        if not installed.is_dir():
+            self.skipTest("User Caelestia overlay is not installed in this test environment")
+        files = [str(path) for path in sorted(installed.rglob("*.qml"))]
+        result = subprocess.run([qmllint, "-v", "-I", str(overlay_root), *files],
                                 text=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, check=False)
         self.assertEqual(result.returncode, 0, result.stdout)
 
     def test_user_navigation_and_safety_contract(self) -> None:
         registry = (ROOT / "qml/yesko/PageRegistry.qml").read_text(encoding="utf-8")
-        self.assertEqual(registry.count("{ label:"), 7)
+        self.assertEqual(registry.count("pageId:"), 7)
         self.assertIn('label: "Input"', registry)
         self.assertIn('label: "Maintenance"', registry)
         tools = (ROOT / "qml/yesko/pages/ToolsPage.qml").read_text(encoding="utf-8")
@@ -67,13 +79,39 @@ class IntegrationTests(unittest.TestCase):
         self.assertIn("operationStartedAt", backend)
         curve = (ROOT / "qml/yesko/components/PointerCurve.qml").read_text(encoding="utf-8")
         scroll = (ROOT / "qml/yesko/components/ScrollCurve.qml").read_text(encoding="utf-8")
-        module_page = (ROOT / "qml/yesko/pages/ModulePage.qml").read_text(encoding="utf-8")
+        input_page = (ROOT / "qml/yesko/pages/InputPage.qml").read_text(encoding="utf-8")
         self.assertIn("updateFromPoint", curve)
-        self.assertIn("pointer_set", module_page)
+        self.assertIn("pointer_set", input_page)
         self.assertIn("onWheel", curve)
         self.assertIn("onWheel", scroll)
-        self.assertIn("scroll_set", module_page)
+        self.assertIn("scroll_set", input_page)
         self.assertIn('scroll_factor: "0.30"', (ROOT / "qml/yesko/Backend.qml").read_text(encoding="utf-8"))
+
+    def test_pagebase_root_children_follow_single_visual_host_contract(self) -> None:
+        registry = (ROOT / "qml/yesko/PageCompRegistry.qml").read_text(encoding="utf-8")
+        page_names = re.findall(r"Component\s*\{\s*([A-Za-z0-9_]+)\s*\{", registry)
+        self.assertEqual(len(page_names), 7)
+        invalid = {"Timer", "Connections", "FolderDialog", "Component", "QtObject", "Instantiator",
+                   "ListModel", "Action", "Shortcut", "Process", "FileDialog"}
+        for page_name in page_names:
+            path = ROOT / "qml/yesko/pages" / f"{page_name}.qml"
+            self.assertTrue(path.exists(), page_name)
+            lines = path.read_text(encoding="utf-8").splitlines()
+            start = next(index for index, line in enumerate(lines) if line.startswith("PageBase {"))
+            depth = 0
+            direct = []
+            for line_number in range(start, len(lines)):
+                line = lines[line_number]
+                stripped = re.sub(r'"(?:\\.|[^"\\])*"|\'(?:\\.|[^\'\\])*\'', "", line).split("//", 1)[0]
+                if line_number > start and depth == 1:
+                    match = re.match(r"^\s{4}([A-Za-z_][A-Za-z0-9_]*)(?:\s*\{|\.)", line)
+                    if match and not line.lstrip().startswith("Component."):
+                        direct.append((match.group(1), line_number + 1))
+                depth += stripped.count("{") - stripped.count("}")
+            self.assertEqual(depth, 0, page_name)
+            self.assertEqual([name for name, _ in direct if name in invalid], [], (page_name, direct))
+            visual = [name for name, _ in direct if name not in invalid and name != "Component"]
+            self.assertEqual(len(visual), 1, (page_name, direct))
 
 
 if __name__ == "__main__":

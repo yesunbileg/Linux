@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 160" role="img">
+  <g id="shadow" fill="#000000" fill-opacity="0.18" transform="translate(0 8)">
+    <rect x="16" y="16" width="224" height="120" rx="28"/>
+  </g>
+  <g id="shell-back" fill="#7F8CA8" fill-opacity="0.26">
+    <rect x="16" y="16" width="224" height="120" rx="28"/>
+  </g>
+  <g id="shell-front" fill="none" stroke="#FFFFFF" stroke-opacity="0.35" stroke-width="2">
+    <rect x="16" y="16" width="224" height="120" rx="28"/>
+  </g>
+  <g id="glass-highlight" fill="#FFFFFF" fill-opacity="0.12">
+    <path d="M44 28h168a16 16 0 0 1 16 16v12H28V44a16 16 0 0 1 16-16z"/>
+  </g>
+</svg>

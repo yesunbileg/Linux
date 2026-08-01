@@ -1,0 +1,7 @@
+qml/yesko/visuals/AlignCanvas.qml: lexical balance OK
+qml/yesko/visuals/LauncherDock.qml: lexical balance OK
+qml/yesko/pages/ToolsPage.qml: lexical balance OK
+qml/yesko/assets/svg/tools/tools_syncthing.svg: XML/viewBox/no-raster/no-text/metadata OK
+qml/yesko/assets/svg/tools/tools_codex.svg: XML/viewBox/no-raster/no-text/metadata OK
+qml/yesko/assets/svg/tools/tools_claude.svg: XML/viewBox/no-raster/no-text/metadata OK
+qml/yesko/assets/svg/tools/tools_gemini.svg: XML/viewBox/no-raster/no-text/metadata OK

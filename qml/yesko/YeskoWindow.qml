@@ -3,6 +3,7 @@ import Quickshell
 import Caelestia.Config
 import qs.components
 import qs.services
+import qs.modules.yesko.design
 
 FloatingWindow {
     id: win
@@ -13,11 +14,13 @@ FloatingWindow {
     surfaceFormat.opaque: false
     implicitWidth: control.implicitWidth
     implicitHeight: control.implicitHeight
-    minimumSize.width: contentItem.Tokens.sizes.nexus.minWidth
-    minimumSize.height: contentItem.Tokens.sizes.nexus.minHeight
+    minimumSize.width: DesignMetrics.minimumWindowWidth
+    minimumSize.height: DesignMetrics.minimumWindowHeight
     contentItem.Config.screen: screen.name
     contentItem.Tokens.screen: screen.name
     title: "YESKO Control Center — " + PageRegistry.pages[control.nState.currentPageIdx].label
+
+    function requestClose(): void { control.requestClose(); }
 
     onVisibleChanged: {
         if (!visible)
@@ -30,7 +33,7 @@ FloatingWindow {
         backend: win.backend
         nState.screen: win.screen
         nState.isWindow: true
-        onClose: win.destroy()
+        onClose: win.requestClose()
     }
 
     Component.onDestruction: WindowFactory.windowClosed(win)

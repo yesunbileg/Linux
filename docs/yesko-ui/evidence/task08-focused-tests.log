@@ -1,0 +1,17 @@
+test_all_extras_are_structured_and_preserved (tests.test_task08_media_page.Task08MediaPageTests.test_all_extras_are_structured_and_preserved) ... ok
+test_download_progress_never_fabricates_percent (tests.test_task08_media_page.Task08MediaPageTests.test_download_progress_never_fabricates_percent) ... ok
+test_download_structure_exact_controls_and_supported_modes (tests.test_task08_media_page.Task08MediaPageTests.test_download_structure_exact_controls_and_supported_modes) ... ok
+test_form_and_page_state_persist (tests.test_task08_media_page.Task08MediaPageTests.test_form_and_page_state_persist) ... ok
+test_geometry_backend_validates_and_persists_real_state (tests.test_task08_media_page.Task08MediaPageTests.test_geometry_backend_validates_and_persists_real_state) ... ok
+test_lyrics_controls_preserve_text_and_backend_features (tests.test_task08_media_page.Task08MediaPageTests.test_lyrics_controls_preserve_text_and_backend_features) ... ok
+test_lyrics_preview_geometry_edit_and_safe_guides (tests.test_task08_media_page.Task08MediaPageTests.test_lyrics_preview_geometry_edit_and_safe_guides) ... ok
+test_media_focus_and_accessibility_contract (tests.test_task08_media_page.Task08MediaPageTests.test_media_focus_and_accessibility_contract) ... ok
+test_media_layout_matches_5_7_blueprint (tests.test_task08_media_page.Task08MediaPageTests.test_media_layout_matches_5_7_blueprint) ... ok
+test_media_states_and_folder_failure_are_explicit (tests.test_task08_media_page.Task08MediaPageTests.test_media_states_and_folder_failure_are_explicit) ... ok
+test_registry_uses_dedicated_media_page (tests.test_task08_media_page.Task08MediaPageTests.test_registry_uses_dedicated_media_page) ... ok
+test_validator_and_start_button_use_same_boolean (tests.test_task08_media_page.Task08MediaPageTests.test_validator_and_start_button_use_same_boolean) ... ok
+
+----------------------------------------------------------------------
+Ran 12 tests in 0.007s
+
+OK

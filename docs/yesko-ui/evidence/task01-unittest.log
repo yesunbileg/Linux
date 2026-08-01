@@ -1,0 +1,75 @@
+test_broker_empty_password_is_cancelled_without_sudo (test_backend.BackendContractTests.test_broker_empty_password_is_cancelled_without_sudo) ... ok
+test_broker_rejects_arbitrary_commands_before_reading_password (test_backend.BackendContractTests.test_broker_rejects_arbitrary_commands_before_reading_password) ... ok
+test_every_status_has_json_contract (test_backend.BackendContractTests.test_every_status_has_json_contract) ... ok
+test_invalid_task_returns_error_without_shell_execution (test_backend.BackendContractTests.test_invalid_task_returns_error_without_shell_execution) ... ok
+test_native_broker_contains_only_fixed_command_routes (test_backend.BackendContractTests.test_native_broker_contains_only_fixed_command_routes) ... ok
+test_password_is_only_forwarded_on_stdin (test_backend.BackendContractTests.test_password_is_only_forwarded_on_stdin) ... ok
+test_privileged_action_rejects_missing_auth_channel (test_backend.BackendContractTests.test_privileged_action_rejects_missing_auth_channel) ... ok
+test_snapshot_is_one_shot_json (test_backend.BackendContractTests.test_snapshot_is_one_shot_json) ... ok
+test_task_cancel_terminates_transient_process_group (test_backend.BackendContractTests.test_task_cancel_terminates_transient_process_group) ... ok
+test_task_error_state_is_structured (test_backend.BackendContractTests.test_task_error_state_is_structured) ... ok
+test_task_loading_progress_and_success (test_backend.BackendContractTests.test_task_loading_progress_and_success) ... ok
+test_timeout_and_log_redaction (test_backend.BackendContractTests.test_timeout_and_log_redaction) ... ok
+test_installed_overlay_matches_project_source (test_integration.IntegrationTests.test_installed_overlay_matches_project_source) ... FAIL
+test_password_ui_is_masked_cleared_and_not_argv_or_environment (test_integration.IntegrationTests.test_password_ui_is_masked_cleared_and_not_argv_or_environment) ... ok
+test_qml_lints (test_integration.IntegrationTests.test_qml_lints) ... ERROR
+test_terminal_yesko_fallback_is_unchanged (test_integration.IntegrationTests.test_terminal_yesko_fallback_is_unchanged) ... FAIL
+test_user_navigation_and_safety_contract (test_integration.IntegrationTests.test_user_navigation_and_safety_contract) ... ok
+test_window_lifecycle_has_one_owner_and_no_poll_timer (test_integration.IntegrationTests.test_window_lifecycle_has_one_owner_and_no_poll_timer) ... ok
+test_incompatibility_stops_before_package_update (test_update.UpdateWorkflowTests.test_incompatibility_stops_before_package_update) ... ok
+test_partial_failure_offers_rollback_and_restore_works (test_update.UpdateWorkflowTests.test_partial_failure_offers_rollback_and_restore_works) ... ok
+test_reapply_is_idempotent_and_singleton_markers_do_not_duplicate (test_update.UpdateWorkflowTests.test_reapply_is_idempotent_and_singleton_markers_do_not_duplicate) ... ok
+test_successful_fake_update_snapshots_reapplies_and_verifies (test_update.UpdateWorkflowTests.test_successful_fake_update_snapshots_reapplies_and_verifies) ... ok
+
+======================================================================
+ERROR: test_qml_lints (test_integration.IntegrationTests.test_qml_lints)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/mnt/data/YESKO-CONTROL-CENTER-WORK/YESKO-CONTROL-CENTER/tests/test_integration.py", line 52, in test_qml_lints
+    result = subprocess.run(["qmllint", "-v", "-I", str(HOME / ".config" / "quickshell" / "caelestia"), *files],
+                            text=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, check=False)
+  File "/usr/lib/python3.13/subprocess.py", line 554, in run
+    with Popen(*popenargs, **kwargs) as process:
+         ~~~~~^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.13/subprocess.py", line 1039, in __init__
+    self._execute_child(args, executable, preexec_fn, close_fds,
+    ~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+                        pass_fds, cwd, env,
+                        ^^^^^^^^^^^^^^^^^^^
+    ...<5 lines>...
+                        gid, gids, uid, umask,
+                        ^^^^^^^^^^^^^^^^^^^^^^
+                        start_new_session, process_group)
+                        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.13/subprocess.py", line 1972, in _execute_child
+    raise child_exception_type(errno_num, err_msg, err_filename)
+FileNotFoundError: [Errno 2] No such file or directory: 'qmllint'
+
+======================================================================
+FAIL: test_installed_overlay_matches_project_source (test_integration.IntegrationTests.test_installed_overlay_matches_project_source)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/mnt/data/YESKO-CONTROL-CENTER-WORK/YESKO-CONTROL-CENTER/tests/test_integration.py", line 24, in test_installed_overlay_matches_project_source
+    self.assertEqual(source_files, target_files)
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: Lists differ: [PosixPath('Backend.qml'), PosixPath('Cont[734 chars]ml')] != []
+
+First list contains 22 additional elements.
+First extra element 0:
+PosixPath('Backend.qml')
+
+Diff is 852 characters long. Set self.maxDiff to None to see it.
+
+======================================================================
+FAIL: test_terminal_yesko_fallback_is_unchanged (test_integration.IntegrationTests.test_terminal_yesko_fallback_is_unchanged)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/mnt/data/YESKO-CONTROL-CENTER-WORK/YESKO-CONTROL-CENTER/tests/test_integration.py", line 17, in test_terminal_yesko_fallback_is_unchanged
+    self.assertEqual(target, Path("/mnt/work/PROJECTS/TERMINAL-DASHBOARD/DASHBOARD/bin/yesko"))
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: PosixPath('/home/oai/.local/bin/yesko') != PosixPath('/mnt/work/PROJECTS/TERMINAL-DASHBOARD/DASHBOARD/bin/yesko')
+
+----------------------------------------------------------------------
+Ran 22 tests in 12.176s
+
+FAILED (failures=2, errors=1)

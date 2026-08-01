@@ -16,11 +16,54 @@ from dataclasses import dataclass
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Iterable, Iterator, Mapping
+from urllib.parse import urlsplit
 
 
 class ControlError(RuntimeError):
     """Expected, user-facing backend failure."""
 
+
+
+
+def is_valid_http_url(raw: str) -> bool:
+    """Return True for a concrete HTTP(S) resource URL with no whitespace."""
+    text = raw.strip()
+    if not text or any(char.isspace() for char in text):
+        return False
+    try:
+        parsed = urlsplit(text)
+    except ValueError:
+        return False
+    return parsed.scheme.lower() in {"http", "https"} and bool(parsed.netloc) and bool(parsed.path and parsed.path != "/")
+
+
+_DOWNLOAD_EXTRA_NAMES = ("subs", "thumbnail", "cover")
+_LEGACY_DOWNLOAD_EXTRAS = {
+    "none": frozenset(),
+    "subs": frozenset({"subs"}),
+    "thumbnail": frozenset({"thumbnail"}),
+    "cover": frozenset({"cover"}),
+    "thumbnail-subs": frozenset({"thumbnail", "subs"}),
+    "cover-thumbnail": frozenset({"cover", "thumbnail"}),
+    "cover-subs": frozenset({"cover", "subs"}),
+    "cover-thumbnail-subs": frozenset({"cover", "thumbnail", "subs"}),
+}
+
+
+def normalize_download_extras(raw: str) -> str:
+    """Normalize legacy and comma-separated extras to a stable ordered value."""
+    text = raw.strip().lower()
+    if not text or text == "none":
+        selected: set[str] = set()
+    elif text in _LEGACY_DOWNLOAD_EXTRAS:
+        selected = set(_LEGACY_DOWNLOAD_EXTRAS[text])
+    else:
+        selected = {part.strip() for part in text.split(",") if part.strip()}
+    unknown = selected.difference(_DOWNLOAD_EXTRA_NAMES)
+    if unknown:
+        raise ControlError("invalid download extras: " + ", ".join(sorted(unknown)))
+    ordered = [name for name in _DOWNLOAD_EXTRA_NAMES if name in selected]
+    return ",".join(ordered) if ordered else "none"
 
 def project_root() -> Path:
     return Path(os.environ.get("YESKO_CONTROL_ROOT", Path(__file__).resolve().parents[2])).resolve()
@@ -129,6 +172,135 @@ def command_payload(result: CommandResult, *, module: str, action: str) -> dict[
         "updated_at": utc_now(),
     }
 
+
+
+
+def _normalized_state(value: Any, ok: bool) -> str:
+    state = str(value or ("success" if ok else "error")).lower()
+    if state in {"pass", "passed", "healthy", "ready"}:
+        return "ready"
+    if state in {"warn", "warning", "degraded", "partial"}:
+        return "warning"
+    if state in {"fail", "failed", "incompatible"}:
+        return "error"
+    return state
+
+
+def _status_human_summary(payload: Mapping[str, Any]) -> str:
+    if payload.get("summary"):
+        return str(payload["summary"])
+    module = str(payload.get("module", "system"))
+    if payload.get("ok") is False or _normalized_state(payload.get("state"), False) == "error":
+        labels = {
+            "hotkeys": "Text shortcuts could not be checked.",
+            "touchpad": "Touchpad settings could not be checked.",
+            "media": "Lyrics settings could not be checked.",
+            "downloads": "Download tools could not be checked.",
+            "battery": "Battery status could not be read.",
+            "network": "Network and security status could not be checked.",
+            "updates": "Update compatibility could not be checked.",
+            "tools": "Tool availability could not be checked.",
+            "health": "Diagnostics could not be completed.",
+        }
+        return labels.get(module, "System status could not be checked.")
+    if module == "hotkeys":
+        return f"{int(payload.get('count', 0))} text shortcuts ready." if payload.get("enabled") else "Text shortcuts are off."
+    if module == "touchpad":
+        return "Touchpad gestures are ready." if payload.get("enabled") else "Touchpad gestures are off."
+    if module == "media":
+        return "Floating lyrics are visible." if payload.get("floating_visible") else "Floating lyrics are hidden."
+    if module == "downloads":
+        return "Download tools are ready."
+    if module == "battery":
+        capacity = payload.get("capacity")
+        mode = "Safe 80%" if payload.get("end_threshold") == 80 else "Full 100%" if payload.get("end_threshold") == 100 else "Battery mode ready"
+        return f"Battery {capacity}% · {mode}." if isinstance(capacity, int) else f"{mode}."
+    if module == "network":
+        dns = payload.get("dns", {}) if isinstance(payload.get("dns"), dict) else {}
+        if dns.get("healthy") is False:
+            return "DNS needs attention."
+        if dns.get("managed") is True:
+            return "Managed DNS is protected."
+        if dns.get("managed") is False:
+            return "Standard DNS is active."
+        return "Network status is ready."
+    if module == "updates":
+        return "YESKO integration is compatible." if payload.get("compatibility", {}).get("ok", payload.get("ok")) else "YESKO integration needs attention."
+    if module == "tools":
+        tools = payload.get("tools", {}) if isinstance(payload.get("tools"), dict) else {}
+        return f"{sum(bool(value) for value in tools.values())} tools available."
+    if module == "health":
+        return "Diagnostics completed."
+    return "Status is ready."
+
+
+def _action_human_summary(payload: Mapping[str, Any]) -> str:
+    module = str(payload.get("module", "system"))
+    action = str(payload.get("action", "action"))
+    success = payload.get("ok") is not False and _normalized_state(payload.get("state"), True) not in {"error", "cancelled"}
+    if success:
+        exact = {
+            ("battery", "safe"): "Safe 80% battery mode is active.",
+            ("battery", "full"): "Full 100% battery mode is active.",
+            ("battery", "auto"): "Automatic 100% to 80% battery mode is active.",
+            ("network", "dns_on"): "Managed DNS was enabled.",
+            ("network", "dns_off"): "Standard DNS was restored.",
+            ("network", "dns_rollback"): "The previous DNS configuration was restored.",
+            ("network", "dns_check"): "DNS test completed.",
+            ("network", "sudo_lock"): "Administrator access was locked now.",
+            ("hotkeys", "snippet_save"): "Text shortcut saved.",
+            ("hotkeys", "snippet_delete"): "Text shortcut deleted.",
+            ("downloads", "download"): "Download completed.",
+            ("tools", "align"): "Frame alignment completed.",
+            ("updates", "backup"): "Safety backup created.",
+            ("updates", "rollback"): "Selected backup restored.",
+        }
+        return exact.get((module, action), str(payload.get("output") or "Action completed."))
+    exact = {
+        "battery": "Battery mode could not be changed. The previous confirmed mode remains shown. Review details, then try again.",
+        "network": "The network or security change was not confirmed. Current status will be refreshed before another attempt.",
+        "downloads": "Download did not complete. A partial file may remain in the selected folder. Review details before retrying.",
+        "hotkeys": "The text shortcut was not saved. Your unsaved text remains in the editor.",
+        "touchpad": "Touchpad settings were not changed. Review details, then try again.",
+        "updates": "Maintenance did not complete. Review the safety backup and technical details before retrying.",
+        "health": "Diagnostics did not complete. No repair was applied automatically.",
+        "tools": "The tool action did not complete. Review details and availability before retrying.",
+        "media": "Lyrics settings were not changed. The last confirmed layout remains active.",
+    }
+    return exact.get(module, "The action did not complete. Review technical details, then try again.")
+
+
+def normalize_ui_payload(payload: Mapping[str, Any], *, request_id: int | None = None) -> dict[str, Any]:
+    """Add one stable UI envelope while retaining compatibility fields."""
+    if all(key in payload for key in ("data", "humanSummary", "technicalDetails", "errorCode", "updatedAt", "requestId")):
+        result = dict(payload)
+        if request_id is not None:
+            result["requestId"] = request_id
+        return result
+    result = dict(payload)
+    ok = result.get("ok") is not False
+    state = _normalized_state(result.get("state"), ok)
+    technical = redact(str(result.get("technicalDetails") or result.get("output") or result.get("error") or ""))
+    updated = str(result.get("updatedAt") or result.get("updated_at") or utc_now())
+    action_name = str(result.get("action", "status"))
+    if result.get("humanSummary"):
+        summary = str(result["humanSummary"])
+    elif state in {"running", "loading", "waiting", "auth", "confirming"}:
+        summary = str(result.get("message") or result.get("stage") or "Working")
+    else:
+        summary = str(_status_human_summary(result) if action_name == "status" or action_name.endswith("_status") else _action_human_summary(result))
+    excluded = {"data", "humanSummary", "technicalDetails", "errorCode", "updatedAt", "requestId"}
+    data = {key: value for key, value in result.items() if key not in excluded and key not in {"output", "error"}}
+    result.update(
+        state=state,
+        data=data,
+        updatedAt=updated,
+        requestId=request_id,
+        errorCode=str(result.get("errorCode") or result.get("error_code") or result.get("exit_code") or ""),
+        humanSummary=summary,
+        technicalDetails=technical,
+    )
+    return result
 
 def _command(name: str) -> str:
     commands = load_manifest().get("commands", {})
@@ -277,15 +449,122 @@ def battery_status() -> dict[str, Any]:
     payload = _status_from_command("battery", [_command("battery"), "status"])
     match = re.search(r"battery:\s*([0-9?]+)%?,\s*(.+)", payload["output"], re.I)
     thresholds = re.search(r"thresholds:\s*start\s*(\d+)%?,\s*stop\s*(\d+)%?", payload["output"], re.I)
+    capacity = int(match.group(1)) if match and match.group(1).isdigit() else None
+    start_threshold = int(thresholds.group(1)) if thresholds else None
+    end_threshold = int(thresholds.group(2)) if thresholds else None
+    normalized_output = payload["output"].lower()
+    full_mode = "100 mode: on" in normalized_output
+    auto_mode = "armed" in normalized_output
+    mode = "auto" if auto_mode else "full" if full_mode else "safe" if end_threshold is not None and end_threshold <= 85 else "unknown"
     payload.update(
-        capacity=int(match.group(1)) if match and match.group(1).isdigit() else None,
+        capacity=capacity,
         charging_state=match.group(2) if match else "unknown",
-        start_threshold=int(thresholds.group(1)) if thresholds else None,
-        end_threshold=int(thresholds.group(2)) if thresholds else None,
-        full_mode="100 mode: ON" in payload["output"],
-        auto_mode="armed" in payload["output"],
+        start_threshold=start_threshold,
+        end_threshold=end_threshold,
+        full_mode=full_mode,
+        auto_mode=auto_mode,
+        mode=mode,
+        protection_active=mode == "safe",
     )
     return payload
+
+
+def _explicit_status_bool(output: str, labels: tuple[str, ...], true_words: tuple[str, ...],
+                          false_words: tuple[str, ...]) -> bool | None:
+    """Read only explicitly labelled status values; unknown wording remains unknown."""
+    for label in labels:
+        match = re.search(rf"(?im)^\s*{label}\s*[:=]\s*([^\n]+)$", output)
+        if not match:
+            continue
+        value = match.group(1).strip().lower()
+        if any(re.search(rf"\b{word}\b", value) for word in true_words):
+            return True
+        if any(re.search(rf"\b{word}\b", value) for word in false_words):
+            return False
+    return None
+
+
+def _normalize_dns_status(result: CommandResult) -> dict[str, Any]:
+    payload = command_payload(result, module="network", action="dns_status")
+    output = result.output
+    managed = _explicit_status_bool(
+        output,
+        (r"managed(?:\s+dns)?", r"managed\s+policy"),
+        ("on", "enabled", "active", "yes"),
+        ("off", "disabled", "inactive", "no"),
+    )
+    healthy = _explicit_status_bool(
+        output,
+        (r"health", r"dns\s+(?:test|check)", r"resolver\s+health"),
+        ("pass", "ok", "healthy", "working", "success"),
+        ("fail", "failed", "error", "unhealthy", "broken"),
+    )
+    if not result.ok:
+        healthy = False
+    provider_match = re.search(r"(?im)^\s*(?:provider|resolver)\s*[:=]\s*([^\n]+)$", output)
+    rollback_available = _explicit_status_bool(
+        output,
+        (r"rollback", r"backup"),
+        ("available", "yes", "ready", "present"),
+        ("unavailable", "no", "missing", "none"),
+    )
+    summary = (
+        "DNS unavailable" if not result.ok
+        else "Protected" if managed is True and healthy is True
+        else "DNS needs attention" if managed is True and healthy is False
+        else "Managed DNS" if managed is True
+        else "Standard DNS" if managed is False
+        else "Checking"
+    )
+    payload.update(
+        managed=managed,
+        healthy=healthy,
+        provider=provider_match.group(1).strip() if provider_match else None,
+        rollback_available=rollback_available,
+        summary=summary,
+    )
+    return normalize_ui_payload(payload)
+
+
+def _normalize_sudo_status(result: CommandResult) -> dict[str, Any]:
+    payload = command_payload(result, module="network", action="sudo_status")
+    output = result.output
+    policy_match = re.search(
+        r"(?im)^\s*(?:timeout|policy|cache\s+timeout)\s*[:=]\s*(default|\d+)\s*(?:min(?:ute)?s?)?\s*$",
+        output,
+    )
+    policy_minutes: int | None = None
+    policy_default: bool | None = None
+    if policy_match:
+        value = policy_match.group(1).lower()
+        policy_default = value == "default"
+        policy_minutes = None if policy_default else int(value)
+    cache_active = _explicit_status_bool(
+        output,
+        (r"cache", r"session", r"ticket"),
+        ("active", "valid", "open", "yes"),
+        ("inactive", "invalid", "closed", "expired", "no"),
+    )
+    remaining_match = re.search(
+        r"(?im)^\s*(?:remaining|time\s+remaining)\s*[:=]\s*(\d+)\s*(?:min(?:ute)?s?)\s*$",
+        output,
+    )
+    remaining_minutes = int(remaining_match.group(1)) if remaining_match else None
+    summary = (
+        "Sudo status unavailable" if not result.ok
+        else "Default policy" if policy_default is True
+        else f"{policy_minutes} min policy" if policy_minutes is not None
+        else "Policy unknown"
+    )
+    payload.update(
+        policy_minutes=policy_minutes,
+        policy_default=policy_default,
+        cache_active=cache_active,
+        remaining_minutes=remaining_minutes,
+        remaining_reliable=remaining_minutes is not None,
+        summary=summary,
+    )
+    return normalize_ui_payload(payload)
 
 
 def network_status() -> dict[str, Any]:
@@ -297,8 +576,8 @@ def network_status() -> dict[str, Any]:
         "action": "status",
         "state": "ready" if dns.ok and sudo.ok else "degraded",
         "health": "pass" if dns.ok and sudo.ok else "warn",
-        "dns": command_payload(dns, module="network", action="dns_status"),
-        "sudo": command_payload(sudo, module="network", action="sudo_status"),
+        "dns": _normalize_dns_status(dns),
+        "sudo": _normalize_sudo_status(sudo),
         "updated_at": utc_now(),
     }
 
@@ -334,10 +613,64 @@ def integration_check() -> dict[str, Any]:
     return {"ok": all(checks.values()), "checks": checks}
 
 
+def _snapshot_status_record(path: Path) -> dict[str, Any]:
+    metadata_path = path / "snapshot.json"
+    try:
+        metadata = json.loads(metadata_path.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError):
+        return {
+            "id": path.name,
+            "path": str(path),
+            "created_at": None,
+            "complete": False,
+            "size_bytes": None,
+            "size_reliable": False,
+            "affected_paths": [],
+            "missing_archives": 1,
+            "excludes_media_libraries": True,
+        }
+
+    records = metadata.get("paths")
+    valid_schema = metadata.get("schema") == 1 and isinstance(records, list)
+    affected_paths: list[str] = []
+    missing_archives = 0
+    if valid_schema:
+        for record in records:
+            if not isinstance(record, dict) or not isinstance(record.get("source"), str):
+                valid_schema = False
+                continue
+            source = record["source"]
+            affected_paths.append(source)
+            if record.get("present"):
+                archived = path / "files" / source.lstrip("/")
+                if not archived.exists() and not archived.is_symlink():
+                    missing_archives += 1
+    size = metadata.get("size_bytes")
+    size_reliable = isinstance(size, int) and size >= 0
+    return {
+        "id": path.name,
+        "path": str(path),
+        "created_at": metadata.get("created_at"),
+        "complete": bool(valid_schema and missing_archives == 0),
+        "size_bytes": size if size_reliable else None,
+        "size_reliable": size_reliable,
+        "affected_paths": affected_paths,
+        "missing_archives": missing_archives,
+        "excludes_media_libraries": bool(metadata.get("excludes_media_libraries", True)),
+    }
+
+
 def updates_status() -> dict[str, Any]:
     check = integration_check()
-    snapshot_root = Path(os.path.expanduser(load_manifest()["snapshot"]["root"]))
-    snapshots = sorted((path for path in snapshot_root.glob("*") if path.is_dir()), reverse=True) if snapshot_root.exists() else []
+    configured_root = os.environ.get("YESKO_SNAPSHOT_ROOT", load_manifest()["snapshot"]["root"])
+    snapshot_root = Path(os.path.expanduser(configured_root))
+    snapshot_paths = sorted(
+        (path for path in snapshot_root.glob("*") if path.is_dir() and (path / "snapshot.json").is_file()),
+        reverse=True,
+    ) if snapshot_root.exists() else []
+    all_snapshots = [_snapshot_status_record(path) for path in snapshot_paths]
+    snapshots = all_snapshots[:3]
+    complete_snapshots = [item for item in all_snapshots if item["complete"]]
     return {
         "ok": check["ok"],
         "module": "updates",
@@ -346,32 +679,162 @@ def updates_status() -> dict[str, Any]:
         "health": "pass" if check["ok"] else "fail",
         "versions": _package_versions(),
         "compatibility": check,
-        "last_backup": str(snapshots[0]) if snapshots else None,
-        "rollback_available": bool(snapshots),
+        "snapshots": snapshots,
+        "last_backup": snapshots[0]["path"] if snapshots else None,
+        "last_complete_backup": complete_snapshots[0]["path"] if complete_snapshots else None,
+        "rollback_available": bool(complete_snapshots),
+        "snapshot_root": str(snapshot_root),
+        "updated_at": utc_now(),
+    }
+
+
+def _natural_sort_key(path: Path) -> list[Any]:
+    return [int(part) if part.isdigit() else part.lower() for part in re.split(r"(\d+)", path.name)]
+
+
+def _png_dimensions(path: Path) -> tuple[int | None, int | None]:
+    try:
+        header = path.read_bytes()[:24]
+    except OSError:
+        return None, None
+    if len(header) >= 24 and header[:8] == b"\x89PNG\r\n\x1a\n" and header[12:16] == b"IHDR":
+        return int.from_bytes(header[16:20], "big"), int.from_bytes(header[20:24], "big")
+    return None, None
+
+
+def frame_list(source: str, *, limit: int = 500) -> dict[str, Any]:
+    folder = Path(_validate_path(source)).resolve()
+    safe_limit = max(1, min(int(limit), 2_000))
+    try:
+        candidates = sorted(
+            (path for path in folder.iterdir() if path.is_file() and path.suffix.lower() == ".png"),
+            key=_natural_sort_key,
+        )
+    except OSError as error:
+        raise ControlError(f"frame folder could not be read: {folder}") from error
+
+    readable: list[tuple[Path, int, int]] = []
+    invalid: list[str] = []
+    for path in candidates:
+        width, height = _png_dimensions(path)
+        if width is None or height is None or width <= 0 or height <= 0:
+            invalid.append(path.name)
+            continue
+        readable.append((path, width, height))
+
+    frames = [
+        {
+            "index": index + 1,
+            "name": path.name,
+            "path": str(path.resolve()),
+            "width": width,
+            "height": height,
+        }
+        for index, (path, width, height) in enumerate(readable[:safe_limit])
+    ]
+    return {
+        "ok": True,
+        "module": "tools",
+        "action": "frame_list",
+        "state": "success",
+        "source": str(folder),
+        "frames": frames,
+        "count": len(readable),
+        "discovered": len(candidates),
+        "returned": len(frames),
+        "invalid_count": len(invalid),
+        "invalid_names": invalid[:20],
+        "truncated": len(readable) > safe_limit,
         "updated_at": utc_now(),
     }
 
 
 def tools_status() -> dict[str, Any]:
     tools = {name: Path(_command(name)).exists() for name in ("align", "doctor")}
-    tools.update(syncthing=shutil.which("syncthing") is not None)
-    tools["ai_cli"] = any(shutil.which(name) for name in ("codex", "claude", "gemini"))
+    tools.update(
+        syncthing=shutil.which("syncthing") is not None,
+        codex=shutil.which("codex") is not None,
+        claude=shutil.which("claude") is not None,
+        gemini=shutil.which("gemini") is not None,
+        terminal=(shutil.which("foot") or shutil.which("kitty")) is not None,
+    )
+    tools["ai_cli"] = any(tools[name] for name in ("codex", "claude", "gemini"))
+    required_ok = all(tools[name] for name in ("align", "doctor"))
     checklist_path = load_manifest().get("state", {}).get("other_checklist", "")
     checklist = _read_json(checklist_path, {"items": []}).get("items", [])
     return {
-        "ok": all(tools.values()),
+        "ok": required_ok,
         "module": "tools",
         "action": "status",
-        "state": "ready" if all(tools.values()) else "degraded",
-        "health": "pass" if all(tools.values()) else "warn",
+        "state": "ready" if required_ok else "degraded",
+        "health": "pass" if required_ok else "warn",
         "tools": tools,
+        "required_ok": required_ok,
         "checklist": checklist,
         "updated_at": utc_now(),
     }
 
 
+_DIAGNOSTIC_MODULES = ("input", "media", "power", "network", "maintenance", "tools", "core")
+
+
+def _diagnostic_module(label: str) -> str | None:
+    text = re.sub(r"[^a-z0-9]+", " ", label.lower()).strip()
+    groups = {
+        "input": ("input", "hotkey", "hotkeys", "touchpad", "gesture", "keyboard", "snippet"),
+        "media": ("media", "lyrics", "download", "downloads", "yt dlp", "audio", "video"),
+        "power": ("power", "battery", "charge", "charging"),
+        "network": ("network", "dns", "sudo", "resolver", "internet"),
+        "maintenance": ("maintenance", "update", "updates", "overlay", "integration", "caelestia", "quickshell", "backup", "rollback"),
+        "tools": ("tools", "tool", "syncthing", "codex", "claude", "gemini", "align"),
+        "core": ("core", "overall", "system", "yesko"),
+    }
+    for module, terms in groups.items():
+        if any(re.search(rf"\b{re.escape(term)}\b", text) for term in terms):
+            return module
+    return None
+
+
+def _diagnostic_state(value: str) -> str | None:
+    text = value.lower().strip()
+    if re.search(r"\b(pass|passed|ok|healthy|success|successful)\b", text):
+        return "pass"
+    if re.search(r"\b(warn|warning|degraded|partial|attention)\b", text):
+        return "warning"
+    if re.search(r"\b(fail|failed|error|broken|unhealthy)\b", text):
+        return "fail"
+    return None
+
+
+def diagnostic_checks_from_output(output: str) -> dict[str, str]:
+    checks = {module: "not_checked" for module in _DIAGNOSTIC_MODULES}
+    rank = {"not_checked": 0, "pass": 1, "warning": 2, "fail": 3}
+    for raw in output.splitlines():
+        line = raw.strip().strip("[]")
+        if not line:
+            continue
+        label = ""
+        state_text = ""
+        prefix = re.match(r"^(pass(?:ed)?|ok|healthy|success(?:ful)?|warn(?:ing)?|degraded|fail(?:ed)?|error|broken)\b[\s:=-]+(.+)$", line, re.I)
+        if prefix:
+            state_text, label = prefix.group(1), prefix.group(2)
+        else:
+            labelled = re.match(r"^(.+?)[\s]*[:=|>-][\s]*(pass(?:ed)?|ok|healthy|success(?:ful)?|warn(?:ing)?|degraded|fail(?:ed)?|error|broken)(?:\b.*)?$", line, re.I)
+            if labelled:
+                label, state_text = labelled.group(1), labelled.group(2)
+        if not label:
+            continue
+        module = _diagnostic_module(label)
+        state = _diagnostic_state(state_text)
+        if module and state and rank[state] > rank[checks[module]]:
+            checks[module] = state
+    return checks
+
+
 def health_status() -> dict[str, Any]:
-    return _status_from_command("health", [_command("doctor"), "--self-test"], timeout=30)
+    payload = _status_from_command("health", [_command("doctor"), "--self-test"], timeout=30)
+    payload["checks"] = diagnostic_checks_from_output(payload.get("output", ""))
+    return payload
 
 
 STATUS_HANDLERS = {
@@ -391,16 +854,55 @@ def status(module: str) -> dict[str, Any]:
     handler = STATUS_HANDLERS.get(module)
     if handler is None:
         raise ControlError(f"unknown module: {module}")
-    return handler()
+    return normalize_ui_payload(handler())
 
+
+
+def ui_preferences() -> dict[str, Any]:
+    """Return a conservative UI preference snapshot without guessing.
+
+    An explicit YESKO_REDUCED_MOTION value wins. When it is absent, common
+    user-owned desktop configuration files are inspected. Unknown stays full
+    motion rather than claiming that the operating system requested reduction.
+    """
+    truthy = {"1", "true", "yes", "on", "reduce", "reduced"}
+    falsey = {"0", "false", "no", "off", "full", "normal"}
+    explicit = os.environ.get("YESKO_REDUCED_MOTION", "").strip().lower()
+    if explicit in truthy:
+        return {"reduced_motion": True, "motion_preference": "reduce", "source": "YESKO_REDUCED_MOTION", "reliable": True}
+    if explicit in falsey:
+        return {"reduced_motion": False, "motion_preference": "full", "source": "YESKO_REDUCED_MOTION", "reliable": True}
+
+    gtk_candidates = (Path.home() / ".config/gtk-3.0/settings.ini", Path.home() / ".config/gtk-4.0/settings.ini")
+    for path in gtk_candidates:
+        try:
+            text = path.read_text(encoding="utf-8")
+        except OSError:
+            continue
+        match = re.search(r"^\s*gtk-enable-animations\s*=\s*(true|false|1|0)\s*$", text, re.I | re.M)
+        if match:
+            reduced = match.group(1).lower() in {"false", "0"}
+            return {"reduced_motion": reduced, "motion_preference": "reduce" if reduced else "full", "source": str(path), "reliable": True}
+
+    kde = Path.home() / ".config/kdeglobals"
+    try:
+        text = kde.read_text(encoding="utf-8")
+    except OSError:
+        text = ""
+    match = re.search(r"^\s*AnimationDurationFactor\s*=\s*([0-9.]+)\s*$", text, re.I | re.M)
+    if match:
+        reduced = float(match.group(1)) <= 0.01
+        return {"reduced_motion": reduced, "motion_preference": "reduce" if reduced else "full", "source": str(kde), "reliable": True}
+
+    return {"reduced_motion": False, "motion_preference": "unknown", "source": "default", "reliable": False}
 
 def snapshot() -> dict[str, Any]:
     modules: dict[str, Any] = {}
     for name, handler in STATUS_HANDLERS.items():
         try:
-            modules[name] = handler()
+            modules[name] = normalize_ui_payload(handler())
         except Exception as error:  # keep one broken adapter from hiding all status
-            modules[name] = {"ok": False, "module": name, "health": "fail", "state": "error", "error": redact(str(error))}
+            modules[name] = normalize_ui_payload({"ok": False, "module": name, "action": "status", "health": "fail", "state": "error", "error": redact(str(error))})
     passing = sum(item.get("health") == "pass" for item in modules.values())
     enabled = sum(bool(item.get("enabled") or item.get("floating_visible") or item.get("full_mode")) for item in modules.values())
     update = modules.get("updates", {})
@@ -415,6 +917,7 @@ def snapshot() -> dict[str, Any]:
             "last_backup": update.get("last_backup"),
         },
         "modules": modules,
+        "ui_preferences": ui_preferences(),
         "generated_at": utc_now(),
     }
 
@@ -427,6 +930,28 @@ def _update_floating(**changes: Any) -> dict[str, Any]:
     defaults.update(changes)
     atomic_json(state_path, defaults)
     return {"ok": True, "module": "media", "action": "update", "state": "success", "detail": defaults, "updated_at": utc_now()}
+
+
+def _set_floating_geometry(params: Mapping[str, str]) -> dict[str, Any]:
+    values: dict[str, int] = {}
+    limits = {
+        "x": (-16384, 16384),
+        "y": (-16384, 16384),
+        "width": (230, 4096),
+        "height": (82, 4096),
+    }
+    for key, (minimum, maximum) in limits.items():
+        raw = params.get(key, "")
+        try:
+            value = int(raw)
+        except (TypeError, ValueError) as error:
+            raise ControlError(f"lyrics {key} must be an integer") from error
+        if not minimum <= value <= maximum:
+            raise ControlError(f"lyrics {key} must be between {minimum} and {maximum}")
+        values[key] = value
+    result = _update_floating(**values)
+    result["action"] = "geometry_set"
+    return result
 
 
 def _hotkey_mutation(action: str, params: Mapping[str, str]) -> dict[str, Any]:
@@ -514,7 +1039,7 @@ def privileged_action(module: str, action: str) -> dict[str, Any]:
     return command_payload(result, module=module, action=action)
 
 
-def action(module: str, name: str, params: Mapping[str, str], *, auth_stdin: bool = False) -> dict[str, Any]:
+def _action_raw(module: str, name: str, params: Mapping[str, str], *, auth_stdin: bool = False) -> dict[str, Any]:
     if (module, name) in PRIVILEGED_ACTIONS:
         if not auth_stdin:
             raise ControlError("this action requires --auth-stdin")
@@ -552,6 +1077,8 @@ def action(module: str, name: str, params: Mapping[str, str], *, auth_stdin: boo
             return _update_floating(transparentBackground=True)
         if name == "reset":
             return _update_floating(x=820, y=96, width=420, height=360)
+        if name == "geometry_set":
+            return _set_floating_geometry(params)
         if name == "library":
             command = [_command("lyrics_library"), "--list"]
     elif module == "network" and name == "dns_check":
@@ -566,6 +1093,8 @@ def action(module: str, name: str, params: Mapping[str, str], *, auth_stdin: boo
         subprocess.Popen(args, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
                          stderr=subprocess.DEVNULL, start_new_session=True)
         return {"ok": True, "module": module, "action": name, "state": "success", "output": "Touchpad calibration opened", "updated_at": utc_now()}
+    elif module == "tools" and name == "frame_list":
+        return frame_list(params.get("source", ""))
     elif module == "tools" and name == "syncthing":
         service = run_command(["systemctl", "--user", "start", "syncthing.service"], timeout=15)
         if not service.ok:
@@ -602,6 +1131,10 @@ def action(module: str, name: str, params: Mapping[str, str], *, auth_stdin: boo
     return command_payload(result, module=module, action=name)
 
 
+def action(module: str, name: str, params: Mapping[str, str], *, auth_stdin: bool = False) -> dict[str, Any]:
+    return normalize_ui_payload(_action_raw(module, name, params, auth_stdin=auth_stdin))
+
+
 def _validate_path(raw: str, *, directory: bool = True) -> str:
     if not raw or "\x00" in raw:
         raise ControlError("a path is required")
@@ -614,14 +1147,12 @@ def _validate_path(raw: str, *, directory: bool = True) -> str:
 def task_command(module: str, name: str, params: Mapping[str, str]) -> list[str]:
     if module == "downloads" and name == "download":
         url = params.get("url", "").strip()
-        if not re.fullmatch(r"https?://[^\s]+", url):
-            raise ControlError("a valid http(s) URL is required")
+        if not is_valid_http_url(url):
+            raise ControlError("a valid http(s) URL with a host and path is required")
         mode = params.get("mode", "video-1080")
-        extras = params.get("extras", "none")
+        extras = normalize_download_extras(params.get("extras", "none"))
         if mode not in {"video-1080", "video-720", "video-480", "video-best", "audio-m4a", "audio-mp3", "playlist"}:
             raise ControlError("invalid download mode")
-        if extras not in {"none", "thumbnail", "subs", "thumbnail-subs", "cover", "cover-thumbnail"}:
-            raise ControlError("invalid download extras")
         output = params.get("output", str(Path.home() / "Downloads"))
         Path(output).expanduser().mkdir(parents=True, exist_ok=True)
         return [_command("downloader"), "--mode", mode, "--extras", extras, "--output", str(Path(output).expanduser()), "--yes", url]
@@ -667,6 +1198,7 @@ def stream_task(module: str, name: str, params: Mapping[str, str]) -> Iterator[d
         yield {"ok": False, "event": "finished", "module": module, "action": name, "state": "error", "error": str(error), "exit_code": 126}
         return
     assert process.stdout is not None
+    captured_output: list[str] = []
     old_handlers = {number: signal.getsignal(number) for number in (signal.SIGINT, signal.SIGTERM, signal.SIGHUP)}
 
     def cancel(_number: int, _frame: Any) -> None:
@@ -679,6 +1211,7 @@ def stream_task(module: str, name: str, params: Mapping[str, str]) -> Iterator[d
             for line in process.stdout:
                 clean = redact(line.rstrip())
                 if clean:
+                    captured_output.append(clean)
                     yield {"ok": True, "event": "progress", "module": module, "action": name, "state": "loading", "message": clean}
         code = process.wait()
     except KeyboardInterrupt:
@@ -698,7 +1231,7 @@ def stream_task(module: str, name: str, params: Mapping[str, str]) -> Iterator[d
     finally:
         for number, handler in old_handlers.items():
             signal.signal(number, handler)
-    yield {
+    final_event = {
         "ok": code == 0,
         "event": "finished",
         "module": module,
@@ -708,3 +1241,6 @@ def stream_task(module: str, name: str, params: Mapping[str, str]) -> Iterator[d
         "duration_ms": round((time.monotonic() - started) * 1000),
         "at": utc_now(),
     }
+    if module == "health":
+        final_event["detail"] = {"checks": diagnostic_checks_from_output("\n".join(captured_output))}
+    yield final_event
