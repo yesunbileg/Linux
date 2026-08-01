@@ -77,8 +77,8 @@ def validate() -> dict[str, object]:
     else:
         registry_text = registry.read_text(encoding="utf-8")
         registry_pages = PAGE_COMPONENT_RE.findall(registry_text)
-        if len(registry_pages) != 8:
-            errors.append(f"PageCompRegistry must contain 8 components, found {len(registry_pages)}: {registry_pages}")
+        if len(registry_pages) != 7:
+            errors.append(f"PageCompRegistry must contain 7 components, found {len(registry_pages)}: {registry_pages}")
         for component in registry_pages:
             expected = pages_dir / f"{component}.qml"
             if not expected.exists():
@@ -86,8 +86,8 @@ def validate() -> dict[str, object]:
 
     page_registry = QML_ROOT / "PageRegistry.qml"
     if page_registry.exists():
-        labels = re.findall(r'label\s*:\s*"([^"]+)"', page_registry.read_text(encoding="utf-8"))[:8]
-        expected_labels = ["Home", "Input", "Media", "Power", "Network & Security", "Maintenance", "Tools", "Backup & Recovery"]
+        labels = re.findall(r'label\s*:\s*"([^"]+)"', page_registry.read_text(encoding="utf-8"))
+        expected_labels = ["Home", "Input", "Media", "Power", "Network & Security", "Maintenance", "Tools"]
         if labels != expected_labels:
             errors.append(f"PageRegistry labels/order mismatch: {labels}")
     else:
