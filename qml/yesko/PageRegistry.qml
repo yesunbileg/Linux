@@ -10,6 +10,7 @@ QtObject {
         { label: "Power", icon: "battery_charging_full", description: "Safe 80%, Full 100%, Auto 100 → 80 charging modes", category: "system" },
         { label: "Network & Security", icon: "security", description: "DNS test, managed DNS and sudo timeout", category: "system" },
         { label: "Maintenance", icon: "system_update", description: "Update Caelestia, backup, rollback and diagnostics", category: "system" },
-        { label: "Tools", icon: "construction", description: "Zugeer Align, Syncthing and AI tools", category: "tools" }
+        { label: "Tools", icon: "construction", description: "Zugeer Align, Syncthing and AI tools", category: "tools" },
+        { label: "Other", icon: "edit", description: "Screenshot editor, annotations and small utilities", category: "other" }
     ]
 }

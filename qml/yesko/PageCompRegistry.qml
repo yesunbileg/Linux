@@ -50,5 +50,6 @@ QtObject {
         },
         Component { UpdatesPage {} },
         Component { ToolsPage {} },
+        Component { OtherPage {} },
     ]
 }

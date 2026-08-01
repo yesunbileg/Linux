@@ -67,7 +67,7 @@ class IntegrationTests(unittest.TestCase):
 
     def test_user_navigation_and_safety_contract(self) -> None:
         registry = (ROOT / "qml/yesko/PageRegistry.qml").read_text(encoding="utf-8")
-        self.assertEqual(registry.count("label:"), 7)
+        self.assertEqual(registry.count("label:"), 8)
         self.assertIn('label: "Input"', registry)
         self.assertIn('label: "Maintenance"', registry)
         tools = (ROOT / "qml/yesko/pages/ToolsPage.qml").read_text(encoding="utf-8")
@@ -104,7 +104,7 @@ class IntegrationTests(unittest.TestCase):
     def test_pagebase_root_children_follow_single_visual_host_contract(self) -> None:
         registry = (ROOT / "qml/yesko/PageCompRegistry.qml").read_text(encoding="utf-8")
         page_names = re.findall(r"Component\s*\{\s*([A-Za-z0-9_]+)\s*\{", registry)
-        self.assertEqual(len(page_names), 7)
+        self.assertEqual(len(page_names), 8)
         invalid = {"Timer", "Connections", "FolderDialog", "Component", "QtObject", "Instantiator",
                    "ListModel", "Action", "Shortcut", "Process", "FileDialog"}
         for page_name in page_names:
