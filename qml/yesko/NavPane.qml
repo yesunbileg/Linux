@@ -114,6 +114,37 @@ ColumnLayout {
                     Behavior on color { CAnim {} }
                 }
             }
+
+            Repeater {
+                model: PageRegistry.commands
+
+                StyledRect {
+                    required property var modelData
+                    readonly property bool matches: search.text.length > 0 && (modelData.label + " " + modelData.description + " " + modelData.keywords).toLowerCase().includes(search.text.toLowerCase())
+                    visible: matches
+                    Layout.fillWidth: true
+                    implicitHeight: visible ? actionRow.implicitHeight + Tokens.padding.medium * 2 : 0
+                    color: Colours.layer(Colours.palette.m3surfaceContainerHigh, 1)
+                    radius: Tokens.rounding.medium
+
+                    StateLayer {
+                        anchors.fill: parent
+                        onClicked: root.nState.currentPageIdx = modelData.page
+                    }
+
+                    RowLayout {
+                        id: actionRow
+                        anchors.fill: parent
+                        anchors.margins: Tokens.padding.medium
+                        MaterialIcon { text: "arrow_forward"; color: Colours.palette.m3primary }
+                        ColumnLayout {
+                            Layout.fillWidth: true
+                            StyledText { Layout.fillWidth: true; text: modelData.label; elide: Text.ElideRight }
+                            StyledText { Layout.fillWidth: true; text: modelData.description; color: Colours.palette.m3onSurfaceVariant; elide: Text.ElideRight }
+                        }
+                    }
+                }
+            }
         }
     }
 }

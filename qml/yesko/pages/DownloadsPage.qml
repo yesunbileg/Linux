@@ -67,5 +67,6 @@ PageBase {
         }
     }
 
-    Component.onCompleted: backend.refreshStatus("downloads")
+    function pageActivated(): void { backend.refreshStatus("downloads"); }
+    Component.onCompleted: pageActivated()
 }

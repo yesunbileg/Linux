@@ -32,26 +32,31 @@ def parser() -> argparse.ArgumentParser:
     commands = root.add_subparsers(dest="command", required=True)
     snap = commands.add_parser("snapshot")
     snap.add_argument("--json", action="store_true", required=True)
+    snap.add_argument("--request-id", type=int)
     stat = commands.add_parser("status")
     stat.add_argument("module", choices=("hotkeys", "touchpad", "media", "downloads", "battery", "network", "updates", "tools", "health"))
     stat.add_argument("--json", action="store_true", required=True)
+    stat.add_argument("--request-id", type=int)
     act = commands.add_parser("action")
     act.add_argument("module")
     act.add_argument("action")
     act.add_argument("--param", action="append", default=[])
     act.add_argument("--auth-stdin", action="store_true")
     act.add_argument("--json", action="store_true", required=True)
+    act.add_argument("--request-id", type=int)
     task = commands.add_parser("task")
     task.add_argument("module")
     task.add_argument("action")
     task.add_argument("--param", action="append", default=[])
     task.add_argument("--json-lines", action="store_true", required=True)
+    task.add_argument("--request-id", type=int)
     update = commands.add_parser("update")
     update.add_argument("operation", choices=("check", "backup", "run", "reapply", "rollback"))
     update.add_argument("--snapshot")
     update.add_argument("--auth-stdin", action="store_true")
     update.add_argument("--json", action="store_true")
     update.add_argument("--json-lines", action="store_true")
+    update.add_argument("--request-id", type=int)
     return root
 
 
@@ -67,7 +72,7 @@ def main(argv: list[str] | None = None) -> int:
         elif args.command == "task":
             final_ok = True
             for event in stream_task(args.module, args.action, _params(args.param)):
-                event = normalize_ui_payload(event)
+                event = normalize_ui_payload(event, request_id=args.request_id)
                 _print(event)
                 sys.stdout.flush()
                 if event.get("event") == "finished":
@@ -86,17 +91,20 @@ def main(argv: list[str] | None = None) -> int:
                 raise ControlError("update run requires --json-lines")
             final_ok = True
             for event in run_update(auth_stdin=args.auth_stdin):
-                event = normalize_ui_payload(event)
+                event = normalize_ui_payload(event, request_id=args.request_id)
                 _print(event)
                 sys.stdout.flush()
                 if event.get("event") == "finished":
                     final_ok = bool(event.get("ok"))
             return 0 if final_ok else 1
-        payload = normalize_ui_payload(payload)
+        payload = normalize_ui_payload(payload, request_id=getattr(args, "request_id", None))
         _print(payload)
         return 0 if payload.get("ok", True) else 1
-    except (ControlError, ValueError, json.JSONDecodeError) as error:
-        _print(normalize_ui_payload({"ok": False, "module": getattr(args, "module", "system"), "action": getattr(args, "action", getattr(args, "operation", "action")), "state": "error", "error": str(error)}))
+    except Exception as error:
+        # Every accepted request must get one terminal envelope carrying the
+        # original request id, including validation, plugin and unexpected
+        # handled failures.  QML uses this id to clear its busy state.
+        _print(normalize_ui_payload({"ok": False, "module": getattr(args, "module", "system"), "action": getattr(args, "action", getattr(args, "operation", "action")), "state": "error", "error": str(error)}, request_id=getattr(args, "request_id", None)))
         return 2
 
 

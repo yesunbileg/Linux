@@ -9,14 +9,30 @@ Item {
     required property var backend
     property int lastPage
     property int offset
-    property bool reducedMotion: false
+    readonly property bool reducedMotion: root.backend.reducedMotion
     property Item currentItem
     property int loadGeneration: 0
+    property var pageCache: ({})
 
     function loadPage(index: int): void {
         const generation = ++root.loadGeneration;
+        if (currentItem && currentItem.pageDeactivated)
+            currentItem.pageDeactivated();
+        // Root-page changes own the canonical subpage lifecycle.  Clear the
+        // NexusState stack before a cached root can be activated again, so a
+        // stale detail page cannot reappear inside SettingsStack.
+        while (root.nState.subPageIdxStack.length > 0)
+            root.nState.closeSubPage();
         if (currentItem)
-            currentItem.destroy();
+            currentItem.visible = false;
+        if (root.pageCache[index]) {
+            root.pageCache[index].anchors.fill = container;
+            root.pageCache[index].visible = true;
+            root.currentItem = root.pageCache[index];
+            if (root.currentItem.pageActivated)
+                root.currentItem.pageActivated();
+            return;
+        }
         const component = PageCompRegistry.pages[index];
         const incubator = component.incubateObject(container, {
             nState: root.nState,
@@ -29,7 +45,10 @@ Item {
                 return;
             }
             incubator.object.anchors.fill = container;
+            root.pageCache[index] = incubator.object;
             root.currentItem = incubator.object;
+            if (root.currentItem.pageActivated)
+                root.currentItem.pageActivated();
         };
         if (incubator.status === Component.Ready)
             attach();

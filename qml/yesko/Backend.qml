@@ -8,8 +8,13 @@ import qs.services
 Item {
     id: root
 
-    readonly property string executable: "/mnt/work/PROJECTS/YESKO-CONTROL-CENTER/bin/yesko-control"
+    // reapply installs this stable launcher in the user's bin directory, so
+    // a clean checkout or ZIP extraction never depends on this repository's
+    // absolute build path.  An environment override keeps disposable tests
+    // and packaged launchers explicit.
+    readonly property string executable: Quickshell.env("YESKO_CONTROL_EXECUTABLE") || (Quickshell.env("HOME") + "/.local/bin/yesko-control")
     property var snapshotData: ({})
+    readonly property bool reducedMotion: snapshotData.ui_preferences?.reduced_motion === true
     property var statusData: ({})
     property string statusModule: ""
     property string output: ""
@@ -19,13 +24,24 @@ Item {
     property string operationKind: ""
     property string operationLabel: ""
     property string operationModule: ""
+    property string operationTaskId: ""
+    property string operationOwner: ""
+    property int operationRequestId: 0
+    property int operationStep: 0
+    property int operationStepTotal: 0
+    property bool operationCancellable: false
+    property bool operationCritical: false
+    property int requestSequence: 0
+    property int snapshotRequestId: 0
+    property int statusRequestId: 0
     property string lastOperationModule: ""
+    property string lastOperationTaskId: ""
     property string operationStartedAt: ""
     property real operationProgress: -1
     property bool operationProgressReliable
     property var lastResult: ({})
     property var formState: ({
-        downloads: { url: "", output: "", mode: "video-1080", extras: "none", type: "video", video_format: "MP4", audio_format: "M4A", quality: "Best", subs: "false", thumbnail: "false", cover: "false" },
+        downloads: { url: "", output: "", mode: "video-1080", modes: "", video_formats: "", audio_formats: "", extras: "none", type: "video", video_format: "MP4", audio_format: "M4A", quality: "Best", subs: "false", thumbnail: "false", cover: "false" },
         align: { source: "", anchor: "center", anchor_x: "", foot_line: "", preset: "", range: "", fps: "" },
         hotkeys: { key: "", text: "", id: "" },
         pointer: { profile: "adaptive", sensitivity: "0.30", scroll_factor: "0.30" }
@@ -48,6 +64,7 @@ Item {
     property string activeDownloadProbeUrl: ""
     property string pendingDownloadProbeUrl: ""
     property bool downloadProbeBusy
+    signal downloadFoldersChanged
 
     PersistentProperties {
         id: preferences
@@ -55,6 +72,7 @@ Item {
         // Non-sensitive UI preference. URLs and credentials are deliberately
         // not persisted here.
         property string downloadOutput: ""
+        property string downloadFoldersJson: ""
         reloadableId: "yesko"
     }
 
@@ -67,6 +85,25 @@ Item {
         } catch (error) {
             return { ok: false, state: "error", error: "Invalid backend response", output: raw };
         }
+    }
+
+    function terminalResult(raw: string, code: int, expectedRequestId: int): var {
+        const result = parse(raw);
+        if (Number(result.requestId) === expectedRequestId)
+            return result;
+        // A process can fail before the CLI writes its envelope (exec error,
+        // abrupt interpreter failure).  This request has no competing action
+        // process, so recover it as the current request instead of leaving
+        // busy=true forever.  Stale responses with another explicit id remain
+        // ignored by the caller.
+        if (result.requestId === undefined || result.requestId === null) {
+            result.requestId = expectedRequestId;
+            result.ok = false;
+            result.state = "error";
+            result.error = result.error || (code === 0 ? "Backend returned no response" : "Backend process failed (" + code + ")");
+            return result;
+        }
+        return null;
     }
 
     function params(command: list<string>, values: var): list<string> {
@@ -87,12 +124,19 @@ Item {
 
     function canStart(): bool { return !busy; }
 
-    function begin(kind: string, label: string, moduleName = ""): bool {
+    function begin(kind: string, label: string, moduleName = "", cancellable = false, critical = false): bool {
         if (!canStart())
             return false;
         operationKind = kind;
         operationLabel = label;
         operationModule = moduleName;
+        operationTaskId = Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+        operationRequestId = ++requestSequence;
+        operationOwner = moduleName;
+        operationStep = 0;
+        operationStepTotal = 0;
+        operationCancellable = cancellable;
+        operationCritical = critical;
         operationStartedAt = new Date().toLocaleTimeString();
         operationProgress = -1;
         operationProgressReliable = false;
@@ -104,10 +148,13 @@ Item {
         if (!busy)
             return;
         lastOperationModule = operationModule;
+        lastOperationTaskId = operationTaskId;
         busy = false;
         operationKind = "";
         operationLabel = "";
         operationModule = "";
+        operationCancellable = false;
+        operationCritical = false;
         operationFinished();
         changed();
     }
@@ -126,17 +173,49 @@ Item {
             preferences.downloadOutput = value;
     }
 
-    function refreshSnapshot(): void {
-        if (snapshotProc.running || !begin("snapshot", "Refreshing status", "overview"))
+    function savedDownloadFolders(): var {
+        try {
+            const parsed = JSON.parse(preferences.downloadFoldersJson || "[]");
+            return Array.isArray(parsed) ? parsed.filter(path => String(path).trim().length > 0) : [];
+        } catch (error) {
+            return [];
+        }
+    }
+
+    function saveDownloadFolder(path: string): void {
+        const value = String(path ?? "").trim();
+        if (!value.length)
             return;
-        snapshotProc.exec([executable, "snapshot", "--json"]);
+        const folders = savedDownloadFolders();
+        if (folders.indexOf(value) < 0)
+            folders.push(value);
+        preferences.downloadFoldersJson = JSON.stringify(folders);
+        preferences.downloadOutput = value;
+        downloadFoldersChanged();
+    }
+
+    function removeDownloadFolder(path: string): void {
+        const value = String(path ?? "").trim();
+        const folders = savedDownloadFolders().filter(folder => folder !== value);
+        preferences.downloadFoldersJson = JSON.stringify(folders);
+        if (preferences.downloadOutput === value)
+            preferences.downloadOutput = folders.length ? folders[0] : "~/Downloads";
+        downloadFoldersChanged();
+    }
+
+    function refreshSnapshot(): void {
+        if (snapshotProc.running || !begin("snapshot", "Refreshing status", "overview", false))
+            return;
+        snapshotRequestId = ++requestSequence;
+        snapshotProc.exec([executable, "snapshot", "--json", "--request-id", String(snapshotRequestId)]);
     }
 
     function refreshStatus(moduleName: string): void {
         if (statusProc.running)
             statusProc.signal(15);
         statusModule = moduleName;
-        statusProc.exec([executable, "status", moduleName, "--json"]);
+        statusRequestId = ++requestSequence;
+        statusProc.exec([executable, "status", moduleName, "--json", "--request-id", String(statusRequestId)]);
     }
 
     function clearDownloadProbe(): void {
@@ -166,7 +245,7 @@ Item {
     }
 
     function runAction(moduleName: string, actionName: string, values: var): void {
-        if (!begin("action", moduleName + " · " + actionName, moduleName))
+        if (!begin("action", moduleName + " · " + actionName, moduleName, false))
             return;
         runActionConfirmed(moduleName, actionName, values);
     }
@@ -174,7 +253,7 @@ Item {
     function runActionConfirmed(moduleName: string, actionName: string, values: var): void {
         output = "";
         const command = params([executable, "action", moduleName, actionName], values ?? {});
-        command.push("--json");
+        command.push("--json", "--request-id", String(operationRequestId));
         actionProc.exec(command);
     }
 
@@ -187,10 +266,6 @@ Item {
             "network/dns_on": "Enable the managed NextDNS and Quad9 DNS policy.",
             "network/dns_off": "Disable the managed DNS policy.",
             "network/dns_rollback": "Restore the previous managed DNS configuration.",
-            "network/sudo_5": "Set the managed sudo cache timeout to 5 minutes.",
-            "network/sudo_15": "Set the managed sudo cache timeout to 15 minutes.",
-            "network/sudo_30": "Set the managed sudo cache timeout to 30 minutes.",
-            "network/sudo_reset": "Remove the YESKO sudo timeout policy.",
             "updates/run": "Run the Caelestia package update and reapply the YESKO layer."
         };
         return purposes[moduleName + "/" + actionName] ?? "Authorize this system action.";
@@ -205,6 +280,7 @@ Item {
         pendingIsUpdate = isUpdate ?? false;
         authPurpose = purposeFor(moduleName, actionName);
         operationKind = "auth";
+        operationRequestId = ++requestSequence;
         operationLabel = authPurpose;
         operationModule = moduleName;
         operationStartedAt = new Date().toLocaleTimeString();
@@ -228,6 +304,8 @@ Item {
         confirmationRollback = rollbackText;
         confirmationVisible = true;
         operationKind = "confirmation";
+        operationRequestId = ++requestSequence;
+        operationTaskId = Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
         operationLabel = title;
         operationModule = moduleName;
         operationStartedAt = new Date().toLocaleTimeString();
@@ -249,7 +327,13 @@ Item {
         pendingModule = "";
         pendingAction = "";
         pendingParams = {};
-        runActionConfirmed(moduleName, actionName, values);
+        if (moduleName === "updates" && actionName === "rollback") {
+            // The confirmation itself occupies the busy slot; release it
+            // before starting the actual rollback operation.
+            busy = false;
+            runUpdateOperation("rollback", values);
+        } else
+            runActionConfirmed(moduleName, actionName, values);
     }
 
     function cancelConfirmation(): void {
@@ -279,11 +363,11 @@ Item {
         if (pendingIsUpdate) {
             taskState = "loading";
             taskStage = "authentication";
-            taskProc.exec([executable, "update", "run", "--auth-stdin", "--json-lines"]);
+            taskProc.exec([executable, "update", "run", "--auth-stdin", "--json-lines", "--request-id", String(operationRequestId)]);
             taskProc.write(password + "\n");
         } else {
             const command = params([executable, "action", pendingModule, pendingAction], pendingParams);
-            command.push("--auth-stdin", "--json");
+            command.push("--auth-stdin", "--json", "--request-id", String(operationRequestId));
             authProc.exec(command);
             authProc.write(password + "\n");
         }
@@ -295,29 +379,38 @@ Item {
     }
 
     function runTask(moduleName: string, actionName: string, values: var): void {
-        if (!begin("task", moduleName + " · " + actionName, moduleName))
+        if (!begin("task", moduleName + " · " + actionName, moduleName, true))
             return;
         output = "";
         taskState = "loading";
         taskStage = actionName;
         const command = params([executable, "task", moduleName, actionName], values ?? {});
-        command.push("--json-lines");
+        command.push("--json-lines", "--request-id", String(operationRequestId));
         taskProc.exec(command);
     }
 
-    function runUpdateOperation(operation: string): void {
-        if (!begin("update", "Update · " + operation, "updates"))
+    function runUpdateOperation(operation: string, values): void {
+        if (!begin("update", "Update · " + operation, "updates", false, operation === "rollback"))
             return;
         output = "";
-        actionProc.exec([executable, "update", operation, "--json"]);
+        const command = [executable, "update", operation];
+        if (operation === "rollback" && values?.snapshot)
+            command.push("--snapshot", String(values.snapshot));
+        command.push("--json", "--request-id", String(operationRequestId));
+        actionProc.exec(command);
     }
 
     function cancelTask(): void { cancelCurrent(); }
 
     function cancelCurrent(): void {
-        for (const process of [snapshotProc, actionProc, authProc, taskProc]) {
-            if (process.running)
-                process.signal(15);
+        // A rollback may be the only live process while its staged restore is
+        // being committed.  Never terminate that process from close/destruct
+        // paths; a partial filesystem restore is worse than waiting for it.
+        if (!operationCritical) {
+            for (const process of [snapshotProc, actionProc, authProc, taskProc]) {
+                if (process.running)
+                    process.signal(15);
+            }
         }
         if (authVisible)
             cancelAuth();
@@ -329,14 +422,23 @@ Item {
         if (!raw.trim())
             return;
         const event = parse(raw);
+        if (event.requestId === undefined || Number(event.requestId) !== operationRequestId)
+            return;
+        if (event.task_id)
+            operationTaskId = String(event.task_id);
+        if (event.owner)
+            operationOwner = String(event.owner);
+        if (event.cancellable !== undefined)
+            operationCancellable = event.cancellable === true;
+        if (event.step !== undefined)
+            operationStep = Number(event.step);
+        if (event.step_total !== undefined)
+            operationStepTotal = Number(event.step_total);
         taskState = event.state ?? taskState;
         taskStage = event.stage ?? event.action ?? taskStage;
         if (event.progress !== undefined) {
             operationProgress = Number(event.progress);
             operationProgressReliable = event.progress_reliable === true;
-        } else if (operationKind === "update" && event.stage) {
-            const stages = { authentication: 8, snapshot: 20, preflight: 35, update: 60, reapply: 78, verify: 95, complete: 100 };
-            operationProgress = stages[event.stage] ?? operationProgress;
         }
         if (event.message)
             output += (output.length ? "\n" : "") + event.message;
@@ -352,6 +454,11 @@ Item {
     }
 
     Component.onCompleted: {
+        if (!preferences.downloadFoldersJson.length) {
+            preferences.downloadFoldersJson = JSON.stringify(["~/Downloads"]);
+        } else if (!preferences.downloadOutput.length) {
+            preferences.downloadOutput = savedDownloadFolders()[0] ?? "~/Downloads";
+        }
         if (preferences.downloadOutput.length)
             setFormValue("downloads", "output", preferences.downloadOutput);
     }
@@ -360,8 +467,11 @@ Item {
         id: snapshotProc
         stdout: StdioCollector { id: snapshotOut }
         onExited: (code, status) => {
-            root.lastResult = root.parse(snapshotOut.text);
-            root.snapshotData = root.lastResult;
+            const result = root.terminalResult(snapshotOut.text, code, root.snapshotRequestId);
+            if (result === null)
+                return;
+            root.lastResult = result;
+            root.snapshotData = result;
             root.finish();
         }
     }
@@ -369,7 +479,12 @@ Item {
     Process {
         id: statusProc
         stdout: StdioCollector { id: statusOut }
-        onExited: root.statusData = root.parse(statusOut.text)
+        onExited: {
+            const result = root.parse(statusOut.text);
+            if (Number(result.requestId) !== root.statusRequestId)
+                return;
+            root.statusData = result;
+        }
     }
 
     Process {
@@ -406,14 +521,17 @@ Item {
         stdout: StdioCollector { id: actionOut }
         stderr: StdioCollector { id: actionErr }
         onExited: (code, status) => {
-            const result = root.parse(actionOut.text);
+            const result = root.terminalResult(actionOut.text, code, root.operationRequestId);
+            if (result === null)
+                return;
+            const completedModule = result.module ?? root.operationModule;
             root.lastResult = result;
             root.output = result.output ?? result.error ?? actionErr.text;
             root.taskState = result.state ?? (code === 0 ? "success" : "error");
             result.state = root.taskState;
             root.finish();
-            if (root.statusModule)
-                root.refreshStatus(root.statusModule);
+            if (completedModule)
+                root.refreshStatus(completedModule);
         }
     }
 
@@ -423,7 +541,9 @@ Item {
         stdout: StdioCollector { id: authOut }
         stderr: StdioCollector { id: authErr }
         onExited: (code, status) => {
-            const result = root.parse(authOut.text);
+            const result = root.terminalResult(authOut.text, code, root.operationRequestId);
+            if (result === null)
+                return;
             root.lastResult = result;
             root.output = result.output ?? result.error ?? authErr.text;
             root.taskState = result.state ?? (code === 0 ? "success" : "error");
@@ -449,8 +569,12 @@ Item {
             }
         }
         onExited: (code, status) => {
-            if (root.taskState === "loading")
+            if (root.taskState === "loading") {
+                if (!root.lastResult || Object.keys(root.lastResult).length === 0) {
+                    root.lastResult = { ok: code === 0, state: code === 0 ? "success" : (code === 143 ? "cancelled" : "error"), error: code === 0 ? "Task completed without a final response" : "Task process failed (" + code + ")" };
+                }
                 root.taskState = code === 0 ? "success" : (code === 143 ? "cancelled" : "error");
+            }
             root.finish();
         }
     }

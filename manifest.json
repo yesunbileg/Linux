@@ -41,9 +41,9 @@
       "~/.config/caelestia",
       "~/.config/hypr",
       "~/.config/systemd/user",
-      "/mnt/work/PROJECTS/YESKO-CONTROL-CENTER/manifest.json",
-      "/mnt/work/PROJECTS/YESKO-CONTROL-CENTER/patches",
-      "/mnt/work/PROJECTS/YESKO-CONTROL-CENTER/runtime"
+      "manifest.json",
+      "patches",
+      "runtime"
     ]
   }
 }

@@ -12,6 +12,7 @@ import subprocess
 import sys
 import tempfile
 import time
+import uuid
 from dataclasses import dataclass
 from datetime import datetime, timezone
 from pathlib import Path
@@ -48,6 +49,15 @@ _LEGACY_DOWNLOAD_EXTRAS = {
     "cover-subs": frozenset({"cover", "subs"}),
     "cover-thumbnail-subs": frozenset({"cover", "thumbnail", "subs"}),
 }
+
+# This is the single YESKO-facing hotkey contract.  Alt+0…9 are owned by the
+# clipboard-history integration and therefore can never be saved as snippets.
+_HOTKEY_KEY_RE = re.compile(r"^(?:[A-Z]|F(?:[1-9]|1[0-2]))$")
+
+
+def is_valid_hotkey_key(raw: str) -> bool:
+    """Return whether *raw* is a supported saved-text hotkey key."""
+    return bool(_HOTKEY_KEY_RE.fullmatch(str(raw or "").strip().upper()))
 
 
 def normalize_download_extras(raw: str) -> str:
@@ -620,7 +630,7 @@ def _snapshot_status_record(path: Path) -> dict[str, Any]:
         }
 
     records = metadata.get("paths")
-    valid_schema = metadata.get("schema") == 1 and isinstance(records, list)
+    valid_schema = metadata.get("schema") in {1, 2} and isinstance(records, list)
     affected_paths: list[str] = []
     missing_archives = 0
     if valid_schema:
@@ -644,6 +654,7 @@ def _snapshot_status_record(path: Path) -> dict[str, Any]:
         "size_bytes": size if size_reliable else None,
         "size_reliable": size_reliable,
         "affected_paths": affected_paths,
+        "categories": metadata.get("category_summary", {}),
         "missing_archives": missing_archives,
         "excludes_media_libraries": bool(metadata.get("excludes_media_libraries", True)),
     }
@@ -658,7 +669,11 @@ def updates_status() -> dict[str, Any]:
         reverse=True,
     ) if snapshot_root.exists() else []
     all_snapshots = [_snapshot_status_record(path) for path in snapshot_paths]
-    snapshots = all_snapshots[:3]
+    # Bound the status payload as well as the delegate count.  Recovery still
+    # accepts an explicit snapshot path, while the UI receives the newest
+    # practical window and can explain when older records are omitted.
+    snapshot_limit = 100
+    snapshots = all_snapshots[:snapshot_limit]
     complete_snapshots = [item for item in all_snapshots if item["complete"]]
     return {
         "ok": check["ok"],
@@ -669,6 +684,9 @@ def updates_status() -> dict[str, Any]:
         "versions": _package_versions(),
         "compatibility": check,
         "snapshots": snapshots,
+        "snapshot_total": len(all_snapshots),
+        "snapshot_limit": snapshot_limit,
+        "snapshot_truncated": len(all_snapshots) > len(snapshots),
         "last_backup": snapshots[0]["path"] if snapshots else None,
         "last_complete_backup": complete_snapshots[0]["path"] if complete_snapshots else None,
         "rollback_available": bool(complete_snapshots),
@@ -898,6 +916,7 @@ def snapshot() -> dict[str, Any]:
     return {
         "ok": all(item.get("health") != "fail" for item in modules.values()),
         "contract": 1,
+        "ui_preferences": ui_preferences(),
         "overview": {
             "health": f"{passing}/{len(modules)} healthy",
             "enabled_modules": enabled,
@@ -952,8 +971,10 @@ def _hotkey_mutation(action: str, params: Mapping[str, str]) -> dict[str, Any]:
     spec.loader.exec_module(imported)
     backend = imported.Backend()
     if action == "snippet_save":
-        key = params.get("key", "")
+        key = params.get("key", "").strip().upper()
         text = params.get("text", "")
+        if not is_valid_hotkey_key(key):
+            raise ControlError("Use A-Z or F1-F12. Alt+0 through Alt+9 are reserved for clipboard history.")
         if not text:
             raise ControlError("snippet text cannot be empty")
         old_id = params.get("id") or None
@@ -1172,6 +1193,10 @@ def task_command(module: str, name: str, params: Mapping[str, str]) -> list[str]
         extras = normalize_download_extras(params.get("extras", "none"))
         if mode not in {"video-1080", "video-720", "video-480", "video-best", "audio-m4a", "audio-mp3", "playlist"}:
             raise ControlError("invalid download mode")
+        if mode.startswith("audio-") and {"subs"}.intersection(extras.split(",")):
+            raise ControlError("subtitle extras are only valid for video modes")
+        if mode.startswith("video-") and {"cover"}.intersection(extras.split(",")):
+            raise ControlError("cover extras are only valid for audio modes")
         output = params.get("output", str(Path.home() / "Downloads"))
         Path(output).expanduser().mkdir(parents=True, exist_ok=True)
         return [_command("downloader"), "--mode", mode, "--extras", extras, "--output", str(Path(output).expanduser()), "--yes", url]
@@ -1207,64 +1232,155 @@ def task_command(module: str, name: str, params: Mapping[str, str]) -> list[str]
 
 
 def stream_task(module: str, name: str, params: Mapping[str, str]) -> Iterator[dict[str, Any]]:
-    command = task_command(module, name, params)
-    yield {"ok": True, "event": "started", "module": module, "action": name, "state": "loading", "at": utc_now()}
+    task_id = uuid.uuid4().hex
+    owner = str(params.get("owner", module))
+    cancellable = True
+    modes = [mode.strip() for mode in str(params.get("modes", "")).split(",") if mode.strip()]
+    if not modes:
+        modes = [params.get("mode", "video-1080")]
+    # Validate the first route before emitting the started event so invalid
+    # requests retain the one-response CLI contract.
+    validation_params = dict(params)
+    validation_params["mode"] = modes[0]
+    validation_params.pop("modes", None)
+    extras_by_mode: dict[str, str] = {}
+    raw_extras_by_mode = params.get("extras_by_mode", "")
+    if raw_extras_by_mode:
+        try:
+            parsed_extras = json.loads(str(raw_extras_by_mode))
+        except json.JSONDecodeError as error:
+            raise ControlError("extras_by_mode must be valid JSON") from error
+        if not isinstance(parsed_extras, dict) or not all(isinstance(key, str) and isinstance(value, str) for key, value in parsed_extras.items()):
+            raise ControlError("extras_by_mode must be an object of mode names and extras")
+        extras_by_mode = parsed_extras
+    if extras_by_mode:
+        validation_params["extras"] = extras_by_mode.get(modes[0], validation_params.get("extras", "none"))
+    task_command(module, name, validation_params)
+    yield {"ok": True, "event": "started", "task_id": task_id, "owner": owner, "cancellable": cancellable,
+           "module": module, "action": name, "state": "loading", "at": utc_now(), "step_total": len(modes), "step": 0,
+           "summary": f"{name} started"}
     started = time.monotonic()
-    try:
-        process = subprocess.Popen(command, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
-                                   stderr=subprocess.STDOUT, text=True, bufsize=1, start_new_session=True)
-    except OSError as error:
-        yield {"ok": False, "event": "finished", "module": module, "action": name, "state": "error", "error": str(error), "exit_code": 126}
-        return
-    assert process.stdout is not None
     captured_output: list[str] = []
+    final_code = 0
+    mode_outputs: list[dict[str, Any]] = []
     old_handlers = {number: signal.getsignal(number) for number in (signal.SIGINT, signal.SIGTERM, signal.SIGHUP)}
 
     def cancel(_number: int, _frame: Any) -> None:
         raise KeyboardInterrupt
 
-    for number in old_handlers:
-        signal.signal(number, cancel)
-    try:
-        with process.stdout:
-            for line in process.stdout:
-                clean = redact(line.rstrip())
-                if clean:
-                    captured_output.append(clean)
-                    event: dict[str, Any] = {"ok": True, "event": "progress", "module": module, "action": name, "state": "loading", "message": clean}
-                    progress = re.match(r"^__YESKO_PROGRESS__\|[^|]*\|\s*([0-9]+(?:\.[0-9]+)?)%?\|", clean)
-                    if progress:
-                        event["progress"] = float(progress.group(1))
-                        event["progress_reliable"] = True
-                    yield event
-        code = process.wait()
-    except KeyboardInterrupt:
+    for index, mode in enumerate(modes, start=1):
+        command_params = dict(params)
+        command_params["mode"] = mode
+        command_params.pop("modes", None)
+        if extras_by_mode:
+            command_params["extras"] = extras_by_mode.get(mode, command_params.get("extras", "none"))
+        if module == "downloads" and name == "download" and len(modes) > 1:
+            base_output = Path(command_params.get("output", str(Path.home() / "Downloads"))).expanduser()
+            mode_output = base_output / f"yesko-{mode}"
+            mode_output.mkdir(parents=True, exist_ok=True)
+            command_params["output"] = str(mode_output)
+        before_outputs: set[str] = set()
+        if module == "downloads" and name == "download":
+            output_dir = Path(command_params.get("output", str(Path.home() / "Downloads"))).expanduser()
+            output_dir.mkdir(parents=True, exist_ok=True)
+            before_outputs = {str(path.resolve()) for path in output_dir.rglob("*") if path.is_file()}
         try:
-            os.killpg(process.pid, signal.SIGTERM)
-        except ProcessLookupError:
-            pass
+            command = task_command(module, name, command_params)
+            process = subprocess.Popen(command, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
+                                       stderr=subprocess.STDOUT, text=True, bufsize=1, start_new_session=True)
+        except (OSError, ControlError) as error:
+            error_event = {"ok": False, "event": "finished", "task_id": task_id, "owner": owner, "cancellable": cancellable,
+                           "module": module, "action": name, "state": "error", "error": str(error),
+                           "technical_details": str(error), "exit_code": 126, "failed_mode": mode}
+            if mode_outputs:
+                # Keep successful earlier modes visible when a later mode is
+                # rejected before its process starts.
+                error_event["outputs"] = mode_outputs
+            yield error_event
+            return
+        assert process.stdout is not None
+        for number in old_handlers:
+            signal.signal(number, cancel)
         try:
-            process.wait(timeout=4)
-        except subprocess.TimeoutExpired:
+            with process.stdout:
+                for line in process.stdout:
+                    clean = redact(line.rstrip())
+                    if clean:
+                        captured_output.append(clean)
+                        event: dict[str, Any] = {"ok": True, "event": "progress", "task_id": task_id, "owner": owner,
+                                                   "cancellable": cancellable, "module": module, "action": name, "state": "loading",
+                                                   "stage": mode, "step": index, "step_total": len(modes), "message": clean}
+                        progress = re.match(r"^__YESKO_PROGRESS__\|[^|]*\|\s*([0-9]+(?:\.[0-9]+)?)%?\|", clean)
+                        if progress:
+                            event["progress"] = ((index - 1) * 100 + float(progress.group(1))) / len(modes)
+                            event["progress_reliable"] = True
+                        yield event
+            code = process.wait()
+        except KeyboardInterrupt:
             try:
-                os.killpg(process.pid, signal.SIGKILL)
+                os.killpg(process.pid, signal.SIGTERM)
             except ProcessLookupError:
                 pass
-        yield {"ok": False, "event": "finished", "module": module, "action": name, "state": "cancelled", "exit_code": 130}
-        return
-    finally:
-        for number, handler in old_handlers.items():
-            signal.signal(number, handler)
+            try:
+                process.wait(timeout=4)
+            except subprocess.TimeoutExpired:
+                try:
+                    os.killpg(process.pid, signal.SIGKILL)
+                except ProcessLookupError:
+                    pass
+            yield {"ok": False, "event": "finished", "task_id": task_id, "owner": owner, "cancellable": cancellable,
+                   "module": module, "action": name, "state": "cancelled", "summary": "Task cancelled", "exit_code": 130}
+            return
+        finally:
+            for number, handler in old_handlers.items():
+                signal.signal(number, handler)
+        final_code = code
+        if module == "downloads" and name == "download" and code == 0:
+            output_dir = Path(command_params.get("output", str(Path.home() / "Downloads"))).expanduser()
+            outputs = sorted(str(path.resolve()) for path in output_dir.rglob("*") if path.is_file() and str(path.resolve()) not in before_outputs)
+            if not outputs:
+                # A downloader may legitimately report an existing file as
+                # already complete.  Accept it only when it has the format
+                # expected by the selected mode; helper scripts or unrelated
+                # files in the folder must not count as success.
+                suffixes = {
+                    "video-1080": {".mp4", ".mkv", ".webm"},
+                    "video-720": {".mp4", ".mkv", ".webm"},
+                    "video-480": {".mp4", ".mkv", ".webm"},
+                    "video-best": {".mp4", ".mkv", ".webm"},
+                    "playlist": {".mp4", ".mkv", ".webm"},
+                    "audio-m4a": {".m4a", ".mp4"},
+                    "audio-mp3": {".mp3"},
+                }.get(mode, set())
+                outputs = sorted(str(path.resolve()) for path in output_dir.rglob("*")
+                                 if path.is_file() and path.suffix.lower() in suffixes)
+            if not outputs:
+                yield {"ok": False, "event": "finished", "task_id": task_id, "owner": owner, "cancellable": cancellable,
+                       "module": module, "action": name, "stage": mode, "state": "error",
+                       "error": f"Downloader reported success but produced no output for {mode}", "technical_details": "no output file", "exit_code": 1,
+                       "outputs": mode_outputs, "failed_mode": mode}
+                return
+            mode_outputs.append({"mode": mode, "outputs": outputs})
+        if code != 0:
+            break
     final_event = {
-        "ok": code == 0,
+        "ok": final_code == 0,
         "event": "finished",
+        "task_id": task_id,
+        "owner": owner,
+        "cancellable": cancellable,
         "module": module,
         "action": name,
-        "state": "success" if code == 0 else "error",
-        "exit_code": code,
+        "state": "success" if final_code == 0 else "error",
+        "exit_code": final_code,
         "duration_ms": round((time.monotonic() - started) * 1000),
         "at": utc_now(),
+        "summary": "Task completed" if final_code == 0 else "Task failed",
     }
     if module == "health":
         final_event["detail"] = {"checks": diagnostic_checks_from_output("\n".join(captured_output))}
+    if mode_outputs:
+        final_event["outputs"] = mode_outputs
+    if final_code != 0:
+        final_event["failed_mode"] = mode
     yield final_event

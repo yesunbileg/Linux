@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import hashlib
 import os
 import shutil
 import signal
@@ -176,7 +177,7 @@ def _path_size(path: Path) -> int:
 
 def _snapshot_records_are_complete(source: Path, metadata: dict[str, Any]) -> bool:
     records = metadata.get("paths")
-    if metadata.get("schema") != 1 or not isinstance(records, list):
+    if metadata.get("schema") not in {1, 2} or not isinstance(records, list):
         return False
     for record in records:
         if not isinstance(record, dict) or not isinstance(record.get("source"), str):
@@ -198,14 +199,25 @@ def create_snapshot() -> Path:
     files_root = destination / "files"
     files_root.mkdir(parents=True)
     copied: list[dict[str, Any]] = []
+    categories: dict[str, list[str]] = {}
     paths = os.environ.get("YESKO_SNAPSHOT_PATHS_JSON")
     configured = json.loads(paths) if paths else load_manifest()["snapshot"]["paths"]
     if not isinstance(configured, list) or not all(isinstance(item, str) for item in configured):
         raise ControlError("snapshot paths must be a JSON string list")
     for raw in configured:
-        source = Path(os.path.expanduser(raw)).resolve()
+        expanded = Path(os.path.expanduser(raw))
+        # Relative manifest paths belong to the checked-out YESKO project,
+        # not to whichever directory happens to launch the CLI.  This keeps
+        # snapshots and rollback portable across clean checkouts.
+        source = (project_root() / expanded if not expanded.is_absolute() else expanded).resolve()
         record = {"source": str(source), "present": source.exists()}
         copied.append(record)
+        category = (
+            "hyprland_caelestia" if ".config/hypr" in str(source) or ".config/quickshell/caelestia" in str(source) or ".config/caelestia" in str(source)
+            else "yesko_runtime" if "YESKO-CONTROL-CENTER" in str(source) or ".config/systemd/user" in str(source)
+            else "integration"
+        )
+        categories.setdefault(category, []).append(str(source))
         if not source.exists():
             continue
         target = files_root / str(source).lstrip("/")
@@ -216,9 +228,11 @@ def create_snapshot() -> Path:
             shutil.copy2(source, target, follow_symlinks=False)
     size_bytes = _path_size(files_root)
     metadata = {
-        "schema": 1,
+        "schema": 2,
         "created_at": utc_now(),
         "paths": copied,
+        "categories": categories,
+        "category_summary": {key: len(value) for key, value in categories.items()},
         "size_bytes": size_bytes,
         "complete": True,
         "excludes_media_libraries": True,
@@ -259,6 +273,81 @@ def _resolve_snapshot(snapshot: str | None) -> Path:
     return source
 
 
+def _remove_target(target: Path) -> None:
+    if target.is_dir() and not target.is_symlink():
+        shutil.rmtree(target)
+    else:
+        target.unlink(missing_ok=True)
+
+
+def _fingerprint(path: Path) -> str:
+    digest = hashlib.sha256()
+    if not path.exists() and not path.is_symlink():
+        return "missing"
+    if path.is_symlink():
+        digest.update(b"link:")
+        digest.update(os.readlink(path).encode())
+        return digest.hexdigest()
+    if path.is_file():
+        digest.update(b"file:")
+        with path.open("rb") as handle:
+            for block in iter(lambda: handle.read(1024 * 1024), b""):
+                digest.update(block)
+        return digest.hexdigest()
+    digest.update(b"dir:")
+    for child in sorted(path.rglob("*")):
+        relative = child.relative_to(path).as_posix().encode()
+        digest.update(relative)
+        digest.update(_fingerprint(child).encode())
+    return digest.hexdigest()
+
+
+def _restore_snapshot_contents(source: Path, metadata: dict[str, Any]) -> list[str]:
+    """Restore every record using staged siblings, then atomically replace targets."""
+    restored: list[str] = []
+    staged: list[tuple[Path | None, Path, bool]] = []
+    try:
+        for record in metadata["paths"]:
+            target = Path(record["source"])
+            archived = source / "files" / str(target).lstrip("/")
+            if record.get("present"):
+                if not archived.exists() and not archived.is_symlink():
+                    raise ControlError(f"snapshot archive is missing {target}")
+                target.parent.mkdir(parents=True, exist_ok=True)
+                temporary = Path(tempfile.mkdtemp(prefix=f".yesko-restore-{target.name}-", dir=target.parent))
+                staged_path = temporary / target.name
+                if archived.is_dir() and not archived.is_symlink():
+                    shutil.copytree(archived, staged_path, symlinks=True)
+                else:
+                    shutil.copy2(archived, staged_path, follow_symlinks=False)
+                staged.append((temporary, target, True))
+            else:
+                staged.append((None, target, False))
+        for temporary, target, present in staged:
+            _remove_target(target)
+            if present:
+                os.replace(temporary / target.name, target)
+                shutil.rmtree(temporary, ignore_errors=True)
+            restored.append(str(target))
+        return restored
+    finally:
+        for temporary, _, _ in staged:
+            if temporary is not None:
+                shutil.rmtree(temporary, ignore_errors=True)
+
+
+def _verify_snapshot_contents(source: Path, metadata: dict[str, Any]) -> bool:
+    for record in metadata["paths"]:
+        target = Path(record["source"])
+        archived = source / "files" / str(target).lstrip("/")
+        if record.get("present"):
+            if _fingerprint(target) != _fingerprint(archived):
+                return False
+        elif target.exists() or target.is_symlink():
+            return False
+    return True
+
+
 def rollback(snapshot: str | None = None) -> dict[str, Any]:
     source = _resolve_snapshot(snapshot)
     metadata = _read_snapshot(source)
@@ -267,26 +356,16 @@ def rollback(snapshot: str | None = None) -> dict[str, Any]:
     # rollback aborts without changing the system.
     safety_snapshot = create_snapshot()
 
-    restored: list[str] = []
-    for record in metadata["paths"]:
-        target = Path(record["source"])
-        archived = source / "files" / str(target).lstrip("/")
-        if record.get("present"):
-            if target.is_dir() and not target.is_symlink():
-                shutil.rmtree(target)
-            else:
-                target.unlink(missing_ok=True)
-            target.parent.mkdir(parents=True, exist_ok=True)
-            if archived.is_dir() and not archived.is_symlink():
-                shutil.copytree(archived, target, symlinks=True)
-            else:
-                shutil.copy2(archived, target, follow_symlinks=False)
-        else:
-            if target.is_dir() and not target.is_symlink():
-                shutil.rmtree(target)
-            else:
-                target.unlink(missing_ok=True)
-        restored.append(str(target))
+    try:
+        restored = _restore_snapshot_contents(source, metadata)
+        if not _verify_snapshot_contents(source, metadata):
+            raise ControlError("restored files did not match the selected snapshot")
+    except Exception as error:
+        try:
+            _restore_snapshot_contents(safety_snapshot, _read_snapshot(safety_snapshot))
+        except Exception as recovery_error:
+            raise ControlError(f"rollback failed and safety recovery also failed: {error}; {recovery_error}") from error
+        raise ControlError(f"rollback failed; safety snapshot restored: {error}") from error
     return {
         "ok": True,
         "action": "rollback",
@@ -294,6 +373,7 @@ def rollback(snapshot: str | None = None) -> dict[str, Any]:
         "snapshot": str(source),
         "safety_snapshot": str(safety_snapshot),
         "restored": restored,
+        "recovery_state": "restored_and_verified",
         "updated_at": utc_now(),
     }
 

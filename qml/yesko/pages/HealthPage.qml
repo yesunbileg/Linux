@@ -23,5 +23,6 @@ PageBase {
         OutputCard { backend: root.backend }
     }
 
-    Component.onCompleted: backend.refreshStatus("health")
+    function pageActivated(): void { backend.refreshStatus("health"); }
+    Component.onCompleted: pageActivated()
 }

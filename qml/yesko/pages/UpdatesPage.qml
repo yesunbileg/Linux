@@ -103,5 +103,6 @@ PageBase {
         OutputCard { backend: root.backend; moduleName: "updates" }
     }
 
-    Component.onCompleted: backend.refreshStatus("updates")
+    function pageActivated(): void { backend.refreshStatus("updates"); }
+    Component.onCompleted: pageActivated()
 }

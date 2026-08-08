@@ -10,10 +10,11 @@ Item {
     required property var backend
     signal continueTask
     signal stopAndClose
+    readonly property bool pendingFlow: root.backend.authVisible || root.backend.confirmationVisible
     anchors.fill: parent
     z: 110
     focus: visible
-    Keys.onEscapePressed: root.stopAndClose()
+    Keys.onEscapePressed: (root.pendingFlow || root.backend.operationCancellable) ? root.stopAndClose() : root.continueTask()
 
     Rectangle { anchors.fill: parent; color: Qt.rgba(0, 0, 0, 0.48) }
 
@@ -46,7 +47,7 @@ Item {
             }
             StyledText {
                 Layout.fillWidth: true
-                text: root.backend.operationLabel + "\n\nContinue task keeps it running and reopens this window when it finishes. Stop and close cancels it now."
+                text: root.backend.operationLabel + "\n\n" + (root.pendingFlow ? "Cancel the pending request before closing." : "Continue task keeps it running and reopens this window when it finishes.") + (!root.pendingFlow && root.backend.operationCancellable ? " Stop and close cancels it now." : !root.pendingFlow ? " This operation cannot be cancelled safely, so closing will leave it running." : "")
                 wrapMode: Text.Wrap
                 horizontalAlignment: Text.AlignHCenter
                 color: Colours.palette.m3onSurfaceVariant
@@ -54,7 +55,7 @@ Item {
             }
             RowLayout {
                 Layout.alignment: Qt.AlignRight
-                TextButton { text: "Stop and close"; type: TextButton.Text; onClicked: root.stopAndClose() }
+                TextButton { visible: root.pendingFlow || root.backend.operationCancellable; text: root.pendingFlow ? "Cancel and close" : "Stop and close"; type: TextButton.Text; onClicked: root.stopAndClose() }
                 TextButton { text: "Continue task"; type: TextButton.Filled; onClicked: root.continueTask() }
             }
         }

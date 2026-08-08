@@ -19,58 +19,67 @@ PageBase {
         anchors.horizontalCenter: parent.horizontalCenter
         anchors.top: parent.top
         width: root.cappedWidth
-        spacing: Tokens.spacing.small
+        spacing: Tokens.spacing.extraSmall / 2
 
         SectionHeader { first: true; text: "Zugeer Align" }
-        RowLayout {
+        ConnectedRect {
+            first: true
             Layout.fillWidth: true
-            ColumnLayout {
-                Layout.fillWidth: true
-                StyledText { text: "PNG frame folder"; color: Colours.palette.m3onSurfaceVariant }
-                StyledTextField { id: source; Layout.fillWidth: true; text: root.backend.formValue("align", "source"); placeholderText: "Select a folder"; leadingIcon: "folder_open"; enabled: !root.backend.busy; onTextEdited: root.backend.setFormValue("align", "source", text) }
-            }
-            TextButton { text: "Browse"; type: TextButton.Tonal; enabled: !root.backend.busy; onClicked: sourcePicker.open() }
-        }
-        StyledText { text: "Anchor"; color: Colours.palette.m3onSurfaceVariant }
-        StyledTextField { id: anchor; Layout.fillWidth: true; text: root.backend.formValue("align", "anchor"); placeholderText: "left or center"; leadingIcon: "align_horizontal_center"; enabled: !root.backend.busy; onTextEdited: root.backend.setFormValue("align", "anchor", text) }
-        RowLayout {
-            Layout.fillWidth: true
-            ColumnLayout {
-                Layout.fillWidth: true
-                StyledText { text: "Anchor X"; color: Colours.palette.m3onSurfaceVariant }
-                StyledTextField { id: anchorX; Layout.fillWidth: true; text: root.backend.formValue("align", "anchor_x"); placeholderText: "Optional"; enabled: !root.backend.busy; onTextEdited: root.backend.setFormValue("align", "anchor_x", text) }
-            }
-            ColumnLayout {
-                Layout.fillWidth: true
-                StyledText { text: "Foot line"; color: Colours.palette.m3onSurfaceVariant }
-                StyledTextField { id: footLine; Layout.fillWidth: true; text: root.backend.formValue("align", "foot_line"); placeholderText: "Optional"; enabled: !root.backend.busy; onTextEdited: root.backend.setFormValue("align", "foot_line", text) }
+            implicitHeight: sourceRow.implicitHeight + Tokens.padding.medium * 2
+            RowLayout {
+                id: sourceRow
+                anchors.fill: parent
+                anchors.margins: Tokens.padding.medium
+                anchors.leftMargin: Tokens.padding.largeIncreased
+                anchors.rightMargin: Tokens.padding.largeIncreased
+                spacing: Tokens.spacing.medium
+                MaterialIcon { text: "folder_open"; color: Colours.palette.m3onSurfaceVariant }
+                ColumnLayout {
+                    Layout.fillWidth: true
+                    spacing: 0
+                    StyledText { text: "PNG frame folder"; font: Tokens.font.body.small }
+                    StyledTextField { id: source; Layout.fillWidth: true; text: root.backend.formValue("align", "source"); placeholderText: "Select a folder"; enabled: !root.backend.busy; onTextEdited: root.backend.setFormValue("align", "source", text) }
+                }
+                TextButton { text: "Browse"; type: TextButton.Tonal; enabled: !root.backend.busy; onClicked: sourcePicker.open() }
             }
         }
-        RowLayout {
+
+        ConnectedRect {
             Layout.fillWidth: true
+            implicitHeight: alignSettings.implicitHeight + Tokens.padding.largeIncreased * 2
             ColumnLayout {
-                Layout.fillWidth: true
-                StyledText { text: "Preset"; color: Colours.palette.m3onSurfaceVariant }
-                StyledTextField { id: preset; Layout.fillWidth: true; text: root.backend.formValue("align", "preset"); placeholderText: "Optional: jump"; enabled: !root.backend.busy; onTextEdited: root.backend.setFormValue("align", "preset", text) }
-            }
-            ColumnLayout {
-                Layout.fillWidth: true
-                StyledText { text: "Range"; color: Colours.palette.m3onSurfaceVariant }
-                StyledTextField { id: range; Layout.fillWidth: true; text: root.backend.formValue("align", "range"); placeholderText: "Optional: 1:5"; enabled: !root.backend.busy; onTextEdited: root.backend.setFormValue("align", "range", text) }
-            }
-            ColumnLayout {
-                Layout.fillWidth: true
-                StyledText { text: "Preview FPS"; color: Colours.palette.m3onSurfaceVariant }
-                StyledTextField { id: fps; Layout.fillWidth: true; text: root.backend.formValue("align", "fps"); placeholderText: "Optional"; enabled: !root.backend.busy; onTextEdited: root.backend.setFormValue("align", "fps", text) }
+                id: alignSettings
+                anchors.fill: parent
+                anchors.margins: Tokens.padding.largeIncreased
+                spacing: Tokens.spacing.small
+
+                RowLayout {
+                    Layout.fillWidth: true
+                    MaterialIcon { text: "align_horizontal_center"; color: Colours.palette.m3onSurfaceVariant }
+                    StyledTextField { id: anchor; Layout.fillWidth: true; text: root.backend.formValue("align", "anchor"); placeholderText: "Anchor: left or center"; enabled: !root.backend.busy; onTextEdited: root.backend.setFormValue("align", "anchor", text) }
+                }
+                RowLayout {
+                    Layout.fillWidth: true
+                    StyledTextField { id: anchorX; Layout.fillWidth: true; text: root.backend.formValue("align", "anchor_x"); placeholderText: "Anchor X"; enabled: !root.backend.busy; onTextEdited: root.backend.setFormValue("align", "anchor_x", text) }
+                    StyledTextField { id: footLine; Layout.fillWidth: true; text: root.backend.formValue("align", "foot_line"); placeholderText: "Foot line"; enabled: !root.backend.busy; onTextEdited: root.backend.setFormValue("align", "foot_line", text) }
+                }
+                RowLayout {
+                    Layout.fillWidth: true
+                    StyledTextField { id: preset; Layout.fillWidth: true; text: root.backend.formValue("align", "preset"); placeholderText: "Preset: jump"; enabled: !root.backend.busy; onTextEdited: root.backend.setFormValue("align", "preset", text) }
+                    StyledTextField { id: range; Layout.fillWidth: true; text: root.backend.formValue("align", "range"); placeholderText: "Range: 1:5"; enabled: !root.backend.busy; onTextEdited: root.backend.setFormValue("align", "range", text) }
+                    StyledTextField { id: fps; Layout.fillWidth: true; text: root.backend.formValue("align", "fps"); placeholderText: "FPS"; enabled: !root.backend.busy; onTextEdited: root.backend.setFormValue("align", "fps", text) }
+                }
             }
         }
-        RowLayout {
-            Layout.alignment: Qt.AlignRight
-            TextButton {
-                text: "Align frames"
-                type: TextButton.Filled
-                enabled: source.text.length > 0 && !root.backend.busy
-                onClicked: root.backend.runTask("tools", "align", {
+
+        ActionRow {
+            last: true
+            label: "Align frames"
+            description: "Apply the selected frame alignment settings"
+            icon: "animation"
+            buttonText: "Run"
+            actionEnabled: source.text.length > 0 && !root.backend.busy
+            onTriggered: root.backend.runTask("tools", "align", {
                     source: source.text,
                     anchor: anchor.text,
                     anchor_x: anchorX.text,
@@ -79,12 +88,10 @@ PageBase {
                     range: range.text,
                     fps: fps.text
                 })
-            }
         }
 
-        SectionHeader { text: "Launchers" }
-        ActionRow { first: true; actionEnabled: !root.backend.busy; label: "Syncthing"; description: "Open the local Web UI"; icon: "sync"; buttonText: "Open"; onTriggered: root.backend.runAction("tools", "syncthing", {}) }
-        ActionRow { actionEnabled: !root.backend.busy; label: "Codex"; description: "Open the installed Codex CLI"; icon: "smart_toy"; buttonText: "Open"; onTriggered: root.backend.runAction("tools", "ai_codex", {}) }
+        SectionHeader { text: "AI launchers" }
+        ActionRow { first: true; actionEnabled: !root.backend.busy; label: "Codex"; description: "Open the installed Codex CLI"; icon: "smart_toy"; buttonText: "Open"; onTriggered: root.backend.runAction("tools", "ai_codex", {}) }
         ActionRow { actionEnabled: !root.backend.busy; label: "Claude"; description: "Open the installed Claude CLI"; icon: "smart_toy"; buttonText: "Open"; onTriggered: root.backend.runAction("tools", "ai_claude", {}) }
         ActionRow { last: true; actionEnabled: !root.backend.busy; label: "Gemini"; description: "Open the installed Gemini CLI"; icon: "smart_toy"; buttonText: "Open"; onTriggered: root.backend.runAction("tools", "ai_gemini", {}) }
 
@@ -97,5 +104,6 @@ PageBase {
         }
     }
 
-    Component.onCompleted: backend.refreshStatus("tools")
+    function pageActivated(): void { backend.refreshStatus("tools"); }
+    Component.onCompleted: pageActivated()
 }

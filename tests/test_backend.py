@@ -80,7 +80,7 @@ class BackendContractTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as temp:
             temp_path = Path(temp)
             fake = temp_path / "downloader"
-            fake.write_text("#!/usr/bin/env python3\nprint('PROGRESS 50%')\nprint('PASS result.mp4')\n", encoding="utf-8")
+            fake.write_text("#!/usr/bin/env python3\nimport pathlib, sys\noutput = pathlib.Path(sys.argv[sys.argv.index('--output') + 1])\n(output / 'result.mp4').write_text('video')\nprint('PROGRESS 50%')\nprint('PASS result.mp4')\n", encoding="utf-8")
             fake.chmod(0o755)
             manifest = json.loads((ROOT / "manifest.json").read_text(encoding="utf-8"))
             manifest["commands"]["downloader"] = str(fake)
@@ -93,6 +93,10 @@ class BackendContractTests(unittest.TestCase):
             )
             events = [json.loads(line) for line in result.stdout.splitlines()]
             self.assertEqual(events[0]["state"], "loading")
+            self.assertTrue(events[0]["task_id"])
+            self.assertEqual(events[0]["owner"], "downloads")
+            self.assertTrue(events[0]["cancellable"])
+            self.assertEqual(events[0]["step_total"], 1)
             self.assertTrue(any(event.get("event") == "progress" for event in events))
             self.assertEqual(events[-1]["state"], "success")
 
@@ -102,6 +106,9 @@ class BackendContractTests(unittest.TestCase):
             fake = temp_path / "downloader"
             fake.write_text(
                 "#!/usr/bin/env python3\n"
+                "import pathlib, sys\n"
+                "output = pathlib.Path(sys.argv[sys.argv.index('--output') + 1])\n"
+                "(output / 'result.mp4').write_text('video')\n"
                 "print('__YESKO_PROGRESS__|downloading| 42.5%|12.4MiB|29.2MiB|3.8MiB/s|00:04')\n",
                 encoding="utf-8",
             )
@@ -118,6 +125,69 @@ class BackendContractTests(unittest.TestCase):
             progress = next(event for event in map(json.loads, result.stdout.splitlines()) if "progress" in event)
             self.assertEqual(progress["progress"], 42.5)
             self.assertTrue(progress["progress_reliable"])
+
+    def test_request_id_is_retained_on_validation_error(self) -> None:
+        result = self.run_cli("action", "hotkeys", "snippet_save", "--param", "key=1",
+                              "--param", "text=reserved", "--request-id", "91", "--json")
+        payload = json.loads(result.stdout)
+        self.assertEqual(result.returncode, 2)
+        self.assertEqual(payload["requestId"], 91)
+        self.assertEqual(payload["state"], "error")
+
+    def test_multiple_video_qualities_have_distinct_outputs(self) -> None:
+        with tempfile.TemporaryDirectory() as temp:
+            temp_path = Path(temp)
+            fake = temp_path / "downloader"
+            fake.write_text(
+                "#!/usr/bin/env python3\n"
+                "import pathlib, sys\n"
+                "mode = sys.argv[sys.argv.index('--mode') + 1]\n"
+                "output = pathlib.Path(sys.argv[sys.argv.index('--output') + 1])\n"
+                "(output / (mode + '.mp4')).write_text(mode)\n",
+                encoding="utf-8",
+            )
+            fake.chmod(0o755)
+            manifest = json.loads((ROOT / "manifest.json").read_text(encoding="utf-8"))
+            manifest["commands"]["downloader"] = str(fake)
+            manifest_path = temp_path / "manifest.json"
+            manifest_path.write_text(json.dumps(manifest), encoding="utf-8")
+            result = self.run_cli("task", "downloads", "download", "--param", "url=https://example.test/video",
+                                  "--param", "modes=video-1080,video-720", "--param", f"output={temp}", "--json-lines",
+                                  env={"YESKO_CONTROL_MANIFEST": str(manifest_path)})
+            events = [json.loads(line) for line in result.stdout.splitlines()]
+            self.assertEqual(result.returncode, 0)
+            outputs = {item["mode"]: item["outputs"] for item in events[-1]["outputs"]}
+            self.assertEqual(set(outputs), {"video-1080", "video-720"})
+            self.assertNotEqual(outputs["video-1080"][0], outputs["video-720"][0])
+            self.assertTrue(all(Path(path).is_file() for paths in outputs.values() for path in paths))
+
+    def test_mixed_video_audio_extras_are_validated_per_mode(self) -> None:
+        with tempfile.TemporaryDirectory() as temp:
+            temp_path = Path(temp)
+            fake = temp_path / "downloader"
+            fake.write_text(
+                "#!/usr/bin/env python3\n"
+                "import pathlib, sys\n"
+                "mode = sys.argv[sys.argv.index('--mode') + 1]\n"
+                "output = pathlib.Path(sys.argv[sys.argv.index('--output') + 1])\n"
+                "(output / (mode + '.out')).write_text(sys.argv[sys.argv.index('--extras') + 1])\n",
+                encoding="utf-8",
+            )
+            fake.chmod(0o755)
+            manifest = json.loads((ROOT / "manifest.json").read_text(encoding="utf-8"))
+            manifest["commands"]["downloader"] = str(fake)
+            manifest_path = temp_path / "manifest.json"
+            manifest_path.write_text(json.dumps(manifest), encoding="utf-8")
+            extras = json.dumps({"video-720": "subs,thumbnail", "audio-m4a": "cover"})
+            result = self.run_cli("task", "downloads", "download", "--param", "url=https://example.test/video",
+                                  "--param", "modes=video-720,audio-m4a", "--param", f"extras_by_mode={extras}",
+                                  "--param", f"output={temp}", "--json-lines",
+                                  env={"YESKO_CONTROL_MANIFEST": str(manifest_path)})
+            events = [json.loads(line) for line in result.stdout.splitlines()]
+            self.assertEqual(result.returncode, 0)
+            self.assertEqual(len(events[-1]["outputs"]), 2)
+            self.assertEqual((temp_path / "yesko-video-720" / "video-720.out").read_text(), "subs,thumbnail")
+            self.assertEqual((temp_path / "yesko-audio-m4a" / "audio-m4a.out").read_text(), "cover")
 
     def test_task_error_state_is_structured(self) -> None:
         with tempfile.TemporaryDirectory() as temp:

@@ -18,7 +18,7 @@ QML_ROOT = ROOT / "qml" / "yesko"
 LOCAL_MODULE_PREFIX = "qs.modules.yesko"
 EXTERNAL_PREFIXES = ("Qt", "Quickshell", "Caelestia", "qs.components", "qs.services", "qs.modules.nexus")
 IMPORT_RE = re.compile(r"^\s*import\s+([^\s]+)(?:\s+[^\s]+)?(?:\s+as\s+\w+)?\s*$")
-PAGE_COMPONENT_RE = re.compile(r"Component\s*\{\s*([A-Z][A-Za-z0-9_]*)\s*\{", re.S)
+PAGE_COMPONENT_RE = re.compile(r"^        Component\s*\{\s*([A-Z][A-Za-z0-9_]*)\s*\{", re.M)
 ASSET_RE = re.compile(r"(?:source|maskSource)\s*:\s*(?:Qt\.resolvedUrl\()?\s*[\"']([^\"']+)[\"']")
 
 
@@ -77,17 +77,26 @@ def validate() -> dict[str, object]:
     else:
         registry_text = registry.read_text(encoding="utf-8")
         registry_pages = PAGE_COMPONENT_RE.findall(registry_text)
-        if len(registry_pages) != 8:
-            errors.append(f"PageCompRegistry must contain 8 components, found {len(registry_pages)}: {registry_pages}")
+        page_registry_text = (QML_ROOT / "PageRegistry.qml").read_text(encoding="utf-8") if (QML_ROOT / "PageRegistry.qml").exists() else ""
+        expected_count = len(re.findall(r'category\s*:\s*"', page_registry_text))
+        if len(registry_pages) != expected_count:
+            errors.append(f"PageCompRegistry must contain {expected_count} top-level components, found {len(registry_pages)}: {registry_pages}")
+        wrappers = {"SettingsStack"}
         for component in registry_pages:
+            if component in wrappers:
+                continue
             expected = pages_dir / f"{component}.qml"
             if not expected.exists():
                 errors.append(f"Registry component has no page file: {component}")
 
     page_registry = QML_ROOT / "PageRegistry.qml"
     if page_registry.exists():
-        labels = re.findall(r'label\s*:\s*"([^"]+)"', page_registry.read_text(encoding="utf-8"))
-        expected_labels = ["Home", "Input", "Media", "Power", "Network & Security", "Maintenance", "Tools", "Other"]
+        page_registry_text = page_registry.read_text(encoding="utf-8").split("readonly property list<var> commands", 1)[0]
+        labels = re.findall(r'label\s*:\s*"([^"]+)"', page_registry_text)
+        expected_labels = [
+            "Home", "Input", "Media", "Power", "Network & Security", "Maintenance",
+            "Tools", "Syncthing", "Other", "Backup & Recovery",
+        ]
         if labels != expected_labels:
             errors.append(f"PageRegistry labels/order mismatch: {labels}")
     else:

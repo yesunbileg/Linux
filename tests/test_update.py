@@ -75,6 +75,9 @@ class UpdateWorkflowTests(unittest.TestCase):
                 events = list(run_update(auth_stdin=False))
             self.assertEqual(events[-1]["state"], "success")
             self.assertTrue(Path(events[-1]["snapshot"]).is_dir())
+            metadata = json.loads((Path(events[-1]["snapshot"]) / "snapshot.json").read_text(encoding="utf-8"))
+            self.assertEqual(metadata["schema"], 2)
+            self.assertIn("category_summary", metadata)
             self.assertTrue((temp / "shell" / "modules" / "yesko" / "YeskoIntegration.qml").is_file())
 
     def test_incompatibility_stops_before_package_update(self) -> None:

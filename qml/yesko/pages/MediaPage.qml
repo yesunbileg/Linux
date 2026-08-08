@@ -2,6 +2,7 @@ pragma ComponentBehavior: Bound
 
 import QtQuick
 import QtQuick.Dialogs
+import QtQuick.Controls
 import QtQuick.Layouts
 import Caelestia.Components
 import Caelestia.Config
@@ -18,10 +19,18 @@ PageBase {
     required property var backend
     title: "Media"
 
+    function pageActivated(): void { backend.refreshStatus("media"); }
+
     property bool advancedExpanded
     property bool linkEntryOpen
     property bool manualUrlSet
-    readonly property bool audioSelected: backend.formValue("downloads", "type", "video") === "audio"
+    property var savedFolders: backend.savedDownloadFolders()
+    property int selectedFolderIndex: -1
+    readonly property bool videoFormatsEnabled: selectedVideoModes.length > 0
+    readonly property bool audioFormatsEnabled: selectedAudioModes.length > 0
+    readonly property bool audioSelected: selectedAudioModes.length > 0 && selectedVideoModes.length === 0
+    readonly property var selectedVideoModes: selectedModes("video_formats", "video-best")
+    readonly property var selectedAudioModes: selectedModes("audio_formats", "audio-m4a")
     readonly property var mediaData: backend.moduleData("media")
     readonly property string currentUrl: backend.formValue("downloads", "url")
     readonly property string downloadUrl: currentUrl.length ? currentUrl : activeMediaUrl
@@ -35,25 +44,52 @@ PageBase {
     readonly property string mediaChannel: backend.downloadProbeUrl === currentUrl ? String(backend.downloadProbeData.channel ?? "") : ""
     readonly property bool downloadRunning: backend.busy && backend.operationModule === "downloads"
     readonly property list<MenuItem> videoItems: [
-        MenuItem { text: "MP4 · Best"; activeText: "Video"; activeIcon: "movie"; trailingIcon: "toggle_on" },
-        MenuItem { text: "MP4 · 1080p"; activeText: "Video"; activeIcon: "movie" },
-        MenuItem { text: "MP4 · 720p"; activeText: "Video"; activeIcon: "movie" },
-        MenuItem { text: "MP4 · 480p"; activeText: "Video"; activeIcon: "movie" }
+        MenuItem { property string formatKey: "video-best"; property bool showSwitch: true; property bool switchChecked: root.selectedVideoModes.indexOf(formatKey) >= 0; text: "MP4 · Best"; activeText: "Video"; activeIcon: "movie" },
+        MenuItem { property string formatKey: "video-1080"; property bool showSwitch: true; property bool switchChecked: root.selectedVideoModes.indexOf(formatKey) >= 0; text: "MP4 · 1080p"; activeText: "Video"; activeIcon: "movie" },
+        MenuItem { property string formatKey: "video-720"; property bool showSwitch: true; property bool switchChecked: root.selectedVideoModes.indexOf(formatKey) >= 0; text: "MP4 · 720p"; activeText: "Video"; activeIcon: "movie" },
+        MenuItem { property string formatKey: "video-480"; property bool showSwitch: true; property bool switchChecked: root.selectedVideoModes.indexOf(formatKey) >= 0; text: "MP4 · 480p"; activeText: "Video"; activeIcon: "movie" }
     ]
     readonly property list<MenuItem> audioItems: [
-        MenuItem { text: "M4A · Best available"; activeText: "Audio"; activeIcon: "audio_file"; trailingIcon: "toggle_on" },
-        MenuItem { text: "MP3 · Best available"; activeText: "Audio"; activeIcon: "audio_file" }
+        MenuItem { property string formatKey: "audio-m4a"; property bool showSwitch: true; property bool switchChecked: root.selectedAudioModes.indexOf(formatKey) >= 0; text: "M4A · Best available"; activeText: "Audio"; activeIcon: "audio_file" },
+        MenuItem { property string formatKey: "audio-mp3"; property bool showSwitch: true; property bool switchChecked: root.selectedAudioModes.indexOf(formatKey) >= 0; text: "MP3 · Best available"; activeText: "Audio"; activeIcon: "audio_file" }
     ]
-    readonly property MenuItem activeVideoItem: videoItems.find(item => item.text.endsWith(backend.formValue("downloads", "quality", "Best") === "Best" ? "Best" : backend.formValue("downloads", "quality"))) ?? videoItems[0]
-    readonly property MenuItem activeAudioItem: audioItems.find(item => item.text.startsWith(backend.formValue("downloads", "audio_format", "M4A"))) ?? audioItems[0]
+    readonly property MenuItem activeVideoItem: videoItems.find(item => selectedVideoModes.indexOf(item.formatKey) >= 0) ?? videoItems[0]
+    readonly property MenuItem activeAudioItem: audioItems.find(item => selectedAudioModes.indexOf(item.formatKey) >= 0) ?? audioItems[0]
 
-    readonly property string selectedSummary: "Video · " + activeVideoItem.text + "   Audio · " + activeAudioItem.text
+    readonly property string selectedSummary: selectedLabels().join("  ·  ") || "No formats selected"
+
+    function selectedModes(key: string, fallback: string): var {
+        const raw = backend.formValue("downloads", key, fallback);
+        if (!raw.trim().length)
+            return [];
+        const values = raw.split(",").map(value => value.trim()).filter(value => value.length > 0);
+        return values;
+    }
+
+    function toggleMode(key: string, mode: string): void {
+        const values = selectedModes(key, mode);
+        const index = values.indexOf(mode);
+        if (index >= 0)
+            values.splice(index, 1);
+        else
+            values.push(mode);
+        backend.setFormValue("downloads", key, values.join(","));
+        backend.setFormValue("downloads", "type", selectedVideoModes.length ? "video" : "audio");
+        updateMenuChecks();
+    }
+
+    function selectedLabels(): var {
+        return selectedVideoModes.concat(selectedAudioModes).map(mode => {
+            const item = videoItems.concat(audioItems).find(candidate => candidate.formatKey === mode);
+            return item ? item.text : mode;
+        });
+    }
 
     function updateMenuChecks(): void {
         for (const item of videoItems)
-            item.trailingIcon = item === activeVideoItem ? "toggle_on" : "toggle_off";
+            item.trailingIcon = selectedVideoModes.indexOf(item.formatKey) >= 0 ? "toggle_on" : "toggle_off";
         for (const item of audioItems)
-            item.trailingIcon = item === activeAudioItem ? "toggle_on" : "toggle_off";
+            item.trailingIcon = selectedAudioModes.indexOf(item.formatKey) >= 0 ? "toggle_on" : "toggle_off";
     }
 
     function syncActiveMedia(): void {
@@ -62,6 +98,26 @@ PageBase {
             backend.clearDownloadProbe();
             probeTimer.restart();
         }
+    }
+
+    function syncFolderSelection(): void {
+        selectedFolderIndex = savedFolders.indexOf(mediaOutput.text);
+    }
+
+    function saveCurrentFolder(): void {
+        backend.saveDownloadFolder(mediaOutput.text);
+        savedFolders = backend.savedDownloadFolders();
+        syncFolderSelection();
+    }
+
+    function removeCurrentFolder(): void {
+        if (selectedFolderIndex < 0 || savedFolders.length <= 1)
+            return;
+        backend.removeDownloadFolder(savedFolders[selectedFolderIndex]);
+        savedFolders = backend.savedDownloadFolders();
+        mediaOutput.text = savedFolders[0] ?? "~/Downloads";
+        backend.setFormValue("downloads", "output", mediaOutput.text);
+        syncFolderSelection();
     }
 
     function youtubeThumbnail(rawUrl: string): string {
@@ -78,18 +134,7 @@ PageBase {
         return "";
     }
 
-    function downloadMode(): string {
-        if (audioSelected)
-            return backend.formValue("downloads", "audio_format", "M4A") === "MP3" ? "audio-mp3" : "audio-m4a";
-        const quality = backend.formValue("downloads", "quality", "Best");
-        if (quality === "1080p")
-            return "video-1080";
-        if (quality === "720p")
-            return "video-720";
-        if (quality === "480p")
-            return "video-480";
-        return "video-best";
-    }
+    function downloadModes(): string { return selectedVideoModes.concat(selectedAudioModes).join(","); }
 
     function downloadExtras(): string {
         const saveThumbnail = backend.formValue("downloads", "thumbnail") === "true";
@@ -111,6 +156,20 @@ PageBase {
         if (subtitles)
             return "subs";
         return "none";
+    }
+
+    function downloadExtrasByMode(): string {
+        const saveThumbnail = backend.formValue("downloads", "thumbnail") === "true";
+        const subtitles = backend.formValue("downloads", "subs") === "true";
+        const cover = backend.formValue("downloads", "cover") === "true";
+        const videoExtras = saveThumbnail && subtitles ? "thumbnail-subs" : saveThumbnail ? "thumbnail" : subtitles ? "subs" : "none";
+        const audioExtras = cover && saveThumbnail ? "cover-thumbnail" : cover ? "cover" : saveThumbnail ? "thumbnail" : "none";
+        const result = {};
+        for (const mode of selectedVideoModes)
+            result[mode] = videoExtras;
+        for (const mode of selectedAudioModes)
+            result[mode] = audioExtras;
+        return JSON.stringify(result);
     }
 
     ColumnLayout {
@@ -184,8 +243,8 @@ PageBase {
                 fallbackText: "Video"
                 menuItems: root.videoItems
                 active: root.activeVideoItem
-                colour: root.audioSelected ? Colours.palette.m3surfaceContainer : Colours.palette.m3primary
-                textColour: root.audioSelected ? Colours.palette.m3onSurfaceVariant : Colours.palette.m3onPrimary
+                colour: root.videoFormatsEnabled ? Colours.palette.m3primary : Colours.palette.m3surfaceContainer
+                textColour: root.videoFormatsEnabled ? Colours.palette.m3onPrimary : Colours.palette.m3onSurfaceVariant
                 disabled: root.downloadRunning
                 // The left half is the type toggle; the arrow still opens
                 // the format/quality menu.
@@ -193,12 +252,7 @@ PageBase {
                     root.backend.setFormValue("downloads", "type", "video");
                     root.updateMenuChecks();
                 }
-                menu.onItemSelected: item => {
-                    const value = item.text.split(" · ")[1];
-                    root.backend.setFormValue("downloads", "type", "video");
-                    root.backend.setFormValue("downloads", "quality", value === "Best" ? "Best" : value);
-                    root.updateMenuChecks();
-                }
+                menu.onItemSelected: item => root.toggleMode("video_formats", item.formatKey)
             }
 
             SplitButton {
@@ -212,18 +266,14 @@ PageBase {
                 fallbackText: "Audio"
                 menuItems: root.audioItems
                 active: root.activeAudioItem
-                colour: root.audioSelected ? Colours.palette.m3primary : Colours.palette.m3surfaceContainer
-                textColour: root.audioSelected ? Colours.palette.m3onPrimary : Colours.palette.m3onSurfaceVariant
+                colour: root.audioFormatsEnabled ? Colours.palette.m3primary : Colours.palette.m3surfaceContainer
+                textColour: root.audioFormatsEnabled ? Colours.palette.m3onPrimary : Colours.palette.m3onSurfaceVariant
                 disabled: root.downloadRunning
                 stateLayer.onClicked: {
                     root.backend.setFormValue("downloads", "type", "audio");
                     root.updateMenuChecks();
                 }
-                menu.onItemSelected: item => {
-                    root.backend.setFormValue("downloads", "type", "audio");
-                    root.backend.setFormValue("downloads", "audio_format", item.text.split(" · ")[0]);
-                    root.updateMenuChecks();
-                }
+                menu.onItemSelected: item => root.toggleMode("audio_formats", item.formatKey)
             }
 
             IconButton {
@@ -305,13 +355,12 @@ PageBase {
 
                     anchors.left: advancedButton.left
                     anchors.bottom: advancedButton.top
-                    width: Math.min(root.cappedWidth, 430)
+                    width: Math.min(root.cappedWidth, 360)
                     implicitHeight: advancedRows.implicitHeight + Tokens.padding.small * 2
                     visible: root.advancedExpanded
-                    color: Colours.tPalette.m3surfaceContainerHigh
+                    color: Colours.palette.m3surfaceContainerLow
                     radius: Tokens.rounding.large
-                    border.width: 1
-                    border.color: Colours.palette.m3outlineVariant
+                    border.width: 0
 
                     ColumnLayout {
                         id: advancedRows
@@ -320,41 +369,49 @@ PageBase {
                         anchors.margins: Tokens.padding.small
                         spacing: Tokens.spacing.extraSmall / 2
 
-                        ToggleRow {
+                        StableToggleRow {
                             first: true
+                            horizontalPadding: Tokens.padding.medium
+                            verticalPadding: Tokens.padding.small
                             text: "Thumbnail"
                             subtext: "Save a copy beside the downloaded media"
                             checked: root.backend.formValue("downloads", "thumbnail") === "true"
                             enabled: !root.downloadRunning
-                            onToggled: root.backend.setFormValue("downloads", "thumbnail", checked ? "true" : "false")
+                            onToggled: nextChecked => root.backend.setFormValue("downloads", "thumbnail", nextChecked ? "true" : "false")
                         }
 
-                        ToggleRow {
+                        StableToggleRow {
+                            horizontalPadding: Tokens.padding.medium
+                            verticalPadding: Tokens.padding.small
                             text: "Lyrics"
                             subtext: "Show the floating lyrics overlay"
                             checked: root.mediaData.floating_visible === true
                             enabled: !root.backend.busy
-                            onToggled: root.backend.runAction("media", checked ? "show" : "hide", {})
+                            onToggled: nextChecked => root.backend.runAction("media", nextChecked ? "show" : "hide", {})
                         }
 
-                        ToggleRow {
-                            visible: !root.audioSelected
-                            last: !root.audioSelected
+                        StableToggleRow {
+                            visible: root.videoFormatsEnabled
+                            last: !root.audioFormatsEnabled
+                            horizontalPadding: Tokens.padding.medium
+                            verticalPadding: Tokens.padding.small
                             text: "Subtitles"
                             subtext: "Download and embed captions when available"
                             checked: root.backend.formValue("downloads", "subs") === "true"
                             enabled: !root.downloadRunning
-                            onToggled: root.backend.setFormValue("downloads", "subs", checked ? "true" : "false")
+                            onToggled: nextChecked => root.backend.setFormValue("downloads", "subs", nextChecked ? "true" : "false")
                         }
 
-                        ToggleRow {
-                            visible: root.audioSelected
-                            last: root.audioSelected
+                        StableToggleRow {
+                            visible: root.audioFormatsEnabled
+                            last: true
+                            horizontalPadding: Tokens.padding.medium
+                            verticalPadding: Tokens.padding.small
                             text: "Cover art"
                             subtext: "Embed the video thumbnail in the audio file"
                             checked: root.backend.formValue("downloads", "cover") === "true"
                             enabled: !root.downloadRunning
-                            onToggled: root.backend.setFormValue("downloads", "cover", checked ? "true" : "false")
+                            onToggled: nextChecked => root.backend.setFormValue("downloads", "cover", nextChecked ? "true" : "false")
                         }
                     }
                 }
@@ -477,7 +534,10 @@ PageBase {
                 placeholderText: "Save folder · default ~/Downloads"
                 leadingIcon: "folder"
                 enabled: !root.downloadRunning
-                onTextEdited: root.backend.setFormValue("downloads", "output", text)
+                onTextEdited: {
+                    root.backend.setFormValue("downloads", "output", text);
+                    root.selectedFolderIndex = -1;
+                }
             }
 
             TextButton {
@@ -491,14 +551,46 @@ PageBase {
                 icon: "download"
                 type: IconButton.Filled
                 isRound: true
-                disabled: (!(root.downloadUrl.length || root.activeTitle.length) || root.backend.busy)
+                disabled: (!(root.downloadUrl.length || root.activeTitle.length) || root.downloadModes().length === 0 || root.backend.busy)
                 onClicked: root.backend.runTask("downloads", "download", {
                     url: root.downloadUrl,
                     title: root.activeTitle,
                     output: mediaOutput.text,
-                    mode: root.downloadMode(),
-                    extras: root.downloadExtras()
+                    modes: root.downloadModes(),
+                    extras: root.downloadExtras(),
+                    extras_by_mode: root.downloadExtrasByMode()
                 })
+            }
+        }
+
+        RowLayout {
+            Layout.fillWidth: true
+
+            ComboBox {
+                id: folderSelector
+                Layout.fillWidth: true
+                model: root.savedFolders
+                currentIndex: root.selectedFolderIndex
+                enabled: !root.downloadRunning
+                onActivated: {
+                    mediaOutput.text = model[currentIndex];
+                    root.backend.setFormValue("downloads", "output", mediaOutput.text);
+                    root.selectedFolderIndex = currentIndex;
+                }
+            }
+
+            TextButton {
+                text: "Save location"
+                type: TextButton.Tonal
+                enabled: !root.downloadRunning && mediaOutput.text.trim().length > 0
+                onClicked: root.saveCurrentFolder()
+            }
+
+            TextButton {
+                text: "Remove"
+                type: TextButton.Text
+                enabled: !root.downloadRunning && root.selectedFolderIndex >= 0 && root.savedFolders.length > 1
+                onClicked: root.removeCurrentFolder()
             }
         }
 
@@ -522,6 +614,7 @@ PageBase {
             onAccepted: {
                 mediaOutput.text = decodeURIComponent(selectedFolder.toString().replace("file://", ""));
                 root.backend.setFormValue("downloads", "output", mediaOutput.text);
+                root.selectedFolderIndex = -1;
             }
         }
 
@@ -534,15 +627,21 @@ PageBase {
         Connections {
             target: root.backend
             function onFormStateChanged(): void { root.updateMenuChecks(); }
+            function onDownloadFoldersChanged(): void {
+                root.savedFolders = root.backend.savedDownloadFolders();
+                root.syncFolderSelection();
+            }
         }
     }
 
     Component.onCompleted: {
-        backend.refreshStatus("media");
+        pageActivated();
+        savedFolders = backend.savedDownloadFolders();
         syncActiveMedia();
         if (/^https?:\/\/[^\s]+$/.test(currentUrl))
             probeTimer.restart();
         updateMenuChecks();
+        syncFolderSelection();
     }
 
 }
