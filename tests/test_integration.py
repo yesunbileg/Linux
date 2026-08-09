@@ -81,6 +81,7 @@ class IntegrationTests(unittest.TestCase):
         self.assertIn('label: "Backup & Recovery"', registry)
         self.assertIn('label: "Hotkeys"', registry)
         self.assertIn('label: "Screen to Text"', registry)
+        self.assertIn('screen_to_text_languages', (ROOT / "src/yesko_control/core.py").read_text(encoding="utf-8"))
         self.assertIn('function indexFor(id: string)', registry)
         self.assertIn('pageId: "backup"', registry)
         self.assertNotIn('page: 7', registry)
@@ -220,6 +221,10 @@ class IntegrationTests(unittest.TestCase):
         self.assertNotIn("focus: true", toggle)
         self.assertIn('label: "Screen to Text"', input_page)
         self.assertIn('runAction("tools", "screen_to_text", {})', input_page)
+        screen_page = (ROOT / "qml/yesko/pages/ScreenToTextPage.qml").read_text(encoding="utf-8")
+        self.assertIn('text: "OCR languages"', screen_page)
+        self.assertIn('text: "Install"', screen_page)
+        self.assertIn('install_screen_text_language', screen_page)
 
     def test_hotkey_save_validation_and_draft_preservation(self) -> None:
         page = (ROOT / "qml/yesko/pages/HotkeyDetailPage.qml").read_text(encoding="utf-8")

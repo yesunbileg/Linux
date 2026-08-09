@@ -159,6 +159,13 @@ class BackendContractTests(unittest.TestCase):
                 time.sleep(0.01)
             self.assertTrue(marker.exists())
 
+    def test_screen_to_text_rejects_invalid_language_selection(self) -> None:
+        result = self.run_cli("action", "tools", "screen_to_text", "--param", "languages=eng;rm", "--json")
+        payload = json.loads(result.stdout)
+        self.assertEqual(result.returncode, 2)
+        self.assertFalse(payload["ok"])
+        self.assertIn("invalid OCR language selection", payload["error"])
+
     def test_multiple_video_qualities_have_distinct_outputs(self) -> None:
         with tempfile.TemporaryDirectory() as temp:
             temp_path = Path(temp)
