@@ -17,6 +17,8 @@ PageBase {
     property int restoreFocusIndex: -1
     readonly property var hotkeys: backend.moduleData("hotkeys")
     readonly property var snippets: hotkeys.snippets ?? []
+    readonly property var tools: backend.moduleData("tools")
+    readonly property bool screenToTextAvailable: tools.tools?.screen_to_text === true
 
     function pageActivated(): void {
         backend.refreshStatus("hotkeys");
@@ -122,11 +124,22 @@ PageBase {
         }
 
         SectionHeader { text: "Input tools" }
-        ActionRow { first: true; label: "Rebuild hotkeys"; description: "Refresh keyboard shortcuts"; icon: "refresh"; buttonText: "Rebuild"; actionEnabled: !root.backend.busy; onTriggered: root.backend.runAction("hotkeys", "regenerate", {}) }
+        ActionRow {
+            visible: root.screenToTextAvailable
+            first: true
+            label: "Screen to Text"
+            description: "Select an area and copy recognized text"
+            icon: "text_snippet"
+            buttonText: "Select area"
+            actionEnabled: !root.backend.busy
+            onTriggered: root.backend.runAction("tools", "screen_to_text", {})
+        }
+        ActionRow { first: !root.screenToTextAvailable; label: "Rebuild hotkeys"; description: "Refresh keyboard shortcuts"; icon: "refresh"; buttonText: "Rebuild"; actionEnabled: !root.backend.busy; onTriggered: root.backend.runAction("hotkeys", "regenerate", {}) }
         ActionRow { label: "Safe hotkey test"; description: "Check without inserting text"; icon: "troubleshoot"; buttonText: "Test"; actionEnabled: !root.backend.busy; onTriggered: root.backend.runAction("hotkeys", "probe", {}) }
         ActionRow { last: true; label: "Calibrate touchpad"; description: "Open guided gesture calibration"; icon: "tune"; buttonText: "Calibrate"; actionEnabled: !root.backend.busy; onTriggered: root.backend.runAction("touchpad", "calibrate", {}) }
 
         OutputCard { backend: root.backend; moduleName: "hotkeys" }
+        OutputCard { backend: root.backend; moduleName: "tools"; successText: "Screen to Text capture started" }
     }
 
     Component.onCompleted: pageActivated()

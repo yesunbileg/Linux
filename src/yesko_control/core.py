@@ -265,6 +265,7 @@ def _action_human_summary(payload: Mapping[str, Any]) -> str:
             ("hotkeys", "snippet_delete"): "Text shortcut deleted.",
             ("downloads", "download"): "Download completed.",
             ("tools", "align"): "Frame alignment completed.",
+            ("tools", "screen_to_text"): "Screen to Text capture started.",
             ("updates", "backup"): "Safety backup created.",
             ("updates", "rollback"): "Selected backup restored.",
         }
@@ -763,6 +764,7 @@ def tools_status() -> dict[str, Any]:
         codex=shutil.which("codex") is not None,
         claude=shutil.which("claude") is not None,
         gemini=shutil.which("gemini") is not None,
+        screen_to_text=Path(_command("screen_to_text")).is_file() and os.access(_command("screen_to_text"), os.X_OK),
         terminal=(shutil.which("foot") or shutil.which("kitty")) is not None,
     )
     tools["ai_cli"] = any(tools[name] for name in ("codex", "claude", "gemini"))
@@ -1122,6 +1124,14 @@ def _action_raw(module: str, name: str, params: Mapping[str, str], *, auth_stdin
         subprocess.Popen(["xdg-open", "http://127.0.0.1:8384"], stdin=subprocess.DEVNULL,
                          stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
         return {"ok": True, "module": module, "action": name, "state": "success", "output": "Syncthing Web UI opened", "updated_at": utc_now()}
+    elif module == "tools" and name == "screen_to_text":
+        command_path = _command("screen_to_text")
+        if not os.access(command_path, os.X_OK):
+            raise ControlError("Screen to Text is not installed")
+        subprocess.Popen([command_path], stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
+                         stderr=subprocess.DEVNULL, start_new_session=True)
+        return {"ok": True, "module": module, "action": name, "state": "success",
+                "output": "Screen to Text capture started; select a region.", "updated_at": utc_now()}
     elif module == "tools" and name.startswith("ai_"):
         cli = name.removeprefix("ai_")
         if cli not in {"codex", "claude", "gemini"} or not shutil.which(cli):

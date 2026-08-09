@@ -28,7 +28,8 @@
     "dns": "/mnt/work/PROJECTS/TERMINAL-DASHBOARD/DNS-NETWORK-CONTROL/bin/dnsctl",
     "doctor": "/mnt/work/PROJECTS/TERMINAL-DASHBOARD/SYSTEM-DOCTOR/bin/doc",
     "align": "/mnt/work/PROJECTS/TERMINAL-DASHBOARD/ZUGEER-ALIGN/bin/zugeer-align",
-    "lyrics_library": "/mnt/work/PROJECTS/TERMINAL-DASHBOARD/CAELESTIA-CONTROL/bin/lyrics-library"
+    "lyrics_library": "/mnt/work/PROJECTS/TERMINAL-DASHBOARD/CAELESTIA-CONTROL/bin/lyrics-library",
+    "screen_to_text": "~/.local/bin/screen-to-text"
   },
   "state": {
     "floating_lyrics": "/mnt/work/PROJECTS/TERMINAL-DASHBOARD/CAELESTIA-CONTROL/config/floating-lyrics.json",

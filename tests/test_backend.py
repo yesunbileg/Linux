@@ -7,6 +7,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import time
 import unittest
 from pathlib import Path
 
@@ -133,6 +134,30 @@ class BackendContractTests(unittest.TestCase):
         self.assertEqual(result.returncode, 2)
         self.assertEqual(payload["requestId"], 91)
         self.assertEqual(payload["state"], "error")
+
+    def test_screen_to_text_action_starts_configured_capture(self) -> None:
+        with tempfile.TemporaryDirectory() as temp:
+            temp_path = Path(temp)
+            marker = temp_path / "started"
+            fake = temp_path / "screen-to-text"
+            fake.write_text("#!/bin/sh\nprintf started > \"$SCREEN_TO_TEXT_MARKER\"\n", encoding="utf-8")
+            fake.chmod(0o755)
+            manifest = json.loads((ROOT / "manifest.json").read_text(encoding="utf-8"))
+            manifest["commands"]["screen_to_text"] = str(fake)
+            manifest_path = temp_path / "manifest.json"
+            manifest_path.write_text(json.dumps(manifest), encoding="utf-8")
+            result = self.run_cli("action", "tools", "screen_to_text", "--json",
+                                  env={"YESKO_CONTROL_MANIFEST": str(manifest_path),
+                                       "SCREEN_TO_TEXT_MARKER": str(marker)})
+            payload = json.loads(result.stdout)
+            self.assertEqual(result.returncode, 0)
+            self.assertTrue(payload["ok"])
+            self.assertEqual(payload["humanSummary"], "Screen to Text capture started.")
+            for _ in range(20):
+                if marker.exists():
+                    break
+                time.sleep(0.01)
+            self.assertTrue(marker.exists())
 
     def test_multiple_video_qualities_have_distinct_outputs(self) -> None:
         with tempfile.TemporaryDirectory() as temp:

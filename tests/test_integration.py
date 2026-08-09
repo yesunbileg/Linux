@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import json
 import os
 import re
 import shutil
@@ -81,6 +82,8 @@ class IntegrationTests(unittest.TestCase):
         self.assertIn('function indexFor(id: string)', registry)
         self.assertIn('pageId: "backup"', registry)
         self.assertNotIn('page: 7', registry)
+        manifest = json.loads((ROOT / "manifest.json").read_text(encoding="utf-8"))
+        self.assertEqual(manifest["commands"]["screen_to_text"], "~/.local/bin/screen-to-text")
         self.assertNotIn("sudo", registry.lower())
         self.assertNotIn("sudo", (ROOT / "qml/yesko/Backend.qml").read_text(encoding="utf-8").lower())
         tools = (ROOT / "qml/yesko/pages/ToolsPage.qml").read_text(encoding="utf-8")
@@ -213,6 +216,8 @@ class IntegrationTests(unittest.TestCase):
         self.assertIn("SensitivityDock", center)
         self.assertIn("inputRootPageActive", center)
         self.assertNotIn("focus: true", toggle)
+        self.assertIn('label: "Screen to Text"', input_page)
+        self.assertIn('runAction("tools", "screen_to_text", {})', input_page)
 
     def test_hotkey_save_validation_and_draft_preservation(self) -> None:
         page = (ROOT / "qml/yesko/pages/HotkeyDetailPage.qml").read_text(encoding="utf-8")
