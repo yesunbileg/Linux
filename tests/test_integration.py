@@ -68,7 +68,7 @@ class IntegrationTests(unittest.TestCase):
 
     def test_user_navigation_and_safety_contract(self) -> None:
         registry = (ROOT / "qml/yesko/PageRegistry.qml").read_text(encoding="utf-8")
-        self.assertEqual(registry.count("category:"), 6)
+        self.assertEqual(registry.count("category:"), 8)
         self.assertNotIn('label: "Home"', registry)
         self.assertIn('label: "Media"', registry)
         self.assertIn('label: "Input"', registry)
@@ -79,6 +79,8 @@ class IntegrationTests(unittest.TestCase):
         self.assertIn('label: "Syncthing"', registry.split("readonly property list<var> commands", 1)[0])
         self.assertNotIn('label: "Other"', registry.split("readonly property list<var> commands", 1)[0])
         self.assertIn('label: "Backup & Recovery"', registry)
+        self.assertIn('label: "Hotkeys"', registry)
+        self.assertIn('label: "Screen to Text"', registry)
         self.assertIn('function indexFor(id: string)', registry)
         self.assertIn('pageId: "backup"', registry)
         self.assertNotIn('page: 7', registry)
@@ -271,7 +273,7 @@ class IntegrationTests(unittest.TestCase):
     def test_pagebase_root_children_follow_single_visual_host_contract(self) -> None:
         registry = (ROOT / "qml/yesko/PageCompRegistry.qml").read_text(encoding="utf-8")
         page_names = re.findall(r"^        Component\s*\{\s*([A-Za-z0-9_]+)\s*\{", registry, re.M)
-        self.assertEqual(len(page_names), 6)
+        self.assertEqual(len(page_names), 8)
         invalid = {"Timer", "Connections", "FolderDialog", "Component", "QtObject", "Instantiator",
                    "ListModel", "Action", "Shortcut", "Process", "FileDialog"}
         for page_name in page_names:

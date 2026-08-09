@@ -14,6 +14,7 @@ QtObject {
                 Component { HotkeyDetailPage {} }
             }
         },
+        Component { HotkeyNotesPage {} },
         Component {
             ModulePage {
                 moduleKey: "battery"
@@ -40,5 +41,6 @@ QtObject {
         },
         Component { SyncthingPage {} },
         Component { BackupPage {} },
+        Component { ScreenToTextPage {} },
     ]
 }
