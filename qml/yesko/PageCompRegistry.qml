@@ -7,14 +7,13 @@ import qs.modules.yesko.components
 
 QtObject {
     readonly property list<Component> pages: [
-        Component { OverviewPage {} },
+        Component { MediaPage {} },
         Component {
             SettingsStack {
                 Component { InputPage {} }
                 Component { HotkeyDetailPage {} }
             }
         },
-        Component { MediaPage {} },
         Component {
             ModulePage {
                 moduleKey: "battery"
@@ -30,7 +29,7 @@ QtObject {
         Component {
             ModulePage {
                 moduleKey: "network"
-                pageTitle: "Network & Security"
+                pageTitle: "DNS Protection"
                 actions: [
                     { label: "Test DNS", buttonText: "Test DNS", description: "Check whether managed DNS is working", icon: "fact_check", action: "dns_check" },
                     { label: "Enable managed DNS", buttonText: "Enable managed DNS", description: "Use the protected managed DNS service", icon: "dns", action: "dns_on", privileged: true, dangerous: true, confirmTitle: "Enable managed DNS", confirmText: "Your password is required to enable managed DNS. The managed resolver policy will be installed.", confirmImpact: "DNS settings and the resolver service.", confirmRollback: "The previous DNS setting is saved and can be restored." },
@@ -39,10 +38,7 @@ QtObject {
                 ]
             }
         },
-        Component { UpdatesPage {} },
-        Component { ToolsPage {} },
         Component { SyncthingPage {} },
-        Component { OtherPage {} },
         Component { BackupPage {} },
     ]
 }

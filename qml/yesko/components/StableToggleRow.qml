@@ -20,13 +20,20 @@ ConnectedRect {
 
     Layout.fillWidth: true
     activeFocusOnTab: true
-    focus: true
     Accessible.role: Accessible.CheckBox
     Accessible.name: root.text
     Accessible.description: root.subtext
     Accessible.checked: root.checked
     implicitHeight: Math.max(textBlock.implicitHeight, switchTrack.implicitHeight) + verticalPadding * 2
     opacity: enabled ? 1 : 0.55
+
+    Rectangle {
+        anchors.fill: parent
+        color: "transparent"
+        radius: Tokens.rounding.medium
+        border.width: root.activeFocus ? 2 : 0
+        border.color: Colours.palette.m3primary
+    }
 
     RowLayout {
         anchors.fill: parent

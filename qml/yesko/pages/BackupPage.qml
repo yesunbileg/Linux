@@ -15,104 +15,105 @@ PageBase {
 
     readonly property var data: backend.moduleData("updates")
     readonly property var snapshots: data.snapshots ?? []
+    readonly property bool loading: backend.statusModule !== "updates" && Object.keys(data).length === 0
+    readonly property bool loadError: data.state === "error" || data.ok === false
+
+    function pageActivated(): void { backend.refreshStatus("updates"); }
+
+    function friendlyDate(value: var): string {
+        const date = new Date(String(value ?? ""));
+        if (isNaN(date.getTime())) return "Unknown date";
+        return date.toLocaleDateString(undefined, { year: "numeric", month: "short", day: "numeric" }) + " · " + date.toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit" });
+    }
 
     ColumnLayout {
         anchors.fill: parent
         anchors.margins: Tokens.padding.extraLarge
-        spacing: Tokens.spacing.medium
+        spacing: Tokens.spacing.extraSmall / 2
 
-        SectionHeader { first: true; text: "Recovery" }
+        SectionHeader { first: true; text: "Create backup" }
         ActionRow {
-            first: true
-            label: "Create backup"
-            description: "Save Caelestia, Hyprland and YESKO settings"
+            first: true; last: true
+            label: "Back up current configuration"
+            description: "Save Caelestia, Hyprland, and YESKO settings"
             icon: "backup"
             buttonText: "Create backup"
+            primary: true
             actionEnabled: !root.backend.busy
             onTriggered: root.backend.runUpdateOperation("backup")
         }
+
+        SectionHeader { text: "Latest backup" }
         InfoRow {
-            last: true
-            label: "Latest complete backup"
-            icon: root.data.rollback_available ? "restore" : "error"
-            value: root.data.rollback_available ? "Available" : "None"
+            first: true; last: true
+            label: root.snapshots.length ? root.friendlyDate(root.snapshots[0].created_at) : "No backup yet"
+            subtext: root.snapshots.length ? (root.snapshots[0].complete ? "Complete and ready to restore" : "Incomplete backup") : "Create a backup before making major changes"
+            icon: root.snapshots.length && root.snapshots[0].complete ? "check_circle" : "backup"
+            iconColour: root.snapshots.length && root.snapshots[0].complete ? Colours.palette.m3primary : Colours.palette.m3onSurfaceVariant
+            value: root.snapshots.length ? Math.round(Number(root.snapshots[0].size_bytes ?? 0) / 1048576) + " MB" : "Empty"
         }
 
-        SectionHeader { text: "Saved backups" }
-        ListView {
-            id: snapshotList
+        SectionHeader { text: "Backup history" }
+        CollectionStateContainer {
             Layout.fillWidth: true
             Layout.fillHeight: true
-            clip: true
-            spacing: Tokens.spacing.extraSmall
-            model: root.snapshots
-            reuseItems: true
-            cacheBuffer: 320
+            Layout.minimumHeight: 240
+            implicitHeight: 300
+            state: root.loading ? CollectionStateContainer.Loading : root.loadError ? CollectionStateContainer.Error : root.snapshots.length === 0 ? CollectionStateContainer.Empty : CollectionStateContainer.Ready
+            emptyTitle: "No backups yet"
+            emptyText: "Create a backup to make recovery available."
+            errorText: root.data.error ?? "Backup history could not be loaded."
+            onRetry: root.backend.refreshStatus("updates")
 
-            delegate: ConnectedRect {
-                required property var modelData
-                width: snapshotList.width
-                implicitHeight: body.implicitHeight + Tokens.padding.medium * 2
-
-                RowLayout {
-                    id: body
-                    anchors.fill: parent
-                    anchors.margins: Tokens.padding.medium
-                    spacing: Tokens.spacing.medium
-                    MaterialIcon {
-                        text: modelData.complete ? "check_circle" : "error"
-                        color: modelData.complete ? Colours.palette.m3primary : Colours.palette.m3error
-                    }
-                    ColumnLayout {
-                        Layout.fillWidth: true
-                        StyledText { Layout.fillWidth: true; text: modelData.id ?? "Backup"; elide: Text.ElideRight }
-                        StyledText {
+            ListView {
+                id: snapshotList
+                anchors.fill: parent
+                clip: true
+                spacing: Tokens.spacing.extraSmall
+                model: root.snapshots
+                reuseItems: true
+                cacheBuffer: 320
+                delegate: ConnectedRect {
+                    required property var modelData
+                    width: snapshotList.width
+                    implicitHeight: body.implicitHeight + Tokens.padding.medium * 2
+                    RowLayout {
+                        id: body
+                        anchors.fill: parent
+                        anchors.margins: Tokens.padding.medium
+                        anchors.leftMargin: Tokens.padding.largeIncreased
+                        anchors.rightMargin: Tokens.padding.largeIncreased
+                        spacing: Tokens.spacing.medium
+                        MaterialIcon { text: modelData.complete ? "history" : "error"; color: modelData.complete ? Colours.palette.m3onSurfaceVariant : Colours.palette.m3error }
+                        ColumnLayout {
                             Layout.fillWidth: true
-                            color: Colours.palette.m3onSurfaceVariant
-                            text: (modelData.created_at ?? "Unknown date") + " · " + (modelData.size_reliable ? Math.round(Number(modelData.size_bytes) / 1048576) + " MB" : "size unknown")
-                            elide: Text.ElideRight
+                            spacing: 0
+                            StyledText { Layout.fillWidth: true; text: root.friendlyDate(modelData.created_at); font: Tokens.font.body.small; elide: Text.ElideRight }
+                            StyledText { Layout.fillWidth: true; text: (modelData.size_reliable ? Math.round(Number(modelData.size_bytes) / 1048576) + " MB" : "Size unavailable") + (modelData.complete ? " · Complete" : " · Incomplete"); color: Colours.palette.m3outline; font: Tokens.font.label.small; elide: Text.ElideRight }
                         }
-                        StyledText {
-                            Layout.fillWidth: true
-                            color: Colours.palette.m3onSurfaceVariant
-                            text: Object.keys(modelData.categories ?? {}).join(" · ") || "Configuration backup"
-                            elide: Text.ElideRight
+                        TextButton {
+                            text: "Restore"
+                            type: TextButton.Tonal
+                            enabled: modelData.complete && !root.backend.busy
+                            onClicked: root.backend.requestConfirmation("updates", "rollback", { snapshot: modelData.path }, false,
+                                "Restore this backup?", "A safety backup will be created before restoring " + root.friendlyDate(modelData.created_at) + ".",
+                                "Caelestia, Hyprland, and YESKO integration settings.", "The safety backup remains available if you need to undo the restore.")
                         }
-                    }
-                    TextButton {
-                        text: "Restore"
-                        type: TextButton.Tonal
-                        enabled: modelData.complete && !root.backend.busy
-                        onClicked: root.backend.requestConfirmation(
-                            "updates", "rollback", { snapshot: modelData.path }, false,
-                            "Restore " + (modelData.id ?? "backup") + "?",
-                            "YESKO will create a safety backup first, then restore the selected configuration.",
-                            "Caelestia, Hyprland and YESKO integration settings.",
-                            "The safety backup can be restored if this recovery is not suitable.")
                     }
                 }
-            }
-
-            footer: StyledText {
-                width: snapshotList.width
-                visible: root.data.snapshot_truncated === true
-                text: "Showing the newest " + (root.data.snapshot_limit ?? 100) + " of " + (root.data.snapshot_total ?? root.snapshots.length) + " backups."
-                color: Colours.palette.m3onSurfaceVariant
-                topPadding: Tokens.padding.small
-                bottomPadding: Tokens.padding.small
-            }
-
-            Text {
-                anchors.centerIn: parent
-                visible: root.snapshots.length === 0
-                text: "No backups found."
-                color: Colours.palette.m3onSurfaceVariant
+                footer: StyledText {
+                    width: snapshotList.width
+                    visible: root.data.snapshot_truncated === true
+                    text: "Showing the newest " + (root.data.snapshot_limit ?? 100) + " of " + (root.data.snapshot_total ?? root.snapshots.length) + " backups."
+                    color: Colours.palette.m3onSurfaceVariant
+                    topPadding: Tokens.padding.small
+                    bottomPadding: Tokens.padding.small
+                }
             }
         }
 
-        OutputCard { backend: root.backend; moduleName: "updates" }
+        OutputCard { backend: root.backend; moduleName: "updates"; successText: root.backend.lastResult?.action === "backup" ? "Backup created" : root.backend.lastResult?.action === "rollback" ? "Backup restored" : ""; failureText: root.backend.lastResult?.action === "rollback" ? "Backup could not be restored" : "Backup could not be created" }
     }
 
-    function pageActivated(): void { root.backend.refreshStatus("updates"); }
     Component.onCompleted: pageActivated()
 }

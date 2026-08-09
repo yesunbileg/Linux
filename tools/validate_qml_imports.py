@@ -94,8 +94,8 @@ def validate() -> dict[str, object]:
         page_registry_text = page_registry.read_text(encoding="utf-8").split("readonly property list<var> commands", 1)[0]
         labels = re.findall(r'label\s*:\s*"([^"]+)"', page_registry_text)
         expected_labels = [
-            "Home", "Input", "Media", "Power", "Network & Security", "Maintenance",
-            "Tools", "Syncthing", "Other", "Backup & Recovery",
+            "Media", "Input", "Power", "DNS Protection", "Syncthing",
+            "Backup & Recovery",
         ]
         if labels != expected_labels:
             errors.append(f"PageRegistry labels/order mismatch: {labels}")

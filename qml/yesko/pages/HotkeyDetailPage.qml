@@ -1,6 +1,7 @@
 pragma ComponentBehavior: Bound
 
 import QtQuick
+import QtQuick.Controls
 import QtQuick.Layouts
 import Caelestia.Config
 import qs.components
@@ -18,7 +19,20 @@ PageBase {
 
     readonly property bool existing: backend.formValue("hotkeys", "id").length > 0
     property bool savePending: false
+    property string initialKey: ""
+    property string initialText: ""
+    property bool discardPromptVisible: false
     readonly property bool hotkeyKeyValid: /^(?:[A-Z]|F(?:[1-9]|1[0-2]))$/.test(hotkeyKey.text.trim().toUpperCase())
+    readonly property bool dirty: hotkeyKey.text !== initialKey || actionText.text !== initialText
+
+    function requestBack(): void {
+        if (root.dirty && !root.savePending)
+            root.discardPromptVisible = true;
+        else
+            root.nState.closeSubPage();
+    }
+
+    Keys.onEscapePressed: event => { root.requestBack(); event.accepted = true; }
 
     ColumnLayout {
         anchors.horizontalCenter: parent.horizontalCenter
@@ -28,15 +42,8 @@ PageBase {
 
         SectionHeader { first: true; text: "Shortcut" }
 
-        InfoRow {
-            first: true
-            label: "Binding"
-            subtext: "The key used with Alt"
-            value: "Alt+" + (hotkeyKey.text.length ? hotkeyKey.text.toUpperCase() : "—")
-            icon: "keyboard"
-        }
-
         ConnectedRect {
+            first: true
             Layout.fillWidth: true
             implicitHeight: keyLayout.implicitHeight + Tokens.padding.medium * 2
 
@@ -48,7 +55,7 @@ PageBase {
                 anchors.rightMargin: Tokens.padding.largeIncreased
                 spacing: Tokens.spacing.medium
 
-                MaterialIcon { text: "key"; color: Colours.palette.m3onSurfaceVariant }
+                StyledText { text: "Alt +"; font: Tokens.font.body.medium; color: Colours.palette.m3onSurfaceVariant }
                 StyledTextField {
                     id: hotkeyKey
                     Layout.fillWidth: true
@@ -82,24 +89,20 @@ PageBase {
 
                 StyledText { text: "Action text"; font: Tokens.font.body.small }
                 StyledText { text: "Text inserted when the shortcut is pressed"; color: Colours.palette.m3outline; font: Tokens.font.label.small }
-                StyledTextField {
-                    id: actionText
+                ScrollView {
                     Layout.fillWidth: true
+                    implicitHeight: 120
+                    TextArea {
+                    id: actionText
                     text: root.backend.formValue("hotkeys", "text")
-                    placeholderText: "Shortcut text"
+                    placeholderText: "Text inserted by this shortcut"
+                    wrapMode: TextEdit.Wrap
                     enabled: !root.backend.busy && !root.savePending
                     onTextEdited: root.backend.setFormValue("hotkeys", "text", text)
+                    Accessible.name: "Text to insert"
+                    }
                 }
             }
-        }
-
-        StableToggleRow {
-            last: true
-            text: "Text hotkeys"
-            subtext: "Applies to every shortcut in the vault"
-            checked: root.backend.moduleData("hotkeys").enabled === true
-            enabled: !root.backend.busy
-            onToggled: nextChecked => root.backend.runAction("hotkeys", nextChecked ? "enable" : "disable", {})
         }
 
         RowLayout {
@@ -125,7 +128,7 @@ PageBase {
                 text: "Cancel"
                 type: TextButton.Text
                 enabled: !root.backend.busy
-                onClicked: root.nState.closeSubPage()
+                onClicked: root.requestBack()
             }
 
             TextButton {
@@ -151,6 +154,20 @@ PageBase {
             font: Tokens.font.label.small
         }
 
+        ConnectedRect {
+            visible: root.discardPromptVisible
+            Layout.fillWidth: true
+            implicitHeight: discardRow.implicitHeight + Tokens.padding.medium * 2
+            RowLayout {
+                id: discardRow
+                anchors.fill: parent
+                anchors.margins: Tokens.padding.medium
+                StyledText { Layout.fillWidth: true; text: "Discard unsaved changes?"; color: Colours.palette.m3onSurfaceVariant }
+                TextButton { text: "Keep editing"; type: TextButton.Text; onClicked: root.discardPromptVisible = false }
+                TextButton { text: "Discard"; type: TextButton.Tonal; onClicked: root.nState.closeSubPage() }
+            }
+        }
+
         Connections {
             target: root.backend
             function onOperationFinished(): void {
@@ -166,5 +183,11 @@ PageBase {
                 }
             }
         }
+    }
+
+    Component.onCompleted: {
+        initialKey = backend.formValue("hotkeys", "key");
+        initialText = backend.formValue("hotkeys", "text");
+        hotkeyKey.forceActiveFocus();
     }
 }

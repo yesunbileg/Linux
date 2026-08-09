@@ -16,6 +16,7 @@ ConnectedRect {
     property string icon: "play_arrow"
     property string buttonText: "Run"
     property bool dangerous
+    property bool primary
     property bool first
     property bool last
     property bool actionEnabled: true
@@ -64,7 +65,11 @@ ConnectedRect {
             enabled: root.actionEnabled
             scale: 1
             text: root.buttonText
-            type: root.dangerous ? TextButton.Filled : TextButton.Tonal
+            type: root.primary || root.dangerous ? TextButton.Filled : TextButton.Tonal
+            activeFocusOnTab: true
+            Accessible.role: Accessible.Button
+            Accessible.name: root.buttonText
+            Accessible.description: root.description
             onClicked: root.triggered()
         }
     }

@@ -64,7 +64,9 @@ Item {
     property string activeDownloadProbeUrl: ""
     property string pendingDownloadProbeUrl: ""
     property bool downloadProbeBusy
+    property bool downloadPreferencesLoaded
     signal downloadFoldersChanged
+    signal downloadFolderSaved(path: string)
 
     PersistentProperties {
         id: preferences
@@ -74,6 +76,41 @@ Item {
         property string downloadOutput: ""
         property string downloadFoldersJson: ""
         reloadableId: "yesko"
+    }
+
+    FileView {
+        id: downloadPreferencesFile
+        path: Quickshell.env("HOME") + "/.local/state/quickshell/caelestia/yesko-downloads.json"
+        atomicWrites: true
+        printErrors: false
+        onLoaded: {
+            try {
+                const data = JSON.parse(text());
+                const folders = Array.isArray(data.folders)
+                    ? data.folders.map(value => String(value).trim()).filter(value => value.length > 0)
+                    : [];
+                preferences.downloadFoldersJson = JSON.stringify(folders.length ? folders : ["~/Downloads"]);
+                preferences.downloadOutput = String(data.output ?? folders[0] ?? "~/Downloads");
+            } catch (error) {
+                preferences.downloadFoldersJson = JSON.stringify(["~/Downloads"]);
+                preferences.downloadOutput = "~/Downloads";
+                root.persistDownloadPreferences();
+            }
+            root.downloadPreferencesLoaded = true;
+            root.setFormValue("downloads", "output", preferences.downloadOutput);
+            root.downloadFoldersChanged();
+        }
+        onLoadFailed: {
+            const migratedFolders = root.savedDownloadFolders();
+            if (!migratedFolders.length)
+                preferences.downloadFoldersJson = JSON.stringify(["~/Downloads"]);
+            if (!preferences.downloadOutput.length)
+                preferences.downloadOutput = root.savedDownloadFolders()[0] ?? "~/Downloads";
+            root.downloadPreferencesLoaded = true;
+            root.setFormValue("downloads", "output", preferences.downloadOutput);
+            root.persistDownloadPreferences();
+            root.downloadFoldersChanged();
+        }
     }
 
     signal changed
@@ -182,16 +219,29 @@ Item {
         }
     }
 
-    function saveDownloadFolder(path: string): void {
+    function persistDownloadPreferences(): void {
+        if (!downloadPreferencesLoaded)
+            return;
+        downloadPreferencesFile.setText(JSON.stringify({
+            output: preferences.downloadOutput,
+            folders: savedDownloadFolders()
+        }));
+    }
+
+    function saveDownloadFolder(path: string): bool {
         const value = String(path ?? "").trim();
         if (!value.length)
-            return;
+            return false;
         const folders = savedDownloadFolders();
         if (folders.indexOf(value) < 0)
             folders.push(value);
         preferences.downloadFoldersJson = JSON.stringify(folders);
         preferences.downloadOutput = value;
+        setFormValue("downloads", "output", value);
+        persistDownloadPreferences();
         downloadFoldersChanged();
+        downloadFolderSaved(value);
+        return true;
     }
 
     function removeDownloadFolder(path: string): void {
@@ -200,6 +250,8 @@ Item {
         preferences.downloadFoldersJson = JSON.stringify(folders);
         if (preferences.downloadOutput === value)
             preferences.downloadOutput = folders.length ? folders[0] : "~/Downloads";
+        setFormValue("downloads", "output", preferences.downloadOutput);
+        persistDownloadPreferences();
         downloadFoldersChanged();
     }
 
@@ -451,16 +503,6 @@ Item {
         cancelCurrent();
         if (downloadProbeProc.running)
             downloadProbeProc.signal(15);
-    }
-
-    Component.onCompleted: {
-        if (!preferences.downloadFoldersJson.length) {
-            preferences.downloadFoldersJson = JSON.stringify(["~/Downloads"]);
-        } else if (!preferences.downloadOutput.length) {
-            preferences.downloadOutput = savedDownloadFolders()[0] ?? "~/Downloads";
-        }
-        if (preferences.downloadOutput.length)
-            setFormValue("downloads", "output", preferences.downloadOutput);
     }
 
     Process {

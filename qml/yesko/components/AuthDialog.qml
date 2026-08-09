@@ -89,7 +89,7 @@ Item {
 
                 TextButton {
                     id: submit
-                    text: "Continue"
+                    text: "Authorize"
                     enabled: password.text.length > 0
                     type: TextButton.Filled
                     onClicked: {

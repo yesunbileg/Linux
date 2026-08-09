@@ -3,6 +3,7 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Layouts
 import Caelestia.Config
+import Quickshell.Io
 import qs.components
 import qs.components.containers
 import qs.components.controls
@@ -14,8 +15,22 @@ ColumnLayout {
     required property NexusModule.NexusState nState
     required property var backend
     spacing: Tokens.spacing.large
+    readonly property bool searching: search.text.trim().length > 0
 
     function focusSearch(): void { search.forceActiveFocus(); }
+
+    function selectPage(index: int): void {
+        if (index < 0 || index >= PageRegistry.pages.length || index === nState.currentPageIdx)
+            return;
+
+        nState.currentPageIdx = index;
+        tabSelectSound.running = true;
+    }
+
+    Process {
+        id: tabSelectSound
+        command: ["pw-play", "/usr/share/sounds/freedesktop/stereo/audio-volume-change.oga"]
+    }
 
     Shortcut { sequence: "Ctrl+K"; onActivated: root.focusSearch() }
     Shortcut { sequence: "Ctrl+R"; onActivated: root.backend.refreshSnapshot() }
@@ -23,7 +38,7 @@ ColumnLayout {
     SearchBar {
         id: search
         Layout.fillWidth: true
-        placeholderText: "Search YESKO tools"
+        placeholderText: "Search pages and actions"
         font: Tokens.font.body.large
         bg.color: Colours.tPalette.m3surfaceContainerLowest
         bg.border.color: Colours.palette.m3outlineVariant
@@ -31,6 +46,10 @@ ColumnLayout {
         searchIcon.anchors.leftMargin: Tokens.padding.largeIncreased
         clearIcon.font: Tokens.font.icon.medium
         clearIcon.padding: Tokens.padding.extraSmall
+        Keys.onEscapePressed: event => {
+            if (search.text.length) search.text = "";
+            event.accepted = true;
+        }
     }
 
     VerticalFadeFlickable {
@@ -60,10 +79,10 @@ ColumnLayout {
 
                     visible: matches
                     activeFocusOnTab: true
-                    Keys.onReturnPressed: root.nState.currentPageIdx = item.index
-                    Keys.onSpacePressed: root.nState.currentPageIdx = item.index
-                    Keys.onUpPressed: if (index > 0) root.nState.currentPageIdx = index - 1
-                    Keys.onDownPressed: if (index < PageRegistry.pages.length - 1) root.nState.currentPageIdx = index + 1
+                    Keys.onReturnPressed: root.selectPage(item.index)
+                    Keys.onSpacePressed: root.selectPage(item.index)
+                    Keys.onUpPressed: if (index > 0) root.selectPage(index - 1)
+                    Keys.onDownPressed: if (index < PageRegistry.pages.length - 1) root.selectPage(index + 1)
                     Layout.fillWidth: true
                     Layout.topMargin: index !== 0 && categoryStart ? Tokens.spacing.medium : 0
                     implicitHeight: visible ? row.implicitHeight + Tokens.padding.large * 2 : 0
@@ -81,7 +100,7 @@ ColumnLayout {
                         topRightRadius: parent.topRightRadius
                         bottomLeftRadius: parent.bottomLeftRadius
                         bottomRightRadius: parent.bottomRightRadius
-                        onClicked: root.nState.currentPageIdx = item.index
+                        onClicked: root.selectPage(item.index)
                     }
 
                     RowLayout {
@@ -111,6 +130,10 @@ ColumnLayout {
                         }
                     }
 
+                    Accessible.role: Accessible.PageTab
+                    Accessible.name: modelData.label
+                    Accessible.description: modelData.description
+
                     Behavior on color { CAnim {} }
                 }
             }
@@ -119,6 +142,7 @@ ColumnLayout {
                 model: PageRegistry.commands
 
                 StyledRect {
+                    id: commandItem
                     required property var modelData
                     readonly property bool matches: search.text.length > 0 && (modelData.label + " " + modelData.description + " " + modelData.keywords).toLowerCase().includes(search.text.toLowerCase())
                     visible: matches
@@ -126,10 +150,16 @@ ColumnLayout {
                     implicitHeight: visible ? actionRow.implicitHeight + Tokens.padding.medium * 2 : 0
                     color: Colours.layer(Colours.palette.m3surfaceContainerHigh, 1)
                     radius: Tokens.rounding.medium
+                    activeFocusOnTab: visible
+                    Accessible.role: Accessible.Button
+                    Accessible.name: modelData.label
+                    Accessible.description: modelData.description
+                    Keys.onReturnPressed: root.selectPage(PageRegistry.indexFor(modelData.pageId))
+                    Keys.onSpacePressed: root.selectPage(PageRegistry.indexFor(modelData.pageId))
 
                     StateLayer {
                         anchors.fill: parent
-                        onClicked: root.nState.currentPageIdx = modelData.page
+                        onClicked: root.selectPage(PageRegistry.indexFor(modelData.pageId))
                     }
 
                     RowLayout {
@@ -144,6 +174,17 @@ ColumnLayout {
                         }
                     }
                 }
+            }
+
+            StyledText {
+                Layout.fillWidth: true
+                visible: root.searching && !PageRegistry.pages.some(page => (page.label + " " + page.description).toLowerCase().includes(search.text.toLowerCase()))
+                    && !PageRegistry.commands.some(command => (command.label + " " + command.description + " " + command.keywords).toLowerCase().includes(search.text.toLowerCase()))
+                text: "No pages or actions found"
+                horizontalAlignment: Text.AlignHCenter
+                color: Colours.palette.m3onSurfaceVariant
+                font: Tokens.font.body.small
+                Layout.topMargin: Tokens.spacing.large
             }
         }
     }

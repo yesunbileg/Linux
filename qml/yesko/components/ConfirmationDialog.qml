@@ -12,6 +12,15 @@ Item {
     z: 105
     focus: visible
     Keys.onEscapePressed: root.backend.cancelConfirmation()
+    readonly property string actionVerb: {
+        const action = root.backend.pendingAction;
+        if (action === "dns_on") return "Enable DNS";
+        if (action === "dns_off") return "Disable DNS";
+        if (action === "rollback") return "Restore backup";
+        if (action === "snippet_delete") return "Delete hotkey";
+        if (action === "run") return "Update Caelestia";
+        return "Continue";
+    }
 
     Rectangle { anchors.fill: parent; color: Qt.rgba(0, 0, 0, 0.48) }
 
@@ -50,7 +59,7 @@ Item {
             RowLayout {
                 Layout.alignment: Qt.AlignRight
                 TextButton { text: "Cancel"; type: TextButton.Text; onClicked: root.backend.cancelConfirmation() }
-                TextButton { text: "Confirm"; type: TextButton.Filled; onClicked: root.backend.confirmAction() }
+                TextButton { text: root.actionVerb; type: TextButton.Filled; onClicked: root.backend.confirmAction() }
             }
         }
     }
