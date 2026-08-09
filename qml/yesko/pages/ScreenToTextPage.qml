@@ -71,7 +71,7 @@ PageBase {
             subtext: root.available ? "Select a region and copy recognized text" : "Install screen-to-text to use OCR"
             icon: root.available ? "check_circle" : "warning"
             iconColour: root.available ? Colours.palette.m3primary : Colours.palette.m3error
-            value: root.available ? "eng + mon" : "Unavailable"
+            value: root.available ? root.selectedLanguages().join(" + ") : "Unavailable"
         }
         SectionHeader { text: "OCR languages" }
         ConnectedRect {
