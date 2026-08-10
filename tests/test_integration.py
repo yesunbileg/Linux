@@ -151,10 +151,19 @@ class IntegrationTests(unittest.TestCase):
     def test_lyrics_are_owned_by_yesko_media_and_stock_widget_is_restored(self) -> None:
         media = (ROOT / "qml/yesko/pages/MediaPage.qml").read_text(encoding="utf-8")
         section = (ROOT / "qml/yesko/components/LyricsSection.qml").read_text(encoding="utf-8")
+        menu = (ROOT / "qml/yesko/components/LyricsLibraryMenu.qml").read_text(encoding="utf-8")
+        panel = (ROOT / "qml/yesko/components/FloatingLyricsPanel.qml").read_text(encoding="utf-8")
+        host = (ROOT / "qml/yesko/components/LegacyLyricsHost.qml").read_text(encoding="utf-8")
         manifest = json.loads((ROOT / "manifest.json").read_text(encoding="utf-8"))
         self.assertIn("LyricsSection", media)
-        for action in ("library_import", "library_paste", "library_youtube", "library_save", "library_open"):
-            self.assertIn(action, section)
+        self.assertIn("LyricsLibraryMenu", section)
+        for action in ("importFile", "pasteLyrics", "youtubeCaptions", "saveCurrent", "openLibrary"):
+            self.assertIn(action, menu)
+        self.assertIn("beginDashboardDrag", section)
+        for behavior in ("beginWindowDrag", "beginResize", "endResize"):
+            self.assertIn(behavior, panel)
+        self.assertIn("FloatingLyricsPanel", host)
+        self.assertIn("FloatingLyricsDragProxy", host)
         self.assertEqual(manifest["state"]["floating_lyrics"], "~/.local/state/quickshell/caelestia/yesko-floating-lyrics.json")
         stock_root = Path("/etc/xdg/quickshell/caelestia")
         local_root = Path.home() / ".config/quickshell/caelestia"

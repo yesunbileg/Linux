@@ -2,8 +2,11 @@ import QtQuick
 import Quickshell
 import Quickshell.Io
 import qs.components.misc
+import qs.modules.yesko.components
 
 Scope {
+    LegacyLyricsHost {}
+
     CustomShortcut {
         name: "yesko"
         description: "Toggle YESKO Control Center"

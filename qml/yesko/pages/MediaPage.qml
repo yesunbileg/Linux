@@ -626,8 +626,9 @@ PageBase {
         }
 
         LyricsSection {
-            backend: root.backend
-            mediaData: root.mediaData
+            Layout.fillWidth: true
+            Layout.minimumHeight: 280
+            Layout.preferredHeight: 360
         }
 
         OutputCard {
