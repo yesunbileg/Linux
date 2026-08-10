@@ -48,7 +48,11 @@ PageBase {
             first: true
             last: true
             label: root.data.branch ?? "Repository"
-            subtext: root.data.dirty === true ? root.changes.length + " uncommitted change(s)" : "Working tree is clean"
+            subtext: root.data.dirty === true
+                ? root.changes.length + " uncommitted source change(s)"
+                : (root.data.excluded_local_files?.length > 0
+                    ? "Source tree is clean · local data stays on this machine"
+                    : "Working tree is clean")
             icon: root.data.dirty === true ? "edit_note" : "check_circle"
             iconColour: root.data.dirty === true ? Colours.palette.m3primary : Colours.palette.m3onSurfaceVariant
             value: root.data.remote ?? "No origin remote"

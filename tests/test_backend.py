@@ -147,6 +147,9 @@ class BackendContractTests(unittest.TestCase):
             subprocess.run(["git", "-C", str(repository), "add", "qml/Example.qml"], check=True)
             subprocess.run(["git", "-C", str(repository), "commit", "-qm", "Initial"], check=True)
             tracked.write_text("changed\n", encoding="utf-8")
+            local_data = repository / "data" / "hotkey-notes.json"
+            local_data.parent.mkdir()
+            local_data.write_text("{\"notes\": []}\n", encoding="utf-8")
             manifest = json.loads((ROOT / "manifest.json").read_text(encoding="utf-8"))
             manifest["repository"]["root"] = str(repository)
             manifest_path = repository / "manifest.json"
@@ -155,14 +158,17 @@ class BackendContractTests(unittest.TestCase):
             status_payload = json.loads(status.stdout)
             self.assertTrue(status_payload["dirty"])
             self.assertTrue(status_payload["branch"])
+            self.assertEqual(status_payload["excluded_local_files"], ["data/hotkey-notes.json"])
+            self.assertNotIn("data/hotkey-notes.json", [entry["path"] for entry in status_payload["changes"]])
             commit = self.run_cli("action", "repository", "commit", "--param", "message=Update lyrics UI",
                                   "--param", "push=false", "--json", env={"YESKO_CONTROL_MANIFEST": str(manifest_path)})
             payload = json.loads(commit.stdout)
             self.assertEqual(commit.returncode, 0)
             self.assertTrue(payload["ok"])
             self.assertFalse(payload["pushed"])
-            self.assertEqual(subprocess.run(["git", "-C", str(repository), "status", "--porcelain"], text=True,
-                                            stdout=subprocess.PIPE, check=True).stdout, "")
+            remaining = subprocess.run(["git", "-C", str(repository), "status", "--porcelain"], text=True,
+                                       stdout=subprocess.PIPE, check=True).stdout
+            self.assertEqual(remaining, "?? data/\n")
             history = json.loads(self.run_cli("status", "repository", "--json",
                                               env={"YESKO_CONTROL_MANIFEST": str(manifest_path)}).stdout)
             self.assertEqual(history["commits"][0]["message"], "Update lyrics UI")

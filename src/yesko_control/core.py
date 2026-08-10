@@ -756,7 +756,12 @@ def _git_history(root: Path, limit: int = 30) -> list[dict[str, str]]:
 
 def repository_status() -> dict[str, Any]:
     root = repository_root()
-    status_entries = _git_status_entries(root)
+    all_entries = _git_status_entries(root)
+    # Runtime/user data is intentionally local-only and is never staged by
+    # the repository commit action. Keep it visible as metadata, but do not
+    # present it as a source change that the user can commit.
+    excluded_entries = [entry for entry in all_entries if entry["path"].startswith("data/")]
+    status_entries = [entry for entry in all_entries if not entry["path"].startswith("data/")]
     branch_result = run_command(["git", "-C", str(root), "branch", "--show-current"], timeout=10)
     head_result = run_command(["git", "-C", str(root), "rev-parse", "--short", "HEAD"], timeout=10)
     remote_result = run_command(["git", "-C", str(root), "remote", "get-url", "origin"], timeout=10)
@@ -779,6 +784,7 @@ def repository_status() -> dict[str, Any]:
         "head": head_result.stdout.strip(),
         "remote": remote_result.stdout.strip(),
         "changes": status_entries,
+        "excluded_local_files": [entry["path"] for entry in excluded_entries],
         "dirty": bool(status_entries),
         "ahead": ahead,
         "behind": behind,
