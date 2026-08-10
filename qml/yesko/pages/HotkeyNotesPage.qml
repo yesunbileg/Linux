@@ -3,6 +3,7 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Layouts
 import Quickshell
+import Quickshell.Io
 import Caelestia.Config
 import qs.components
 import qs.components.controls
@@ -18,19 +19,32 @@ PageBase {
 
     property var notes: []
     property int editingIndex: -1
+    property string notesError: ""
+    readonly property string projectRoot: Quickshell.env("YESKO_PROJECT_ROOT") || "/mnt/work/PROJECTS/YESKO-CONTROL-CENTER"
 
-    function loadNotes(): void {
+    function validNotes(value: var): var {
+        const entries = Array.isArray(value) ? value : (Array.isArray(value?.notes) ? value.notes : []);
+        return entries.filter(note => note && String(note.shortcut ?? "").trim().length && String(note.note ?? "").trim().length)
+            .map(note => ({ shortcut: String(note.shortcut).trim(), note: String(note.note).trim() }));
+    }
+
+    function loadNotes(raw: string): void {
         try {
-            const parsed = JSON.parse(preferences.notesJson || "[]");
-            root.notes = Array.isArray(parsed) ? parsed.filter(note => note && note.shortcut && note.note) : [];
+            root.notes = root.validNotes(JSON.parse(raw || "[]"));
+            root.notesError = "";
         } catch (error) {
             root.notes = [];
+            root.notesError = "Saved hotkey notes could not be read.";
         }
     }
 
     function persistNotes(next: var): void {
         root.notes = next;
-        preferences.notesJson = JSON.stringify(next);
+        // Keep the legacy reload-only value as a migration/fallback, but make
+        // the JSON file the durable source of truth across shell restarts.
+        legacyPreferences.notesJson = JSON.stringify(next);
+        root.notesError = "";
+        notesFile.setText(JSON.stringify({ version: 1, notes: next }, null, 2) + "\n");
     }
 
     function clearEditor(): void {
@@ -82,9 +96,25 @@ PageBase {
         spacing: Tokens.spacing.extraSmall / 2
 
         PersistentProperties {
-            id: preferences
+            id: legacyPreferences
             property string notesJson: "[]"
             reloadableId: "yesko-hotkey-notes"
+        }
+
+        FileView {
+            id: notesFile
+            path: root.projectRoot + "/data/hotkey-notes.json"
+            preload: true
+            atomicWrites: true
+            blockWrites: true
+            printErrors: false
+            onLoaded: root.loadNotes(text())
+            onLoadFailed: {
+                // Migrate notes that were created before durable storage was
+                // introduced. A missing file is a normal first-run state.
+                root.loadNotes(legacyPreferences.notesJson || "[]");
+            }
+            onSaveFailed: root.notesError = "Hotkey notes could not be saved.";
         }
 
         SectionHeader { first: true; text: "Hotkeys list" }
@@ -138,6 +168,15 @@ PageBase {
 
         SectionHeader { text: "Saved notes" }
 
+        StyledText {
+            visible: root.notesError.length > 0
+            Layout.fillWidth: true
+            text: root.notesError
+            color: Colours.palette.m3error
+            font: Tokens.font.label.small
+            wrapMode: Text.WordWrap
+        }
+
         CollectionStateContainer {
             Layout.fillWidth: true
             Layout.fillHeight: true
@@ -177,5 +216,8 @@ PageBase {
         }
     }
 
-    Component.onCompleted: root.loadNotes()
+    Component.onCompleted: {
+        if (notesFile.loaded)
+            root.loadNotes(notesFile.text());
+    }
 }

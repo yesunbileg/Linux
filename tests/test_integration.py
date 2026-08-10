@@ -78,12 +78,12 @@ class IntegrationTests(unittest.TestCase):
         self.assertIn('label: "DNS Protection"', registry)
         self.assertIn('label: "Syncthing"', registry.split("readonly property list<var> commands", 1)[0])
         self.assertNotIn('label: "Other"', registry.split("readonly property list<var> commands", 1)[0])
-        self.assertIn('label: "Backup & Recovery"', registry)
+        self.assertIn('label: "Commits"', registry)
         self.assertIn('label: "Hotkeys"', registry)
         self.assertIn('label: "Screen to Text"', registry)
         self.assertIn('screen_to_text_languages', (ROOT / "src/yesko_control/core.py").read_text(encoding="utf-8"))
         self.assertIn('function indexFor(id: string)', registry)
-        self.assertIn('pageId: "backup"', registry)
+        self.assertIn('pageId: "repository"', registry)
         self.assertNotIn('page: 7', registry)
         manifest = json.loads((ROOT / "manifest.json").read_text(encoding="utf-8"))
         self.assertEqual(manifest["commands"]["screen_to_text"], "~/.local/bin/screen-to-text")
@@ -147,6 +147,38 @@ class IntegrationTests(unittest.TestCase):
         self.assertIn("atomicWrites: true", backend)
         self.assertIn("persistDownloadPreferences", backend)
         self.assertIn('root.locationSaved ? "Saved" : "Save location"', media)
+
+    def test_lyrics_are_owned_by_yesko_media_and_stock_widget_is_restored(self) -> None:
+        media = (ROOT / "qml/yesko/pages/MediaPage.qml").read_text(encoding="utf-8")
+        section = (ROOT / "qml/yesko/components/LyricsSection.qml").read_text(encoding="utf-8")
+        manifest = json.loads((ROOT / "manifest.json").read_text(encoding="utf-8"))
+        self.assertIn("LyricsSection", media)
+        for action in ("library_import", "library_paste", "library_youtube", "library_save", "library_open"):
+            self.assertIn(action, section)
+        self.assertEqual(manifest["state"]["floating_lyrics"], "~/.local/state/quickshell/caelestia/yesko-floating-lyrics.json")
+        stock_root = Path("/etc/xdg/quickshell/caelestia")
+        local_root = Path.home() / ".config/quickshell/caelestia"
+        for relative in (
+            "modules/dashboard/Media.qml",
+            "modules/dashboard/media/LyricsAndSelector.qml",
+            "modules/dashboard/media/LyricList.qml",
+            "modules/drawers/Interactions.qml",
+            "modules/drawers/Panels.qml",
+            "modules/drawers/Regions.qml",
+        ):
+            if (stock_root / relative).exists() and (local_root / relative).exists():
+                self.assertEqual((stock_root / relative).read_text(encoding="utf-8"),
+                                 (local_root / relative).read_text(encoding="utf-8"), relative)
+        for relative in (
+            "services/FloatingLyrics.qml",
+            "services/LocalLyrics.qml",
+            "modules/dashboard/FloatingLyricsPanel.qml",
+            "modules/dashboard/FloatingLyricsDragProxy.qml",
+            "modules/dashboard/media/LyricsLibraryMenu.qml",
+        ):
+            self.assertFalse((local_root / relative).exists(), relative)
+        reapply = Path("/mnt/work/PROJECTS/TERMINAL-DASHBOARD/WALLPAPER-CONTROL/bin/caelestia-reapply-wallpaper-loop").read_text(encoding="utf-8")
+        self.assertNotIn("caelestia-floating-lyrics.patch", reapply)
 
     def test_release_runtime_dependencies_are_present_and_stock_splitbutton_is_used(self) -> None:
         registry = (ROOT / "qml/yesko/PageCompRegistry.qml").read_text(encoding="utf-8")
@@ -239,6 +271,19 @@ class IntegrationTests(unittest.TestCase):
         self.assertNotIn('text: "Text hotkeys"', page)
         self.assertIn("is_valid_hotkey_key", (ROOT / "src/yesko_control/core.py").read_text(encoding="utf-8"))
 
+    def test_hotkey_notes_use_durable_atomic_storage(self) -> None:
+        page = (ROOT / "qml/yesko/pages/HotkeyNotesPage.qml").read_text(encoding="utf-8")
+        self.assertIn('import Quickshell.Io', page)
+        self.assertIn('YESKO_PROJECT_ROOT', page)
+        self.assertIn('root.projectRoot + "/data/hotkey-notes.json"', page)
+        self.assertTrue((ROOT / "data" / ".gitkeep").exists())
+        self.assertIn('atomicWrites: true', page)
+        self.assertIn('blockWrites: true', page)
+        self.assertIn('onLoaded: root.loadNotes(text())', page)
+        self.assertIn('onLoadFailed:', page)
+        self.assertIn('legacyPreferences.notesJson', page)
+        self.assertIn('onSaveFailed:', page)
+
     def test_rebuilt_ui_hierarchy_feedback_and_collection_states(self) -> None:
         registry = (ROOT / "qml/yesko/PageCompRegistry.qml").read_text(encoding="utf-8")
         updates = (ROOT / "qml/yesko/pages/UpdatesPage.qml").read_text(encoding="utf-8")
@@ -259,7 +304,8 @@ class IntegrationTests(unittest.TestCase):
         self.assertIn("Technical details", module)
         for state in ("Loading", "Empty", "Error", "Unavailable", "Ready"):
             self.assertIn(state, collection)
-        self.assertIn("CollectionStateContainer", backup)
+        self.assertIn('text: "Commit & Push"', backup)
+        self.assertIn('text: "Commit history"', backup)
         self.assertIn('text: "Authorize"', auth)
         self.assertIn('"Cancel request and close"', close)
         self.assertIn('"Run in background"', close)
@@ -271,6 +317,7 @@ class IntegrationTests(unittest.TestCase):
         page = (ROOT / "qml/yesko/pages/BackupPage.qml").read_text(encoding="utf-8")
         self.assertIn("snapshot_limit = 100", core)
         self.assertIn('"snapshot_truncated"', core)
+        self.assertIn('module": "repository"', core)
         self.assertIn("ListView", page)
         self.assertIn("reuseItems: true", page)
         self.assertNotIn("Repeater", page)

@@ -20,6 +20,21 @@ IMPORT_BLOCK = '// YESKO_CONTROL_CENTER_IMPORT_BEGIN\nimport "modules/yesko"\n//
 INSTANCE_BLOCK = "// YESKO_CONTROL_CENTER_BEGIN\n    YeskoIntegration {}\n    // YESKO_CONTROL_CENTER_END"
 HYPR_BLOCK = "# YESKO_CONTROL_CENTER_BEGIN\nbind = Super, Y, global, caelestia:yesko\n# YESKO_CONTROL_CENTER_END"
 HYPR_LUA_BLOCK = '-- YESKO_CONTROL_CENTER_BEGIN\nhl.bind("SUPER + Y", hl.dsp.global("caelestia:yesko"))\n-- YESKO_CONTROL_CENTER_END'
+STOCK_MEDIA_FILES = (
+    "modules/dashboard/Media.qml",
+    "modules/dashboard/media/LyricsAndSelector.qml",
+    "modules/dashboard/media/LyricList.qml",
+    "modules/drawers/Interactions.qml",
+    "modules/drawers/Panels.qml",
+    "modules/drawers/Regions.qml",
+)
+LEGACY_LYRICS_FILES = (
+    "services/FloatingLyrics.qml",
+    "services/LocalLyrics.qml",
+    "modules/dashboard/FloatingLyricsPanel.qml",
+    "modules/dashboard/FloatingLyricsDragProxy.qml",
+    "modules/dashboard/media/LyricsLibraryMenu.qml",
+)
 
 
 def _replace_block(text: str, block: str, begin: str, end: str) -> str:
@@ -104,6 +119,38 @@ def _install_overlay(source: Path, target: Path) -> None:
         shutil.rmtree(temporary, ignore_errors=True)
 
 
+def _restore_stock_media_lyrics(manifest: dict[str, Any], local_root: Path) -> dict[str, Any]:
+    """Remove the old Caelestia Lyrics patch while keeping YESKO's controls."""
+    configured = manifest.get("caelestia", {}).get("stock_root", "/etc/xdg/quickshell/caelestia")
+    stock_root = Path(os.path.expanduser(str(configured))).resolve()
+    restored: list[str] = []
+    removed: list[str] = []
+    if not stock_root.is_dir() or stock_root == local_root.resolve():
+        return {"stock_available": stock_root.is_dir(), "restored": restored, "removed": removed}
+    for relative in STOCK_MEDIA_FILES:
+        source = stock_root / relative
+        target = local_root / relative
+        if not source.is_file():
+            continue
+        target.parent.mkdir(parents=True, exist_ok=True)
+        temporary = Path(tempfile.mkstemp(prefix=f".{target.name}.", dir=target.parent)[1])
+        try:
+            shutil.copy2(source, temporary)
+            os.replace(temporary, target)
+            restored.append(relative)
+        finally:
+            temporary.unlink(missing_ok=True)
+    for relative in LEGACY_LYRICS_FILES:
+        target = local_root / relative
+        if target.is_dir():
+            shutil.rmtree(target)
+            removed.append(relative)
+        elif target.exists():
+            target.unlink()
+            removed.append(relative)
+    return {"stock_available": True, "restored": restored, "removed": removed}
+
+
 def _compile_broker() -> None:
     source = project_root() / "libexec" / "yesko-auth-broker.c"
     output = project_root() / "libexec" / "yesko-auth-broker"
@@ -129,6 +176,7 @@ def reapply() -> dict[str, Any]:
     shell = Path(os.path.expanduser(manifest["integration"]["shell"]))
     hypr = Path(os.path.expanduser(manifest["integration"]["hyprland"]))
     hypr_lua = Path(os.path.expanduser(manifest["integration"]["hyprland_lua"]))
+    stock_media = _restore_stock_media_lyrics(manifest, shell.parent)
     _install_overlay(source, target)
     _patch_shell(shell)
     _patch_hypr(hypr)
@@ -142,7 +190,8 @@ def reapply() -> dict[str, Any]:
     result = integration_check()
     if not result["ok"]:
         raise ControlError(f"integration verification failed: {result['checks']}")
-    return {"ok": True, "action": "reapply", "state": "success", "compatibility": result, "updated_at": utc_now()}
+    return {"ok": True, "action": "reapply", "state": "success", "compatibility": result,
+            "stock_media": stock_media, "updated_at": utc_now()}
 
 
 def preflight() -> dict[str, Any]:

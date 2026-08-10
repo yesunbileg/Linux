@@ -61,6 +61,35 @@ class UpdateWorkflowTests(unittest.TestCase):
             self.assertEqual(shell_text.count("YeskoIntegration {}"), 1)
             self.assertEqual(lua_text.count("caelestia:yesko"), 1)
 
+    def test_reapply_restores_stock_media_and_removes_legacy_lyrics_patch(self) -> None:
+        with tempfile.TemporaryDirectory() as raw:
+            temp = Path(raw)
+            manifest_path, _ = self.fixture(temp)
+            manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+            stock = temp / "stock"
+            for relative in (
+                "modules/dashboard/Media.qml",
+                "modules/dashboard/media/LyricsAndSelector.qml",
+                "modules/dashboard/media/LyricList.qml",
+                "modules/drawers/Interactions.qml",
+                "modules/drawers/Panels.qml",
+                "modules/drawers/Regions.qml",
+            ):
+                path = stock / relative
+                path.parent.mkdir(parents=True, exist_ok=True)
+                path.write_text("stock\n", encoding="utf-8")
+            local = temp / "shell"
+            legacy = local / "services" / "FloatingLyrics.qml"
+            legacy.parent.mkdir(parents=True, exist_ok=True)
+            legacy.write_text("legacy\n", encoding="utf-8")
+            manifest["caelestia"]["stock_root"] = str(stock)
+            manifest_path.write_text(json.dumps(manifest), encoding="utf-8")
+            with patch.dict(os.environ, {"HOME": str(temp), "YESKO_CONTROL_MANIFEST": str(manifest_path)}, clear=False):
+                result = reapply()
+            self.assertEqual(result["stock_media"]["removed"], ["services/FloatingLyrics.qml"])
+            self.assertEqual((local / "modules/dashboard/Media.qml").read_text(encoding="utf-8"), "stock\n")
+            self.assertFalse(legacy.exists())
+
     def test_successful_fake_update_snapshots_reapplies_and_verifies(self) -> None:
         with tempfile.TemporaryDirectory() as raw:
             temp = Path(raw)

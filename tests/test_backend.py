@@ -62,7 +62,7 @@ class BackendContractTests(unittest.TestCase):
                               stderr=subprocess.PIPE, env=merged, check=False, timeout=30)
 
     def test_every_status_has_json_contract(self) -> None:
-        for module in ("hotkeys", "touchpad", "media", "downloads", "battery", "network", "updates", "tools", "health"):
+        for module in ("hotkeys", "touchpad", "media", "downloads", "battery", "network", "updates", "tools", "health", "repository"):
             with self.subTest(module=module):
                 result = self.run_cli("status", module, "--json")
                 payload = json.loads(result.stdout)
@@ -74,7 +74,7 @@ class BackendContractTests(unittest.TestCase):
         result = self.run_cli("snapshot", "--json")
         payload = json.loads(result.stdout)
         self.assertEqual(payload["contract"], 1)
-        self.assertEqual(set(payload["modules"]), {"hotkeys", "touchpad", "media", "downloads", "battery", "network", "updates", "tools", "health"})
+        self.assertEqual(set(payload["modules"]), {"hotkeys", "touchpad", "media", "downloads", "battery", "network", "updates", "tools", "health", "repository"})
         self.assertIsNone(payload["overview"]["running_task"])
 
     def test_task_loading_progress_and_success(self) -> None:
@@ -134,6 +134,38 @@ class BackendContractTests(unittest.TestCase):
         self.assertEqual(result.returncode, 2)
         self.assertEqual(payload["requestId"], 91)
         self.assertEqual(payload["state"], "error")
+
+    def test_repository_commit_stages_source_changes_and_reports_history(self) -> None:
+        with tempfile.TemporaryDirectory() as temp:
+            repository = Path(temp)
+            subprocess.run(["git", "init", "-q", str(repository)], check=True)
+            subprocess.run(["git", "-C", str(repository), "config", "user.email", "test@example.invalid"], check=True)
+            subprocess.run(["git", "-C", str(repository), "config", "user.name", "YESKO Test"], check=True)
+            tracked = repository / "qml" / "Example.qml"
+            tracked.parent.mkdir()
+            tracked.write_text("initial\n", encoding="utf-8")
+            subprocess.run(["git", "-C", str(repository), "add", "qml/Example.qml"], check=True)
+            subprocess.run(["git", "-C", str(repository), "commit", "-qm", "Initial"], check=True)
+            tracked.write_text("changed\n", encoding="utf-8")
+            manifest = json.loads((ROOT / "manifest.json").read_text(encoding="utf-8"))
+            manifest["repository"]["root"] = str(repository)
+            manifest_path = repository / "manifest.json"
+            manifest_path.write_text(json.dumps(manifest), encoding="utf-8")
+            status = self.run_cli("status", "repository", "--json", env={"YESKO_CONTROL_MANIFEST": str(manifest_path)})
+            status_payload = json.loads(status.stdout)
+            self.assertTrue(status_payload["dirty"])
+            self.assertTrue(status_payload["branch"])
+            commit = self.run_cli("action", "repository", "commit", "--param", "message=Update lyrics UI",
+                                  "--param", "push=false", "--json", env={"YESKO_CONTROL_MANIFEST": str(manifest_path)})
+            payload = json.loads(commit.stdout)
+            self.assertEqual(commit.returncode, 0)
+            self.assertTrue(payload["ok"])
+            self.assertFalse(payload["pushed"])
+            self.assertEqual(subprocess.run(["git", "-C", str(repository), "status", "--porcelain"], text=True,
+                                            stdout=subprocess.PIPE, check=True).stdout, "")
+            history = json.loads(self.run_cli("status", "repository", "--json",
+                                              env={"YESKO_CONTROL_MANIFEST": str(manifest_path)}).stdout)
+            self.assertEqual(history["commits"][0]["message"], "Update lyrics UI")
 
     def test_screen_to_text_action_starts_configured_capture(self) -> None:
         with tempfile.TemporaryDirectory() as temp:

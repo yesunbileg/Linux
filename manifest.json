@@ -4,6 +4,7 @@
   "version": "1.0.0",
   "caelestia": {
     "minimum_shell": "2.2.0",
+    "stock_root": "/etc/xdg/quickshell/caelestia",
     "required_qml": [
       "modules/nexus/Nexus.qml",
       "modules/nexus/common/PageBase.qml",
@@ -31,8 +32,13 @@
     "lyrics_library": "/mnt/work/PROJECTS/TERMINAL-DASHBOARD/CAELESTIA-CONTROL/bin/lyrics-library",
     "screen_to_text": "~/.local/bin/screen-to-text"
   },
+  "repository": {
+    "root": ".",
+    "remote": "origin",
+    "push_branch": "HEAD"
+  },
   "state": {
-    "floating_lyrics": "/mnt/work/PROJECTS/TERMINAL-DASHBOARD/CAELESTIA-CONTROL/config/floating-lyrics.json",
+    "floating_lyrics": "~/.local/state/quickshell/caelestia/yesko-floating-lyrics.json",
     "other_checklist": "/mnt/work/PROJECTS/TERMINAL-DASHBOARD/DASHBOARD/config/runtime/other-checklist.json"
   },
   "snapshot": {

@@ -90,6 +90,18 @@ def load_manifest() -> dict[str, Any]:
     return payload
 
 
+def repository_root() -> Path:
+    """Return the Git worktree YESKO is allowed to operate on."""
+    configured = load_manifest().get("repository", {}).get("root", ".")
+    root = Path(os.path.expanduser(str(configured)))
+    if not root.is_absolute():
+        root = project_root() / root
+    root = root.resolve()
+    if not (root / ".git").exists():
+        raise ControlError(f"Git repository was not found: {root}")
+    return root
+
+
 def utc_now() -> str:
     return datetime.now(timezone.utc).isoformat(timespec="seconds")
 
@@ -209,6 +221,7 @@ def _status_human_summary(payload: Mapping[str, Any]) -> str:
             "battery": "Battery status could not be read.",
             "network": "Network and security status could not be checked.",
             "updates": "Update compatibility could not be checked.",
+            "repository": "Git repository could not be checked.",
             "tools": "Tool availability could not be checked.",
             "health": "Diagnostics could not be completed.",
         }
@@ -236,6 +249,9 @@ def _status_human_summary(payload: Mapping[str, Any]) -> str:
         return "Network status is ready."
     if module == "updates":
         return "YESKO integration is compatible." if payload.get("compatibility", {}).get("ok", payload.get("ok")) else "YESKO integration needs attention."
+    if module == "repository":
+        changes = len(payload.get("changes", []))
+        return "Working tree is clean." if changes == 0 else f"{changes} uncommitted change(s) ready to review."
     if module == "tools":
         tools = payload.get("tools", {}) if isinstance(payload.get("tools"), dict) else {}
         return f"{sum(bool(value) for value in tools.values())} tools available."
@@ -264,11 +280,21 @@ def _action_human_summary(payload: Mapping[str, Any]) -> str:
             ("hotkeys", "snippet_save"): "Text shortcut saved.",
             ("hotkeys", "snippet_delete"): "Text shortcut deleted.",
             ("downloads", "download"): "Download completed.",
+            ("media", "show"): "Floating lyrics opened.",
+            ("media", "hide"): "Floating lyrics hidden.",
+            ("media", "background_on"): "Lyrics background enabled.",
+            ("media", "background_off"): "Lyrics background made transparent.",
+            ("media", "library_import"): "Local lyrics imported.",
+            ("media", "library_paste"): "Pasted lyrics saved.",
+            ("media", "library_youtube"): "YouTube captions saved as lyrics.",
+            ("media", "library_save"): "Selected lyrics saved locally.",
+            ("media", "library_open"): "Lyrics library opened.",
             ("tools", "align"): "Frame alignment completed.",
             ("tools", "screen_to_text"): "Screen to Text capture started.",
             ("tools", "install_screen_text_language"): "Language installer opened.",
             ("updates", "backup"): "Safety backup created.",
             ("updates", "rollback"): "Selected backup restored.",
+            ("repository", "commit"): "Changes committed and pushed to GitHub." if payload.get("pushed") else "Changes committed locally.",
         }
         return exact.get((module, action), str(payload.get("output") or "Action completed."))
     exact = {
@@ -697,6 +723,117 @@ def updates_status() -> dict[str, Any]:
     }
 
 
+def _git_status_entries(root: Path) -> list[dict[str, str]]:
+    result = run_command(["git", "-C", str(root), "status", "--short", "--untracked-files=all"], timeout=15)
+    if not result.ok:
+        raise ControlError(result.output or "Git status failed")
+    entries: list[dict[str, str]] = []
+    for line in result.stdout.splitlines():
+        if len(line) < 3:
+            continue
+        code = line[:2]
+        path = line[3:]
+        entries.append({"code": code, "path": path, "label": path})
+    return entries
+
+
+def _git_history(root: Path, limit: int = 30) -> list[dict[str, str]]:
+    result = run_command([
+        "git", "-C", str(root), "log", f"-n{max(1, min(limit, 100))}",
+        "--date=iso-strict", "--format=%H%x1f%h%x1f%an%x1f%ad%x1f%s",
+    ], timeout=15)
+    if not result.ok:
+        raise ControlError(result.output or "Git history could not be read")
+    history: list[dict[str, str]] = []
+    for line in result.stdout.splitlines():
+        parts = line.split("\x1f", 4)
+        if len(parts) != 5:
+            continue
+        commit, short, author, date, message = parts
+        history.append({"commit": commit, "short": short, "author": author, "date": date, "message": message})
+    return history
+
+
+def repository_status() -> dict[str, Any]:
+    root = repository_root()
+    status_entries = _git_status_entries(root)
+    branch_result = run_command(["git", "-C", str(root), "branch", "--show-current"], timeout=10)
+    head_result = run_command(["git", "-C", str(root), "rev-parse", "--short", "HEAD"], timeout=10)
+    remote_result = run_command(["git", "-C", str(root), "remote", "get-url", "origin"], timeout=10)
+    upstream_result = run_command([
+        "git", "-C", str(root), "rev-list", "--left-right", "--count", "HEAD...@{upstream}"
+    ], timeout=10)
+    ahead = behind = 0
+    if upstream_result.ok:
+        values = upstream_result.stdout.split()
+        if len(values) == 2:
+            ahead, behind = (int(values[0]), int(values[1]))
+    return {
+        "ok": True,
+        "module": "repository",
+        "action": "status",
+        "state": "ready",
+        "health": "pass",
+        "root": str(root),
+        "branch": branch_result.stdout.strip() or "detached",
+        "head": head_result.stdout.strip(),
+        "remote": remote_result.stdout.strip(),
+        "changes": status_entries,
+        "dirty": bool(status_entries),
+        "ahead": ahead,
+        "behind": behind,
+        "commits": _git_history(root),
+        "updated_at": utc_now(),
+    }
+
+
+_GIT_COMMIT_UNTRACKED_PREFIXES = ("qml/", "src/", "tests/", "tools/", "bin/", "libexec/", "patches/")
+_GIT_COMMIT_UNTRACKED_FILES = {"manifest.json", "README.md", "pyproject.toml"}
+
+
+def _git_commit(message: str, *, push: bool) -> dict[str, Any]:
+    clean_message = " ".join(str(message or "").split()).strip()
+    if not clean_message:
+        raise ControlError("commit message cannot be empty")
+    if len(clean_message) > 200:
+        raise ControlError("commit message must be 200 characters or fewer")
+    root = repository_root()
+    # Stage tracked source edits, but never silently add the local data store.
+    staged = run_command(["git", "-C", str(root), "add", "-u", "--", ".", ":(exclude)data/**"], timeout=30)
+    if not staged.ok:
+        raise ControlError(staged.output or "Git could not stage tracked changes")
+    for entry in _git_status_entries(root):
+        if not entry["code"].startswith("??"):
+            continue
+        path = entry["path"]
+        if path in _GIT_COMMIT_UNTRACKED_FILES or path.startswith(_GIT_COMMIT_UNTRACKED_PREFIXES):
+            added = run_command(["git", "-C", str(root), "add", "--", path], timeout=30)
+            if not added.ok:
+                raise ControlError(added.output or f"Git could not stage {path}")
+    check = run_command(["git", "-C", str(root), "diff", "--cached", "--check"], timeout=15)
+    if not check.ok:
+        raise ControlError(check.output or "Staged changes contain whitespace errors")
+    if run_command(["git", "-C", str(root), "diff", "--cached", "--quiet"], timeout=15).ok:
+        raise ControlError("There are no source changes ready to commit")
+    committed = run_command(["git", "-C", str(root), "commit", "-m", clean_message], timeout=60)
+    if not committed.ok:
+        raise ControlError(committed.output or "Git commit failed")
+    head = run_command(["git", "-C", str(root), "rev-parse", "HEAD"], timeout=10)
+    commit_id = head.stdout.strip()
+    if not push:
+        return {"ok": True, "module": "repository", "action": "commit", "state": "success",
+                "commit": commit_id, "pushed": False, "output": "Commit created locally.", "updated_at": utc_now()}
+    pushed = run_command(["git", "-C", str(root), "push", "origin", "HEAD"], timeout=120,
+                         env={**os.environ, "GIT_TERMINAL_PROMPT": "0"})
+    if not pushed.ok:
+        return {"ok": False, "module": "repository", "action": "commit", "state": "error",
+                "commit": commit_id, "pushed": False,
+                "error": "Commit created locally, but GitHub push failed: " + (pushed.output or "authentication or remote error"),
+                "updated_at": utc_now()}
+    return {"ok": True, "module": "repository", "action": "commit", "state": "success",
+            "commit": commit_id, "pushed": True, "output": "Commit created and pushed to GitHub.", "updated_at": utc_now()}
+
+
 def _natural_sort_key(path: Path) -> list[Any]:
     return [int(part) if part.isdigit() else part.lower() for part in re.split(r"(\d+)", path.name)]
 
@@ -867,6 +1004,7 @@ STATUS_HANDLERS = {
     "battery": battery_status,
     "network": network_status,
     "updates": updates_status,
+    "repository": repository_status,
     "tools": tools_status,
     "health": health_status,
 }
@@ -1079,6 +1217,9 @@ def _action_raw(module: str, name: str, params: Mapping[str, str], *, auth_stdin
     command: list[str] | None = None
     if module == "hotkeys" and name in {"snippet_save", "snippet_delete"}:
         return _hotkey_mutation(name, params)
+    if module == "repository" and name == "commit":
+        push = str(params.get("push", "false")).lower() in {"1", "true", "yes", "on"}
+        return _git_commit(params.get("message", ""), push=push)
     if module == "hotkeys" and name in {"enable", "disable"}:
         return _set_hotkeys_enabled(name == "enable")
     if module == "hotkeys" and name in {"regenerate", "probe"}:
@@ -1112,6 +1253,34 @@ def _action_raw(module: str, name: str, params: Mapping[str, str], *, auth_stdin
             return _set_floating_geometry(params)
         if name == "library":
             command = [_command("lyrics_library"), "--list"]
+        elif name in {"library_import", "library_paste", "library_youtube", "library_save"}:
+            helper = _command("lyrics_library")
+            artist = str(params.get("artist", "")).strip()
+            title = str(params.get("title", "")).strip()
+            if not title:
+                raise ControlError("an active track title is required")
+            if name == "library_import":
+                command = [helper, "import-dialog", artist, title]
+            elif name == "library_paste":
+                command = [helper, "paste-dialog", artist, title]
+            elif name == "library_youtube":
+                command = [helper, "youtube-captions", artist, title]
+            else:
+                backend_name = str(params.get("backend", "")).strip()
+                candidate_id = str(params.get("candidate_id", "")).strip()
+                if not backend_name or not candidate_id:
+                    raise ControlError("a lyric candidate is required")
+                command = [helper, "save-cache", backend_name, candidate_id, artist, title]
+        elif name == "library_open":
+            library = Path(os.environ.get("YESKO_LYRICS_DIR", "/mnt/work/media/lyrics")).expanduser()
+            library.mkdir(parents=True, exist_ok=True)
+            executable = shutil.which("xdg-open")
+            if not executable:
+                raise ControlError("xdg-open is not available")
+            subprocess.Popen([executable, str(library)], stdin=subprocess.DEVNULL,
+                             stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
+            return {"ok": True, "module": module, "action": name, "state": "success",
+                    "output": "Lyrics library opened", "updated_at": utc_now()}
     elif module == "network" and name == "dns_check":
         command = [_command("dns"), "check"]
     elif module == "network" and name == "dns_fallback_on":

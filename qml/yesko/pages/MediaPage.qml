@@ -625,6 +625,11 @@ PageBase {
             }
         }
 
+        LyricsSection {
+            backend: root.backend
+            mediaData: root.mediaData
+        }
+
         OutputCard {
             backend: root.backend
             moduleName: "media"

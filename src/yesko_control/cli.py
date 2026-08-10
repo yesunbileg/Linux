@@ -34,7 +34,7 @@ def parser() -> argparse.ArgumentParser:
     snap.add_argument("--json", action="store_true", required=True)
     snap.add_argument("--request-id", type=int)
     stat = commands.add_parser("status")
-    stat.add_argument("module", choices=("hotkeys", "touchpad", "media", "downloads", "battery", "network", "updates", "tools", "health"))
+    stat.add_argument("module", choices=("hotkeys", "touchpad", "media", "downloads", "battery", "network", "updates", "tools", "health", "repository"))
     stat.add_argument("--json", action="store_true", required=True)
     stat.add_argument("--request-id", type=int)
     act = commands.add_parser("action")

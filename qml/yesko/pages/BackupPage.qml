@@ -1,8 +1,9 @@
+pragma ComponentBehavior: Bound
+
 import QtQuick
 import QtQuick.Layouts
 import Caelestia.Config
 import qs.components
-import qs.components.containers
 import qs.components.controls
 import qs.services
 import qs.modules.nexus.common
@@ -10,20 +11,30 @@ import qs.modules.yesko.components
 
 PageBase {
     id: root
+
     required property var backend
-    title: "Backup & Recovery"
+    title: "Commits"
+    property string commitMessage: ""
 
-    readonly property var data: backend.moduleData("updates")
-    readonly property var snapshots: data.snapshots ?? []
-    readonly property bool loading: backend.statusModule !== "updates" && Object.keys(data).length === 0
-    readonly property bool loadError: data.state === "error" || data.ok === false
+    readonly property var data: backend.moduleData("repository")
+    readonly property var commits: data.commits ?? []
+    readonly property var changes: data.changes ?? []
+    readonly property bool canCommit: root.commitMessage.trim().length > 0 && root.changes.length > 0 && !root.backend.busy
 
-    function pageActivated(): void { backend.refreshStatus("updates"); }
+    function pageActivated(): void { backend.refreshStatus("repository"); }
 
     function friendlyDate(value: var): string {
         const date = new Date(String(value ?? ""));
-        if (isNaN(date.getTime())) return "Unknown date";
-        return date.toLocaleDateString(undefined, { year: "numeric", month: "short", day: "numeric" }) + " · " + date.toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit" });
+        if (isNaN(date.getTime()))
+            return "Unknown date";
+        return date.toLocaleDateString(undefined, { year: "numeric", month: "short", day: "numeric" })
+            + " · " + date.toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit" });
+    }
+
+    function commit(): void {
+        if (!canCommit)
+            return;
+        backend.runAction("repository", "commit", { message: root.commitMessage, push: "true" });
     }
 
     ColumnLayout {
@@ -31,88 +42,132 @@ PageBase {
         anchors.margins: Tokens.padding.extraLarge
         spacing: Tokens.spacing.extraSmall / 2
 
-        SectionHeader { first: true; text: "Create backup" }
-        ActionRow {
-            first: true; last: true
-            label: "Back up current configuration"
-            description: "Save Caelestia, Hyprland, and YESKO settings"
-            icon: "backup"
-            buttonText: "Create backup"
-            primary: true
-            actionEnabled: !root.backend.busy
-            onTriggered: root.backend.runUpdateOperation("backup")
-        }
+        SectionHeader { first: true; text: "GitHub" }
 
-        SectionHeader { text: "Latest backup" }
         InfoRow {
-            first: true; last: true
-            label: root.snapshots.length ? root.friendlyDate(root.snapshots[0].created_at) : "No backup yet"
-            subtext: root.snapshots.length ? (root.snapshots[0].complete ? "Complete and ready to restore" : "Incomplete backup") : "Create a backup before making major changes"
-            icon: root.snapshots.length && root.snapshots[0].complete ? "check_circle" : "backup"
-            iconColour: root.snapshots.length && root.snapshots[0].complete ? Colours.palette.m3primary : Colours.palette.m3onSurfaceVariant
-            value: root.snapshots.length ? Math.round(Number(root.snapshots[0].size_bytes ?? 0) / 1048576) + " MB" : "Empty"
+            first: true
+            last: true
+            label: root.data.branch ?? "Repository"
+            subtext: root.data.dirty === true ? root.changes.length + " uncommitted change(s)" : "Working tree is clean"
+            icon: root.data.dirty === true ? "edit_note" : "check_circle"
+            iconColour: root.data.dirty === true ? Colours.palette.m3primary : Colours.palette.m3onSurfaceVariant
+            value: root.data.remote ?? "No origin remote"
         }
 
-        SectionHeader { text: "Backup history" }
-        CollectionStateContainer {
+        SectionHeader { text: "Commit changes" }
+
+        StyledTextField {
+            Layout.fillWidth: true
+            placeholderText: "Commit message"
+            leadingIcon: "commit"
+            text: root.commitMessage
+            enabled: !root.backend.busy
+            activeFocusOnTab: true
+            Accessible.name: "Commit message"
+            onTextEdited: root.commitMessage = text
+            Keys.onReturnPressed: event => { root.commit(); event.accepted = true; }
+        }
+
+        RowLayout {
+            Layout.fillWidth: true
+
+            StyledText {
+                Layout.fillWidth: true
+                text: root.changes.length ? "Commit stages source changes, then pushes to GitHub." : "No source changes are ready to commit."
+                color: root.changes.length ? Colours.palette.m3onSurfaceVariant : Colours.palette.m3outline
+                font: Tokens.font.body.small
+                wrapMode: Text.Wrap
+            }
+
+            TextButton {
+                text: "Commit & Push"
+                type: TextButton.Filled
+                enabled: root.canCommit
+                activeFocusOnTab: true
+                Accessible.role: Accessible.Button
+                Accessible.name: "Commit changes and push to GitHub"
+                onClicked: root.commit()
+            }
+        }
+
+        SectionHeader { text: "Commit history" }
+
+        StyledText {
+            Layout.fillWidth: true
+            visible: root.commits.length === 0
+            text: "No commits found."
+            color: Colours.palette.m3onSurfaceVariant
+            font: Tokens.font.body.medium
+        }
+
+        ListView {
+            id: history
+
             Layout.fillWidth: true
             Layout.fillHeight: true
-            Layout.minimumHeight: 240
-            implicitHeight: 300
-            state: root.loading ? CollectionStateContainer.Loading : root.loadError ? CollectionStateContainer.Error : root.snapshots.length === 0 ? CollectionStateContainer.Empty : CollectionStateContainer.Ready
-            emptyTitle: "No backups yet"
-            emptyText: "Create a backup to make recovery available."
-            errorText: root.data.error ?? "Backup history could not be loaded."
-            onRetry: root.backend.refreshStatus("updates")
+            Layout.minimumHeight: 220
+            clip: true
+            spacing: Tokens.spacing.extraSmall
+            model: root.commits
+            reuseItems: true
+            cacheBuffer: 240
 
-            ListView {
-                id: snapshotList
-                anchors.fill: parent
-                clip: true
-                spacing: Tokens.spacing.extraSmall
-                model: root.snapshots
-                reuseItems: true
-                cacheBuffer: 320
-                delegate: ConnectedRect {
-                    required property var modelData
-                    width: snapshotList.width
-                    implicitHeight: body.implicitHeight + Tokens.padding.medium * 2
-                    RowLayout {
-                        id: body
-                        anchors.fill: parent
-                        anchors.margins: Tokens.padding.medium
-                        anchors.leftMargin: Tokens.padding.largeIncreased
-                        anchors.rightMargin: Tokens.padding.largeIncreased
-                        spacing: Tokens.spacing.medium
-                        MaterialIcon { text: modelData.complete ? "history" : "error"; color: modelData.complete ? Colours.palette.m3onSurfaceVariant : Colours.palette.m3error }
-                        ColumnLayout {
+            delegate: ConnectedRect {
+                required property var modelData
+                width: history.width
+                implicitHeight: body.implicitHeight + Tokens.padding.medium * 2
+
+                RowLayout {
+                    id: body
+                    anchors.fill: parent
+                    anchors.margins: Tokens.padding.medium
+                    anchors.leftMargin: Tokens.padding.largeIncreased
+                    anchors.rightMargin: Tokens.padding.largeIncreased
+                    spacing: Tokens.spacing.medium
+
+                    MaterialIcon {
+                        text: "commit"
+                        color: Colours.palette.m3onSurfaceVariant
+                        fontStyle: Tokens.font.icon.medium
+                    }
+
+                    ColumnLayout {
+                        Layout.fillWidth: true
+                        spacing: 0
+
+                        StyledText {
                             Layout.fillWidth: true
-                            spacing: 0
-                            StyledText { Layout.fillWidth: true; text: root.friendlyDate(modelData.created_at); font: Tokens.font.body.small; elide: Text.ElideRight }
-                            StyledText { Layout.fillWidth: true; text: (modelData.size_reliable ? Math.round(Number(modelData.size_bytes) / 1048576) + " MB" : "Size unavailable") + (modelData.complete ? " · Complete" : " · Incomplete"); color: Colours.palette.m3outline; font: Tokens.font.label.small; elide: Text.ElideRight }
+                            text: modelData.message
+                            font: Tokens.font.body.small
+                            elide: Text.ElideRight
                         }
-                        TextButton {
-                            text: "Restore"
-                            type: TextButton.Tonal
-                            enabled: modelData.complete && !root.backend.busy
-                            onClicked: root.backend.requestConfirmation("updates", "rollback", { snapshot: modelData.path }, false,
-                                "Restore this backup?", "A safety backup will be created before restoring " + root.friendlyDate(modelData.created_at) + ".",
-                                "Caelestia, Hyprland, and YESKO integration settings.", "The safety backup remains available if you need to undo the restore.")
+
+                        StyledText {
+                            Layout.fillWidth: true
+                            text: modelData.short + " · " + root.friendlyDate(modelData.date)
+                            color: Colours.palette.m3outline
+                            font: Tokens.font.label.small
+                            elide: Text.ElideRight
                         }
                     }
-                }
-                footer: StyledText {
-                    width: snapshotList.width
-                    visible: root.data.snapshot_truncated === true
-                    text: "Showing the newest " + (root.data.snapshot_limit ?? 100) + " of " + (root.data.snapshot_total ?? root.snapshots.length) + " backups."
-                    color: Colours.palette.m3onSurfaceVariant
-                    topPadding: Tokens.padding.small
-                    bottomPadding: Tokens.padding.small
                 }
             }
         }
 
-        OutputCard { backend: root.backend; moduleName: "updates"; successText: root.backend.lastResult?.action === "backup" ? "Backup created" : root.backend.lastResult?.action === "rollback" ? "Backup restored" : ""; failureText: root.backend.lastResult?.action === "rollback" ? "Backup could not be restored" : "Backup could not be created" }
+        OutputCard {
+            backend: root.backend
+            moduleName: "repository"
+            successText: root.backend.lastResult?.pushed === true ? "Commit pushed to GitHub" : "Commit created"
+            failureText: root.backend.lastResult?.commit ? "Commit created, but GitHub push failed" : "Commit failed"
+        }
+
+        Connections {
+            target: root.backend
+            function onOperationFinished(): void {
+                if (root.backend.lastResult?.module === "repository" && root.backend.lastResult?.ok === true)
+                    root.commitMessage = "";
+            }
+        }
     }
 
     Component.onCompleted: pageActivated()
