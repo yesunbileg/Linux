@@ -16,10 +16,31 @@ ROOT = Path(__file__).resolve().parents[1]
 CLI = ROOT / "bin" / "yesko-control"
 sys.path.insert(0, str(ROOT / "src"))
 
-from yesko_control.core import redact, run_command
+from yesko_control.core import _hotkey_mutation, redact, run_command
+from unittest.mock import patch
 
 
 class BackendContractTests(unittest.TestCase):
+    def test_hotkey_backend_dynamic_import_supports_dataclasses(self) -> None:
+        with tempfile.TemporaryDirectory() as temp:
+            module = Path(temp) / "hotkey.py"
+            module.write_text(
+                "import dataclasses\n"
+                "@dataclasses.dataclass\n"
+                "class Entry:\n"
+                "    hotkey_id: str\n"
+                "    key: str\n"
+                "    text: str\n"
+                "class Backend:\n"
+                "    def save(self, old_id, key, text):\n"
+                "        return Entry('alt-' + key.lower(), key, text)\n",
+                encoding="utf-8",
+            )
+            with patch("yesko_control.core._command", return_value=str(module)):
+                result = _hotkey_mutation("snippet_save", {"key": "P", "text": "test"})
+            self.assertTrue(result["ok"])
+            self.assertEqual(result["detail"]["id"], "alt-p")
+
     @classmethod
     def setUpClass(cls) -> None:
         super().setUpClass()

@@ -1127,6 +1127,10 @@ def _hotkey_mutation(action: str, params: Mapping[str, str]) -> dict[str, Any]:
     if spec is None or spec.loader is None:
         raise ControlError("hotkey backend could not be loaded")
     imported = importlib.util.module_from_spec(spec)
+    # dataclasses (and other module-aware decorators) resolve the class module
+    # through sys.modules while exec_module is running. Register the dynamic
+    # module first so loading a valid hotkey backend cannot fail after import.
+    sys.modules[spec.name] = imported
     spec.loader.exec_module(imported)
     backend = imported.Backend()
     if action == "snippet_save":

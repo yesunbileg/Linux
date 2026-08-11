@@ -3,3 +3,4 @@ __pycache__/
 runtime/*
 !runtime/.gitkeep
 libexec/yesko-auth-broker
+data/*.json

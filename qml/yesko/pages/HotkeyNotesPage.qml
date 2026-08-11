@@ -30,11 +30,20 @@ PageBase {
 
     function loadNotes(raw: string): void {
         try {
-            root.notes = root.validNotes(JSON.parse(raw || "[]"));
+            const loaded = root.validNotes(JSON.parse(raw || "[]"));
+            // A stale/empty runtime file must not hide notes retained by the
+            // legacy preferences store after an overlay rollback.
+            const legacy = root.validNotes(JSON.parse(legacyPreferences.notesJson || "[]"));
+            root.notes = loaded.length ? loaded : legacy;
             root.notesError = "";
         } catch (error) {
-            root.notes = [];
-            root.notesError = "Saved hotkey notes could not be read.";
+            try {
+                root.notes = root.validNotes(JSON.parse(legacyPreferences.notesJson || "[]"));
+                root.notesError = root.notes.length ? "" : "Saved hotkey notes could not be read.";
+            } catch (legacyError) {
+                root.notes = [];
+                root.notesError = "Saved hotkey notes could not be read.";
+            }
         }
     }
 
@@ -137,7 +146,7 @@ PageBase {
                     placeholderText: "Shortcut, e.g. Super + W"
                     leadingIcon: "keyboard"
                     Accessible.name: "Shortcut note key"
-                    Keys.onReturnPressed: root.saveNote()
+                    Keys.onReturnPressed: note.forceActiveFocus()
                 }
                 StyledTextField {
                     id: note
@@ -179,37 +188,50 @@ PageBase {
 
         CollectionStateContainer {
             Layout.fillWidth: true
-            Layout.fillHeight: true
             state: root.notes.length ? CollectionStateContainer.Ready : CollectionStateContainer.Empty
             emptyTitle: "No hotkey notes"
             emptyText: "Save a shortcut note so you can find it later."
 
-            ListView {
-                anchors.fill: parent
-                clip: true
-                spacing: Tokens.spacing.extraSmall
-                model: root.notes
-                reuseItems: true
-                delegate: ConnectedRect {
+            ColumnLayout {
+                width: parent.width
+                spacing: Tokens.spacing.extraSmall / 2
+
+                Repeater {
+                    model: root.notes
+
+                    delegate: ConnectedRect {
                     required property var modelData
                     required property int index
-                    width: parent ? parent.width : 0
+                    Layout.fillWidth: true
                     implicitHeight: row.implicitHeight + Tokens.padding.medium * 2
+                    activeFocusOnTab: true
+                    Accessible.role: Accessible.Button
+                    Accessible.name: modelData.shortcut
+                    Accessible.description: "Edit shortcut note: " + modelData.note
+                    Keys.onReturnPressed: root.editNote(index)
+                    Keys.onSpacePressed: root.editNote(index)
+
+                    StateLayer {
+                        anchors.fill: parent
+                        onClicked: root.editNote(index)
+                    }
+
                     RowLayout {
                         id: row
                         anchors.fill: parent
                         anchors.margins: Tokens.padding.medium
-                        anchors.leftMargin: Tokens.padding.largeIncreased
-                        anchors.rightMargin: Tokens.padding.largeIncreased
+                        anchors.leftMargin: Tokens.padding.large
+                        anchors.rightMargin: Tokens.padding.large
                         MaterialIcon { text: "sticky_note_2"; color: Colours.palette.m3onSurfaceVariant }
                         ColumnLayout {
                             Layout.fillWidth: true
                             spacing: 0
-                            StyledText { Layout.fillWidth: true; text: modelData.shortcut; font: Tokens.font.body.small; elide: Text.ElideRight }
-                            StyledText { Layout.fillWidth: true; text: modelData.note; color: Colours.palette.m3outline; font: Tokens.font.label.small; elide: Text.ElideRight }
+                            StyledText { Layout.fillWidth: true; text: modelData.shortcut; elide: Text.ElideRight }
+                            StyledText { Layout.fillWidth: true; text: modelData.note; color: Colours.palette.m3outline; elide: Text.ElideRight }
                         }
                         TextButton { text: "Edit"; type: TextButton.Text; onClicked: root.editNote(index) }
                         TextButton { text: "Delete"; type: TextButton.Text; onClicked: root.removeNote(index) }
+                    }
                     }
                 }
             }
@@ -217,7 +239,9 @@ PageBase {
     }
 
     Component.onCompleted: {
-        if (notesFile.loaded)
+        if (notesFile.loaded && notesFile.text().length)
             root.loadNotes(notesFile.text());
+        else if (legacyPreferences.notesJson.length)
+            root.loadNotes(legacyPreferences.notesJson);
     }
 }
