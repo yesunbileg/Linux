@@ -13,12 +13,48 @@ import qs.services
 Item {
     id: root
 
+    required property var backend
     property bool open
     property bool sourceOpen
     property bool timingOpen
     property real availableHeight: 480
+    property string actionSource: ""
     readonly property real padding: Tokens.padding.medium
     readonly property string selectedBackend: LyricsBackend.toString(Lyrics.selectedCandidate.backend)
+    readonly property bool busy: backend.busy && backend.operationModule === "media"
+    readonly property var mediaResult: String(backend.lastResult?.action ?? "").startsWith("library_")
+        ? backend.lastResult : ({})
+    readonly property string actionState: root.busy ? "loading" : (root.mediaResult.state ?? "idle")
+    readonly property string actionMessage: root.busy
+        ? root.actionSource + ": Working…"
+        : (root.mediaResult.humanSummary ?? "")
+
+    function trackParams(): var {
+        return {
+            artist: Lyrics.trackArtist || "Unknown Artist",
+            title: Lyrics.trackTitle || "Unknown Title"
+        };
+    }
+
+    function run(source: string, action: string, values: var): void {
+        if (root.busy || root.backend.busy)
+            return;
+        root.actionSource = source;
+        const params = Object.assign(root.trackParams(), values ?? {});
+        root.backend.runAction("media", action, params);
+    }
+
+    function importFile(): void { run("Local", "library_import", {}); }
+    function pasteLyrics(): void { run("Local", "library_paste", {}); }
+    function youtubeCaptions(): void { run("YouTube", "library_youtube", {}); }
+    function saveCurrent(): void {
+        run("Original", "library_save", {
+            backend: LyricsBackend.toString(Lyrics.selectedCandidate.backend),
+            candidate_id: Lyrics.selectedCandidate.id || ""
+        });
+    }
+    function openLibrary(): void { run("Library", "library_open", {}); }
+    function refresh(): void { Lyrics.refresh(); }
 
     implicitWidth: 360
     implicitHeight: Math.min(root.availableHeight, 480, menuContent.implicitHeight + root.padding * 2)
@@ -68,7 +104,7 @@ Item {
                     }
 
                     StyledText {
-                        text: LocalLyrics.busy ? qsTr("Working…") : root.selectedBackend
+                        text: root.busy ? qsTr("Working…") : root.selectedBackend
                         color: Colours.palette.m3onSurfaceVariant
                         font: Tokens.font.body.small
                     }
@@ -87,11 +123,11 @@ Item {
 
                 StyledText {
                     Layout.fillWidth: true
-                    visible: LocalLyrics.actionState !== "idle"
-                    text: LocalLyrics.actionMessage
-                    color: LocalLyrics.actionState === "error"
+                    visible: root.actionState !== "idle"
+                    text: root.actionMessage
+                    color: root.actionState === "error"
                         ? Colours.palette.m3error
-                        : LocalLyrics.actionState === "success"
+                        : root.actionState === "success"
                             ? Colours.palette.m3primary
                             : Colours.palette.m3onSurfaceVariant
                     elide: Text.ElideRight
@@ -117,15 +153,15 @@ Item {
                     CompactAction {
                         icon: "library_add"
                         text: qsTr("Add file")
-                        disabled: LocalLyrics.busy || !Lyrics.trackTitle
-                        onTriggered: LocalLyrics.importFile()
+                        disabled: root.busy || root.backend.busy || !Lyrics.trackTitle
+                        onTriggered: root.importFile()
                     }
 
                     CompactAction {
                         icon: "content_paste"
                         text: qsTr("Paste")
-                        disabled: LocalLyrics.busy || !Lyrics.trackTitle
-                        onTriggered: LocalLyrics.pasteLyrics()
+                        disabled: root.busy || root.backend.busy || !Lyrics.trackTitle
+                        onTriggered: root.pasteLyrics()
                     }
                 }
 
@@ -136,15 +172,16 @@ Item {
                     CompactAction {
                         icon: "download"
                         text: qsTr("Save local")
-                        disabled: LocalLyrics.busy || !Lyrics.selectedCandidate.id
+                        disabled: root.busy || root.backend.busy || !Lyrics.selectedCandidate.id
                             || (root.selectedBackend !== "LRCLIB" && root.selectedBackend !== "NetEase")
-                        onTriggered: LocalLyrics.saveCurrent()
+                        onTriggered: root.saveCurrent()
                     }
 
                     CompactAction {
                         icon: "folder_open"
                         text: qsTr("Folder")
-                        onTriggered: LocalLyrics.openLibrary()
+                        disabled: root.backend.busy
+                        onTriggered: root.openLibrary()
                     }
                 }
 
@@ -155,15 +192,15 @@ Item {
                     CompactAction {
                         icon: "closed_caption"
                         text: qsTr("YouTube")
-                        disabled: LocalLyrics.busy || !Lyrics.trackTitle
-                        onTriggered: LocalLyrics.youtubeCaptions()
+                        disabled: root.busy || root.backend.busy || !Lyrics.trackTitle
+                        onTriggered: root.youtubeCaptions()
                     }
 
                     CompactAction {
                         icon: "refresh"
                         text: qsTr("Refresh")
-                        disabled: LocalLyrics.busy || !Lyrics.trackTitle
-                        onTriggered: LocalLyrics.refresh()
+                        disabled: root.busy || !Lyrics.trackTitle
+                        onTriggered: root.refresh()
                     }
                 }
 
@@ -417,6 +454,16 @@ Item {
             hoverEnabled: true
             cursorShape: compactAction.disabled ? Qt.ArrowCursor : Qt.PointingHandCursor
             onClicked: compactAction.triggered()
+        }
+    }
+
+    Connections {
+        target: root.backend
+        function onOperationFinished(): void {
+            const result = root.backend.lastResult ?? ({});
+            if (result.module === "media" && String(result.action ?? "").startsWith("library_")
+                    && result.ok === true && result.action !== "library_open")
+                Qt.callLater(() => Lyrics.refresh());
         }
     }
 }

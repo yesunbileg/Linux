@@ -10,6 +10,14 @@
 #include <sys/wait.h>
 #include <unistd.h>
 
+#ifndef YESKO_BATTERY_TOOL
+#error "YESKO_BATTERY_TOOL must be defined at build time"
+#endif
+
+#ifndef YESKO_DNS_TOOL
+#error "YESKO_DNS_TOOL must be defined at build time"
+#endif
+
 static pid_t child_pid = -1;
 
 static void wipe(void *data, size_t length) {
@@ -30,6 +38,15 @@ static bool valid_user(const char *value) {
     return true;
 }
 
+static bool valid_duration(const char *value) {
+    if (!value || !*value) return false;
+    size_t length = 0;
+    for (const char *p = value; *p; ++p) {
+        if (*p < '0' || *p > '9' || ++length > 4) return false;
+    }
+    return value[0] != '0';
+}
+
 int main(int argc, char **argv) {
     signal(SIGPIPE, SIG_IGN);
     if (argc < 3 || argc > 4) {
@@ -40,7 +57,7 @@ int main(int argc, char **argv) {
     const char *tool = NULL;
     const char *arg1 = NULL;
     const char *arg2 = NULL;
-    const char *arg3 = argc == 4 ? argv[3] : NULL;
+    const char *arg3 = NULL;
     const char *env1 = NULL;
     char user_env[160] = {0};
     struct passwd *pw = getpwuid(getuid());
@@ -51,25 +68,28 @@ int main(int argc, char **argv) {
     }
 
     if (strcmp(argv[1], "battery") == 0) {
-        tool = "/mnt/work/PROJECTS/TERMINAL-DASHBOARD/BATTERY-CONTROL/bin/bat";
+        tool = YESKO_BATTERY_TOOL;
         snprintf(user_env, sizeof(user_env), "YESKO_BATTERY_USER=%s", user);
         env1 = user_env;
-        if (strcmp(argv[2], "full") == 0) arg1 = "on";
-        else if (strcmp(argv[2], "safe") == 0) arg1 = "off";
-        else if (strcmp(argv[2], "auto") == 0) arg1 = "auto";
-        else if (strcmp(argv[2], "install_timer") == 0) arg1 = "install-auto-switch";
-        else if (strcmp(argv[2], "full_timer") == 0) arg1 = "timed";
-        else if (strcmp(argv[2], "full_timer_cancel") == 0) arg1 = "cancel-timer";
+        if (argc == 3 && strcmp(argv[2], "full") == 0) arg1 = "on";
+        else if (argc == 3 && strcmp(argv[2], "safe") == 0) arg1 = "off";
+        else if (argc == 3 && strcmp(argv[2], "auto") == 0) arg1 = "auto";
+        else if (argc == 3 && strcmp(argv[2], "install_timer") == 0) arg1 = "install-auto-switch";
+        else if (argc == 4 && strcmp(argv[2], "full_timer") == 0 && valid_duration(argv[3])) {
+            arg1 = "timed";
+            arg3 = argv[3];
+        }
+        else if (argc == 3 && strcmp(argv[2], "full_timer_cancel") == 0) arg1 = "cancel-timer";
         else tool = NULL;
-    } else if (strcmp(argv[1], "network") == 0 && strncmp(argv[2], "dns_", 4) == 0) {
-        tool = "/mnt/work/PROJECTS/TERMINAL-DASHBOARD/DNS-NETWORK-CONTROL/bin/dnsctl";
+    } else if (argc == 3 && strcmp(argv[1], "network") == 0 && strncmp(argv[2], "dns_", 4) == 0) {
+        tool = YESKO_DNS_TOOL;
         if (strcmp(argv[2], "dns_on") == 0) arg1 = "on";
         else if (strcmp(argv[2], "dns_off") == 0) arg1 = "off";
         else if (strcmp(argv[2], "dns_rollback") == 0) arg1 = "rollback";
         else if (strcmp(argv[2], "dns_fallback_on") == 0) arg1 = "fallback-on";
         else if (strcmp(argv[2], "dns_fallback_off") == 0) arg1 = "fallback-off";
         else tool = NULL;
-    } else if (strcmp(argv[1], "updates") == 0 && strcmp(argv[2], "authorize") == 0) {
+    } else if (argc == 3 && strcmp(argv[1], "updates") == 0 && strcmp(argv[2], "authorize") == 0) {
         tool = "/usr/bin/true";
     }
     if (!tool) {

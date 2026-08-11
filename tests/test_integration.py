@@ -1,7 +1,6 @@
 from __future__ import annotations
 
 import json
-import os
 import re
 import shutil
 import subprocess
@@ -14,13 +13,6 @@ HOME = Path.home()
 
 
 class IntegrationTests(unittest.TestCase):
-    def test_terminal_yesko_fallback_is_unchanged(self) -> None:
-        expected = Path("/mnt/work/PROJECTS/TERMINAL-DASHBOARD/DASHBOARD/bin/yesko")
-        launcher = HOME / ".local" / "bin" / "yesko"
-        if not expected.exists() or not launcher.exists():
-            self.skipTest("User terminal fallback path is not installed in this test environment")
-        self.assertEqual(launcher.resolve(), expected)
-
     def test_installed_overlay_matches_project_source(self) -> None:
         source = ROOT / "qml" / "yesko"
         target = HOME / ".config" / "quickshell" / "caelestia" / "modules" / "yesko"
@@ -56,12 +48,11 @@ class IntegrationTests(unittest.TestCase):
     def test_qml_lints(self) -> None:
         qmllint = shutil.which("qmllint")
         overlay_root = HOME / ".config" / "quickshell" / "caelestia"
-        installed = overlay_root / "modules" / "yesko"
         if qmllint is None:
             self.skipTest("qmllint is not installed in this test environment")
-        if not installed.is_dir():
-            self.skipTest("User Caelestia overlay is not installed in this test environment")
-        files = [str(path) for path in sorted(installed.rglob("*.qml"))]
+        if not overlay_root.is_dir():
+            self.skipTest("Caelestia is not installed in this test environment")
+        files = [str(path) for path in sorted((ROOT / "qml" / "yesko").rglob("*.qml"))]
         result = subprocess.run([qmllint, "-v", "-I", str(overlay_root), *files],
                                 text=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, check=False)
         self.assertEqual(result.returncode, 0, result.stdout)
@@ -89,10 +80,8 @@ class IntegrationTests(unittest.TestCase):
         self.assertEqual(manifest["commands"]["screen_to_text"], "~/.local/bin/screen-to-text")
         self.assertNotIn("sudo", registry.lower())
         self.assertNotIn("sudo", (ROOT / "qml/yesko/Backend.qml").read_text(encoding="utf-8").lower())
-        tools = (ROOT / "qml/yesko/pages/ToolsPage.qml").read_text(encoding="utf-8")
-        self.assertNotIn("Other checklist", tools)
-        self.assertNotIn('label: "Syncthing"', tools)
-        self.assertIn('label: "Screenshot editor"', tools)
+        self.assertFalse((ROOT / "qml/yesko/pages/ToolsPage.qml").exists())
+        self.assertFalse((ROOT / "qml/yesko/pages/UpdatesPage.qml").exists())
         syncthing = (ROOT / "qml/yesko/pages/SyncthingPage.qml").read_text(encoding="utf-8")
         self.assertIn('runAction("tools", "syncthing"', syncthing)
         self.assertIn("toolState.syncthing === true", syncthing)
@@ -108,15 +97,30 @@ class IntegrationTests(unittest.TestCase):
         self.assertIn("operationStartedAt", backend)
         self.assertIn('Quickshell.env("HOME") + "/.local/bin/yesko-control"', backend)
         self.assertNotIn('/mnt/work/PROJECTS/YESKO-CONTROL-CENTER/bin/yesko-control', backend)
-        curve = (ROOT / "qml/yesko/components/PointerCurve.qml").read_text(encoding="utf-8")
-        scroll = (ROOT / "qml/yesko/components/ScrollCurve.qml").read_text(encoding="utf-8")
-        input_page = (ROOT / "qml/yesko/components/SensitivityDock.qml").read_text(encoding="utf-8")
-        self.assertIn("updateFromPoint", curve)
-        self.assertIn("pointer_set", input_page)
-        self.assertIn("onWheel", curve)
-        self.assertIn("onWheel", scroll)
-        self.assertIn("scroll_set", input_page)
+        sensitivity = (ROOT / "qml/yesko/components/SensitivityDock.qml").read_text(encoding="utf-8")
+        self.assertFalse((ROOT / "qml/yesko/components/PointerCurve.qml").exists())
+        self.assertFalse((ROOT / "qml/yesko/components/ScrollCurve.qml").exists())
+        self.assertIn("pointer_set", sensitivity)
+        self.assertIn("scroll_set", sensitivity)
         self.assertIn('scroll_factor: "0.30"', (ROOT / "qml/yesko/Backend.qml").read_text(encoding="utf-8"))
+
+    def test_project_structure_has_no_runtime_or_machine_specific_source_leaks(self) -> None:
+        manifest = json.loads((ROOT / "manifest.json").read_text(encoding="utf-8"))
+        self.assertTrue(all(not value.startswith("/mnt/work/") for value in manifest["commands"].values()))
+        self.assertEqual(manifest["integration"]["auth_broker"], "~/.local/libexec/yesko-control/auth-broker")
+        self.assertEqual(manifest["integration"]["project_link"], "~/YESKO-CONTROL-CENTER")
+        self.assertTrue((ROOT / "src/native/yesko-auth-broker.c").is_file())
+        self.assertFalse((ROOT / "runtime").exists())
+        self.assertFalse((ROOT / "libexec/yesko-auth-broker.c").exists())
+        self.assertTrue((ROOT / "docs/architecture.md").is_file())
+        tracked = subprocess.run(["git", "-C", str(ROOT), "ls-files"], text=True,
+                                 stdout=subprocess.PIPE, check=True).stdout.splitlines()
+        self.assertFalse(any("__pycache__" in path or path.endswith((".pyc", ".pyo")) for path in tracked))
+        self.assertFalse(any(path.startswith("data/") and path.endswith(".json") for path in tracked))
+        launcher = (ROOT / "bin/yesko-control").read_text(encoding="utf-8")
+        self.assertIn('sys.pycache_prefix = str(CACHE_HOME / "yesko-control" / "python")', launcher)
+        self.assertFalse(any("/mnt/work/" in path.read_text(encoding="utf-8")
+                             for path in (ROOT / "qml/yesko").rglob("*.qml")))
 
     def test_media_page_uses_stock_compact_multi_select_flow(self) -> None:
         registry = (ROOT / "qml/yesko/PageCompRegistry.qml").read_text(encoding="utf-8")
@@ -153,12 +157,15 @@ class IntegrationTests(unittest.TestCase):
         section = (ROOT / "qml/yesko/components/LyricsSection.qml").read_text(encoding="utf-8")
         menu = (ROOT / "qml/yesko/components/LyricsLibraryMenu.qml").read_text(encoding="utf-8")
         panel = (ROOT / "qml/yesko/components/FloatingLyricsPanel.qml").read_text(encoding="utf-8")
-        host = (ROOT / "qml/yesko/components/LegacyLyricsHost.qml").read_text(encoding="utf-8")
+        host = (ROOT / "qml/yesko/components/LyricsOverlayHost.qml").read_text(encoding="utf-8")
         manifest = json.loads((ROOT / "manifest.json").read_text(encoding="utf-8"))
         self.assertIn("LyricsSection", media)
         self.assertIn("LyricsLibraryMenu", section)
+        self.assertIn("backend: root.backend", section)
         for action in ("importFile", "pasteLyrics", "youtubeCaptions", "saveCurrent", "openLibrary"):
             self.assertIn(action, menu)
+        self.assertNotIn("/mnt/work/", menu)
+        self.assertFalse((ROOT / "qml/yesko/components/LocalLyrics.qml").exists())
         self.assertIn("beginDashboardDrag", section)
         for behavior in ("beginWindowDrag", "beginResize", "endResize"):
             self.assertIn(behavior, panel)
@@ -186,16 +193,13 @@ class IntegrationTests(unittest.TestCase):
             "modules/dashboard/media/LyricsLibraryMenu.qml",
         ):
             self.assertFalse((local_root / relative).exists(), relative)
-        reapply = Path("/mnt/work/PROJECTS/TERMINAL-DASHBOARD/WALLPAPER-CONTROL/bin/caelestia-reapply-wallpaper-loop").read_text(encoding="utf-8")
-        self.assertNotIn("caelestia-floating-lyrics.patch", reapply)
-
     def test_release_runtime_dependencies_are_present_and_stock_splitbutton_is_used(self) -> None:
         registry = (ROOT / "qml/yesko/PageCompRegistry.qml").read_text(encoding="utf-8")
         media = (ROOT / "qml/yesko/pages/MediaPage.qml").read_text(encoding="utf-8")
-        for name in ("SettingsStack.qml", "InputPage.qml", "HotkeyDetailPage.qml", "BackupPage.qml"):
+        for name in ("SettingsStack.qml", "InputPage.qml", "HotkeyDetailPage.qml", "RepositoryPage.qml", "PowerPage.qml", "DnsPage.qml"):
             self.assertTrue((ROOT / "qml/yesko/components" / name).exists() or (ROOT / "qml/yesko/pages" / name).exists(), name)
         self.assertNotIn("menuCloseOnItemSelected", media)
-        stock = Path("/mnt/work/ARCHIVE/system/custom-layer/20260801-155711/files/home/home/.config/quickshell/caelestia/components/controls/SplitButton.qml")
+        stock = Path("/etc/xdg/quickshell/caelestia/components/controls/SplitButton.qml")
         if stock.exists():
             self.assertNotIn("menuCloseOnItemSelected", stock.read_text(encoding="utf-8"))
         manifest = (ROOT / "manifest.json").read_text(encoding="utf-8")
@@ -233,7 +237,7 @@ class IntegrationTests(unittest.TestCase):
         self.assertIn("while (root.nState.subPageIdxStack.length > 0)", pages)
         self.assertIn("resetToRoot", stack)
         self.assertIn("reducedMotion", stack)
-        for page in ("InputPage.qml", "MediaPage.qml", "BackupPage.qml"):
+        for page in ("InputPage.qml", "MediaPage.qml", "RepositoryPage.qml"):
             self.assertIn("function pageActivated", (ROOT / "qml/yesko/pages" / page).read_text(encoding="utf-8"))
 
         for legacy_page in ("HealthPage.qml", "OtherPage.qml", "DownloadsPage.qml"):
@@ -285,7 +289,8 @@ class IntegrationTests(unittest.TestCase):
         self.assertIn('import Quickshell.Io', page)
         self.assertIn('YESKO_PROJECT_ROOT', page)
         self.assertIn('root.projectRoot + "/data/hotkey-notes.json"', page)
-        self.assertTrue((ROOT / "data" / ".gitkeep").exists())
+        self.assertIn('Quickshell.env("HOME") + "/YESKO-CONTROL-CENTER"', page)
+        self.assertTrue((ROOT / "data" / "README.md").exists())
         self.assertIn('atomicWrites: true', page)
         self.assertIn('blockWrites: true', page)
         self.assertIn('onLoaded: root.loadNotes(text())', page)
@@ -295,9 +300,8 @@ class IntegrationTests(unittest.TestCase):
 
     def test_rebuilt_ui_hierarchy_feedback_and_collection_states(self) -> None:
         registry = (ROOT / "qml/yesko/PageCompRegistry.qml").read_text(encoding="utf-8")
-        updates = (ROOT / "qml/yesko/pages/UpdatesPage.qml").read_text(encoding="utf-8")
         module = (ROOT / "qml/yesko/pages/ModulePage.qml").read_text(encoding="utf-8")
-        backup = (ROOT / "qml/yesko/pages/BackupPage.qml").read_text(encoding="utf-8")
+        repository = (ROOT / "qml/yesko/pages/RepositoryPage.qml").read_text(encoding="utf-8")
         collection = (ROOT / "qml/yesko/components/CollectionStateContainer.qml").read_text(encoding="utf-8")
         auth = (ROOT / "qml/yesko/components/AuthDialog.qml").read_text(encoding="utf-8")
         close = (ROOT / "qml/yesko/components/CloseTaskDialog.qml").read_text(encoding="utf-8")
@@ -305,16 +309,17 @@ class IntegrationTests(unittest.TestCase):
 
         self.assertFalse((ROOT / "qml/yesko/pages/OverviewPage.qml").exists())
         self.assertNotIn("OverviewPage", registry)
-        self.assertIn('label: "Update Caelestia"', updates)
-        self.assertNotIn('"Waiting"', updates)
-        self.assertNotIn('label: "Create a backup"', updates)
+        self.assertIn("PowerPage", registry)
+        self.assertIn("DnsPage", registry)
+        self.assertIn("RepositoryPage", registry)
+        self.assertNotIn("ModulePage {", registry)
         self.assertIn("StyledRadioButton", module)
         self.assertIn('text: "Managed DNS"', module)
         self.assertIn("Technical details", module)
         for state in ("Loading", "Empty", "Error", "Unavailable", "Ready"):
             self.assertIn(state, collection)
-        self.assertIn('text: "Commit & Push"', backup)
-        self.assertIn('text: "Commit history"', backup)
+        self.assertIn('text: "Commit & Push"', repository)
+        self.assertIn('text: "Commit history"', repository)
         self.assertIn('text: "Authorize"', auth)
         self.assertIn('"Cancel request and close"', close)
         self.assertIn('"Run in background"', close)
@@ -323,10 +328,11 @@ class IntegrationTests(unittest.TestCase):
 
     def test_backup_payload_and_view_are_bounded_and_virtualized(self) -> None:
         core = (ROOT / "src/yesko_control/core.py").read_text(encoding="utf-8")
-        page = (ROOT / "qml/yesko/pages/BackupPage.qml").read_text(encoding="utf-8")
+        repository_source = (ROOT / "src/yesko_control/repository.py").read_text(encoding="utf-8")
+        page = (ROOT / "qml/yesko/pages/RepositoryPage.qml").read_text(encoding="utf-8")
         self.assertIn("snapshot_limit = 100", core)
         self.assertIn('"snapshot_truncated"', core)
-        self.assertIn('module": "repository"', core)
+        self.assertIn('"module": "repository"', repository_source)
         self.assertIn("ListView", page)
         self.assertIn("reuseItems: true", page)
         self.assertNotIn("Repeater", page)
@@ -340,7 +346,8 @@ class IntegrationTests(unittest.TestCase):
         for page_name in page_names:
             # SettingsStack is the visual host for the cached InputPage and its
             # HotkeyDetailPage subpage; it is intentionally not a page file.
-            path = ROOT / "qml/yesko/pages" / ("InputPage.qml" if page_name == "SettingsStack" else f"{page_name}.qml")
+            wrapper_targets = {"SettingsStack": "InputPage", "PowerPage": "ModulePage", "DnsPage": "ModulePage"}
+            path = ROOT / "qml/yesko/pages" / f"{wrapper_targets.get(page_name, page_name)}.qml"
             self.assertTrue(path.exists(), page_name)
             lines = path.read_text(encoding="utf-8").splitlines()
             start = next(index for index, line in enumerate(lines) if line.startswith("PageBase {"))

@@ -1,42 +1,100 @@
 # YESKO Control Center
 
-This repository is the canonical project reconstructed from the YESKO Control Center
-overlay that was running successfully in Caelestia on 2026-08-01.
+YESKO is a desktop control-center extension for Caelestia Shell 2.2.0. It adds
+media downloads and lyrics, text hotkeys, pointer/touchpad controls, battery
+policy, managed DNS, Syncthing, project commits, and screen-to-text tools.
 
-## Canonical paths
+The application is intentionally a one-shot architecture: QML starts the
+Python CLI for status or actions, and no separate YESKO polling daemon runs in
+the background.
 
-- Project: `/mnt/work/PROJECTS/YESKO-CONTROL-CENTER`
-- Installed QML overlay: `~/.config/quickshell/caelestia/modules/yesko`
-- Shell integration: `~/.config/quickshell/caelestia/shell.qml`
-- Shortcut: `Super+Y` → `caelestia:yesko`
-- Compatibility link: `~/YESKO-CONTROL-CENTER` → canonical project
+## Repository layout
 
-The compatibility link is intentional. The already-running Quickshell instance loaded
-the former absolute backend path before migration. Keeping the link allows that process
-to finish normally without restarting Caelestia. New shell instances use the canonical
-path stored in `qml/yesko/Backend.qml`.
+| Path | Responsibility |
+| --- | --- |
+| `qml/yesko/` | Caelestia/Quickshell UI overlay |
+| `src/yesko_control/` | CLI contracts, adapters, Git operations, update and rollback |
+| `src/native/` | Fixed-route authentication broker source |
+| `bin/yesko-control` | Source-checkout launcher |
+| `manifest.json` | Host integration, external commands, state and snapshot policy |
+| `data/` | Local user data; ignored by Git except its README |
+| `patches/` | YESKO-owned integration configuration and marker documentation |
+| `tests/` | Backend, security, update and runtime integration regressions |
+| `tools/` | QML/source validation utilities |
+| `docs/` | Architecture, development and historical audit documentation |
 
-## Project contents
+## Runtime requirements
 
-- `qml/yesko/`: exact running UI overlay, with only the backend path migrated.
-- `bin/yesko-control`: one-shot CLI entry point.
-- `src/yesko_control/`: status, action, task, update, backup and rollback backend.
-- `libexec/yesko-auth-broker.c`: fixed-command privileged authentication broker.
-- `manifest.json`: host integration, external tool paths and snapshot coverage.
-- `patches/`: managed Caelestia integration notes.
-- `tests/`: backend, update and current-overlay integration checks.
+- Caelestia Shell 2.2.0 or a compatible newer version
+- Quickshell and Qt/QML tooling
+- Python 3.11 or newer; the backend uses only the standard library
+- a C11 compiler for the small authentication broker
+- the external commands declared in `manifest.json`
 
-YESKO does not run a separate polling daemon. The QML backend starts one-shot commands
-for refreshes and actions, and transient processes only while a task is active.
+The default command entries are relative to the sibling `TERMINAL-DASHBOARD`
+project. They are separate tools with their own ownership and therefore remain
+external. Every command can be overridden without editing source, for example:
+
+```bash
+YESKO_COMMAND_DOWNLOADER=/opt/yesko/bin/ytd \
+  ./bin/yesko-control status downloads --json
+```
+
+The general override name is `YESKO_COMMAND_<MANIFEST_KEY>` in uppercase.
+
+## Install or reapply
+
+Create a safety snapshot first when applying to a live desktop:
+
+```bash
+./bin/yesko-control update backup --json
+./bin/yesko-control update reapply --json
+```
+
+Reapply installs only runtime artifacts that must live outside the checkout:
+
+- QML overlay: `~/.config/quickshell/caelestia/modules/yesko`
+- launcher link: `~/.local/bin/yesko-control`
+- broker: `~/.local/libexec/yesko-control/auth-broker`
+- stable project link: `~/YESKO-CONTROL-CENTER`
+- marked Caelestia/Hyprland integration blocks documented in `patches/README.md`
+
+The stable project link lets installed QML reach project-local user data
+without embedding a machine-specific `/mnt/...` path.
+
+## Local and external state
+
+- `data/hotkey-notes.json` stays inside this checkout and is never committed.
+- download preferences and floating-lyrics geometry are desktop runtime state
+  under `~/.local/state/quickshell/caelestia/`.
+- generated Python bytecode follows XDG cache ownership under
+  `${XDG_CACHE_HOME:-~/.cache}/yesko-control/` rather than polluting the checkout.
+- update snapshots stay outside the repository at the manifest-configured
+  archive root because they may be large and must survive checkout damage.
+- system configuration and services remain at their required OS locations.
+
+See [architecture](docs/architecture.md) for the full ownership boundary.
 
 ## Verify
 
 ```bash
-python -m unittest discover -s tests -v
-python tools/validate_qml_source.py
-python tools/validate_qml_imports.py
-./bin/yesko-control snapshot --json
+make check
 ```
 
-Run update/reapply only after creating a safety snapshot and validating in a disposable
-Caelestia configuration. Do not overwrite stock Nexus components.
+Equivalent commands:
+
+```bash
+python3 -m unittest discover -s tests -v
+python3 tools/validate_qml_source.py
+python3 tools/validate_qml_imports.py
+```
+
+Runtime validation requires a Caelestia installation and is covered by the
+integration tests when the installed overlay is available.
+
+## Safety
+
+Privileged actions are fixed in the native broker; arbitrary commands are not
+accepted. Password bytes travel only over stdin and are wiped before exit.
+Review [SECURITY.md](SECURITY.md) before changing privileged routes, snapshot
+coverage, or project-command paths.

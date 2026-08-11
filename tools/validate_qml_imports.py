@@ -33,12 +33,15 @@ def validate() -> dict[str, object]:
     external: set[str] = set()
     local_imports: set[str] = set()
     qml_files = sorted(QML_ROOT.rglob("*.qml"))
+    file_text = {path: path.read_text(encoding="utf-8") for path in qml_files}
 
     if not qml_files:
         errors.append("No QML files found under qml/yesko")
 
     for path in qml_files:
-        text = path.read_text(encoding="utf-8")
+        text = file_text[path]
+        if "/mnt/work/" in text:
+            errors.append(f"{path.relative_to(ROOT)}: machine-specific /mnt/work path is not allowed in runtime QML")
         for line_no, line in enumerate(text.splitlines(), 1):
             match = IMPORT_RE.match(line)
             if not match:
@@ -111,12 +114,28 @@ def validate() -> dict[str, object]:
         if not (QML_ROOT / name).exists():
             errors.append(f"Missing QML root: {name}")
 
+    orphan_files: list[str] = []
+    external_entrypoints = {"YeskoIntegration"}
+    for path, text in file_text.items():
+        type_name = path.stem
+        if type_name in external_entrypoints:
+            continue
+        referenced = any(
+            other != path and re.search(rf"\b{re.escape(type_name)}\b", other_text)
+            for other, other_text in file_text.items()
+        )
+        if not referenced:
+            orphan_files.append(str(path.relative_to(ROOT)))
+    if orphan_files:
+        errors.append("Orphan QML files are not reachable from the runtime graph: " + ", ".join(orphan_files))
+
     return {
         "ok": not errors,
         "qmlFileCount": len(qml_files),
         "localImports": sorted(local_imports),
         "externalImportsNotRuntimeResolved": sorted(external),
         "registryPages": registry_pages,
+        "orphanQmlFiles": orphan_files,
         "errors": errors,
         "warnings": warnings,
     }

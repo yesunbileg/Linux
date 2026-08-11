@@ -13,17 +13,14 @@ import sys
 import tempfile
 import time
 import uuid
-from dataclasses import dataclass
-from datetime import datetime, timezone
 from pathlib import Path
-from typing import Any, Iterable, Iterator, Mapping
+from typing import Any, Iterator, Mapping
 from urllib.parse import urlsplit
 
-
-class ControlError(RuntimeError):
-    """Expected, user-facing backend failure."""
-
-
+from .config import auth_broker_path, command_path, integration_path, load_manifest, project_root
+from .errors import ControlError
+from .process import CommandResult, atomic_json, command_payload, redact, run_command, utc_now
+from .repository import commit_changes, repository_status
 
 
 def is_valid_http_url(raw: str) -> bool:
@@ -74,128 +71,6 @@ def normalize_download_extras(raw: str) -> str:
         raise ControlError("invalid download extras: " + ", ".join(sorted(unknown)))
     ordered = [name for name in _DOWNLOAD_EXTRA_NAMES if name in selected]
     return ",".join(ordered) if ordered else "none"
-
-def project_root() -> Path:
-    return Path(os.environ.get("YESKO_CONTROL_ROOT", Path(__file__).resolve().parents[2])).resolve()
-
-
-def load_manifest() -> dict[str, Any]:
-    path = Path(os.environ.get("YESKO_CONTROL_MANIFEST", project_root() / "manifest.json"))
-    try:
-        payload = json.loads(path.read_text(encoding="utf-8"))
-    except (OSError, json.JSONDecodeError) as error:
-        raise ControlError(f"manifest could not be loaded: {error}") from error
-    if not isinstance(payload, dict) or payload.get("schema") != 1:
-        raise ControlError("unsupported or invalid manifest")
-    return payload
-
-
-def repository_root() -> Path:
-    """Return the Git worktree YESKO is allowed to operate on."""
-    configured = load_manifest().get("repository", {}).get("root", ".")
-    root = Path(os.path.expanduser(str(configured)))
-    if not root.is_absolute():
-        root = project_root() / root
-    root = root.resolve()
-    if not (root / ".git").exists():
-        raise ControlError(f"Git repository was not found: {root}")
-    return root
-
-
-def utc_now() -> str:
-    return datetime.now(timezone.utc).isoformat(timespec="seconds")
-
-
-def atomic_json(path: Path, payload: Mapping[str, Any]) -> None:
-    path.parent.mkdir(parents=True, exist_ok=True)
-    fd, temporary = tempfile.mkstemp(prefix=f".{path.name}.", dir=path.parent)
-    try:
-        with os.fdopen(fd, "w", encoding="utf-8") as handle:
-            json.dump(payload, handle, ensure_ascii=False, indent=2)
-            handle.write("\n")
-            handle.flush()
-            os.fsync(handle.fileno())
-        os.chmod(temporary, 0o600)
-        os.replace(temporary, path)
-    finally:
-        Path(temporary).unlink(missing_ok=True)
-
-
-_REDACTIONS = (
-    re.compile(r"(?i)(password|passwd|passphrase)\s*[:=]\s*\S+"),
-    re.compile(r"(?i)(sudo\s+-S\s+)(\S+)")
-)
-
-
-def redact(text: str, secrets: Iterable[str] = ()) -> str:
-    clean = text
-    for pattern in _REDACTIONS:
-        clean = pattern.sub(lambda match: f"{match.group(1)}=****", clean)
-    for secret in secrets:
-        if secret:
-            clean = clean.replace(secret, "****")
-    return clean
-
-
-@dataclass(frozen=True)
-class CommandResult:
-    returncode: int
-    stdout: str
-    stderr: str
-    duration_ms: int
-
-    @property
-    def ok(self) -> bool:
-        return self.returncode == 0
-
-    @property
-    def output(self) -> str:
-        return "\n".join(part for part in (self.stdout.strip(), self.stderr.strip()) if part)
-
-
-def run_command(command: list[str], *, timeout: float = 15, stdin: Any = subprocess.DEVNULL,
-                env: Mapping[str, str] | None = None) -> CommandResult:
-    started = time.monotonic()
-    try:
-        result = subprocess.run(
-            command,
-            stdin=stdin,
-            stdout=subprocess.PIPE,
-            stderr=subprocess.PIPE,
-            text=True,
-            check=False,
-            timeout=timeout,
-            env=dict(env) if env is not None else None,
-        )
-        return CommandResult(
-            result.returncode,
-            redact(result.stdout),
-            redact(result.stderr),
-            round((time.monotonic() - started) * 1000),
-        )
-    except FileNotFoundError:
-        return CommandResult(127, "", f"command not found: {command[0]}", 0)
-    except subprocess.TimeoutExpired as error:
-        output = error.stdout.decode(errors="replace") if isinstance(error.stdout, bytes) else (error.stdout or "")
-        return CommandResult(124, redact(output), f"timed out after {timeout:g}s", round(timeout * 1000))
-    except OSError as error:
-        return CommandResult(126, "", str(error), 0)
-
-
-def command_payload(result: CommandResult, *, module: str, action: str) -> dict[str, Any]:
-    return {
-        "ok": result.ok,
-        "module": module,
-        "action": action,
-        "state": "success" if result.ok else "error",
-        "exit_code": result.returncode,
-        "output": result.output,
-        "duration_ms": result.duration_ms,
-        "updated_at": utc_now(),
-    }
-
-
-
 
 def _normalized_state(value: Any, ok: bool) -> str:
     state = str(value or ("success" if ok else "error")).lower()
@@ -261,6 +136,8 @@ def _status_human_summary(payload: Mapping[str, Any]) -> str:
 
 
 def _action_human_summary(payload: Mapping[str, Any]) -> str:
+    if payload.get("summary"):
+        return str(payload["summary"])
     module = str(payload.get("module", "system"))
     action = str(payload.get("action", "action"))
     success = payload.get("ok") is not False and _normalized_state(payload.get("state"), True) not in {"error", "cancelled"}
@@ -344,11 +221,8 @@ def normalize_ui_payload(payload: Mapping[str, Any], *, request_id: int | None =
     return result
 
 def _command(name: str) -> str:
-    commands = load_manifest().get("commands", {})
-    value = commands.get(name)
-    if not isinstance(value, str):
-        raise ControlError(f"command is not configured: {name}")
-    return os.path.expanduser(value)
+    """Compatibility wrapper for adapter tests and dynamic command lookup."""
+    return command_path(name)
 
 
 def _read_json(path: str, fallback: dict[str, Any]) -> dict[str, Any]:
@@ -625,6 +499,9 @@ def integration_check() -> dict[str, Any]:
     hypr = Path(os.path.expanduser(manifest["integration"]["hyprland"]))
     hypr_lua = Path(os.path.expanduser(manifest["integration"].get("hyprland_lua", "")))
     target = Path(os.path.expanduser(manifest["integration"]["qml_target"]))
+    launcher = integration_path("launcher")
+    project_link = integration_path("project_link")
+    broker = auth_broker_path()
     shell_text = shell.read_text(encoding="utf-8") if shell.exists() else ""
     hypr_text = hypr.read_text(encoding="utf-8") if hypr.exists() else ""
     hypr_lua_text = hypr_lua.read_text(encoding="utf-8") if hypr_lua.exists() else ""
@@ -636,6 +513,9 @@ def integration_check() -> dict[str, Any]:
         "shortcut": manifest["integration"]["shortcut"] in hypr_text,
         "shortcut_lua": 'hl.bind("SUPER + Y", hl.dsp.global("caelestia:yesko"))' in hypr_lua_text,
         "nexus_components": all(path.is_file() for path in required),
+        "launcher": launcher.is_symlink() and launcher.resolve() == (project_root() / "bin" / "yesko-control").resolve(),
+        "project_link": project_link.is_symlink() and project_link.resolve() == project_root(),
+        "auth_broker": broker.is_file() and os.access(broker, os.X_OK),
     }
     return {"ok": all(checks.values()), "checks": checks}
 
@@ -723,123 +603,6 @@ def updates_status() -> dict[str, Any]:
     }
 
 
-def _git_status_entries(root: Path) -> list[dict[str, str]]:
-    result = run_command(["git", "-C", str(root), "status", "--short", "--untracked-files=all"], timeout=15)
-    if not result.ok:
-        raise ControlError(result.output or "Git status failed")
-    entries: list[dict[str, str]] = []
-    for line in result.stdout.splitlines():
-        if len(line) < 3:
-            continue
-        code = line[:2]
-        path = line[3:]
-        entries.append({"code": code, "path": path, "label": path})
-    return entries
-
-
-def _git_history(root: Path, limit: int = 30) -> list[dict[str, str]]:
-    result = run_command([
-        "git", "-C", str(root), "log", f"-n{max(1, min(limit, 100))}",
-        "--date=iso-strict", "--format=%H%x1f%h%x1f%an%x1f%ad%x1f%s",
-    ], timeout=15)
-    if not result.ok:
-        raise ControlError(result.output or "Git history could not be read")
-    history: list[dict[str, str]] = []
-    for line in result.stdout.splitlines():
-        parts = line.split("\x1f", 4)
-        if len(parts) != 5:
-            continue
-        commit, short, author, date, message = parts
-        history.append({"commit": commit, "short": short, "author": author, "date": date, "message": message})
-    return history
-
-
-def repository_status() -> dict[str, Any]:
-    root = repository_root()
-    all_entries = _git_status_entries(root)
-    # Runtime/user data is intentionally local-only and is never staged by
-    # the repository commit action. Keep it visible as metadata, but do not
-    # present it as a source change that the user can commit.
-    excluded_entries = [entry for entry in all_entries if entry["path"].startswith("data/")]
-    status_entries = [entry for entry in all_entries if not entry["path"].startswith("data/")]
-    branch_result = run_command(["git", "-C", str(root), "branch", "--show-current"], timeout=10)
-    head_result = run_command(["git", "-C", str(root), "rev-parse", "--short", "HEAD"], timeout=10)
-    remote_result = run_command(["git", "-C", str(root), "remote", "get-url", "origin"], timeout=10)
-    upstream_result = run_command([
-        "git", "-C", str(root), "rev-list", "--left-right", "--count", "HEAD...@{upstream}"
-    ], timeout=10)
-    ahead = behind = 0
-    if upstream_result.ok:
-        values = upstream_result.stdout.split()
-        if len(values) == 2:
-            ahead, behind = (int(values[0]), int(values[1]))
-    return {
-        "ok": True,
-        "module": "repository",
-        "action": "status",
-        "state": "ready",
-        "health": "pass",
-        "root": str(root),
-        "branch": branch_result.stdout.strip() or "detached",
-        "head": head_result.stdout.strip(),
-        "remote": remote_result.stdout.strip(),
-        "changes": status_entries,
-        "excluded_local_files": [entry["path"] for entry in excluded_entries],
-        "dirty": bool(status_entries),
-        "ahead": ahead,
-        "behind": behind,
-        "commits": _git_history(root),
-        "updated_at": utc_now(),
-    }
-
-
-_GIT_COMMIT_UNTRACKED_PREFIXES = ("qml/", "src/", "tests/", "tools/", "bin/", "libexec/", "patches/")
-_GIT_COMMIT_UNTRACKED_FILES = {"manifest.json", "README.md", "pyproject.toml"}
-
-
-def _git_commit(message: str, *, push: bool) -> dict[str, Any]:
-    clean_message = " ".join(str(message or "").split()).strip()
-    if not clean_message:
-        raise ControlError("commit message cannot be empty")
-    if len(clean_message) > 200:
-        raise ControlError("commit message must be 200 characters or fewer")
-    root = repository_root()
-    # Stage tracked source edits, but never silently add the local data store.
-    staged = run_command(["git", "-C", str(root), "add", "-u", "--", ".", ":(exclude)data/**"], timeout=30)
-    if not staged.ok:
-        raise ControlError(staged.output or "Git could not stage tracked changes")
-    for entry in _git_status_entries(root):
-        if not entry["code"].startswith("??"):
-            continue
-        path = entry["path"]
-        if path in _GIT_COMMIT_UNTRACKED_FILES or path.startswith(_GIT_COMMIT_UNTRACKED_PREFIXES):
-            added = run_command(["git", "-C", str(root), "add", "--", path], timeout=30)
-            if not added.ok:
-                raise ControlError(added.output or f"Git could not stage {path}")
-    check = run_command(["git", "-C", str(root), "diff", "--cached", "--check"], timeout=15)
-    if not check.ok:
-        raise ControlError(check.output or "Staged changes contain whitespace errors")
-    if run_command(["git", "-C", str(root), "diff", "--cached", "--quiet"], timeout=15).ok:
-        raise ControlError("There are no source changes ready to commit")
-    committed = run_command(["git", "-C", str(root), "commit", "-m", clean_message], timeout=60)
-    if not committed.ok:
-        raise ControlError(committed.output or "Git commit failed")
-    head = run_command(["git", "-C", str(root), "rev-parse", "HEAD"], timeout=10)
-    commit_id = head.stdout.strip()
-    if not push:
-        return {"ok": True, "module": "repository", "action": "commit", "state": "success",
-                "commit": commit_id, "pushed": False, "output": "Commit created locally.", "updated_at": utc_now()}
-    pushed = run_command(["git", "-C", str(root), "push", "origin", "HEAD"], timeout=120,
-                         env={**os.environ, "GIT_TERMINAL_PROMPT": "0"})
-    if not pushed.ok:
-        return {"ok": False, "module": "repository", "action": "commit", "state": "error",
-                "commit": commit_id, "pushed": False,
-                "error": "Commit created locally, but GitHub push failed: " + (pushed.output or "authentication or remote error"),
-                "updated_at": utc_now()}
-    return {"ok": True, "module": "repository", "action": "commit", "state": "success",
-            "commit": commit_id, "pushed": True, "output": "Commit created and pushed to GitHub.", "updated_at": utc_now()}
-
-
 def _natural_sort_key(path: Path) -> list[Any]:
     return [int(part) if part.isdigit() else part.lower() for part in re.split(r"(\d+)", path.name)]
 
@@ -925,8 +688,6 @@ def tools_status() -> dict[str, Any]:
     )
     tools["ai_cli"] = any(tools[name] for name in ("codex", "claude", "gemini"))
     required_ok = all(tools[name] for name in ("align", "doctor"))
-    checklist_path = load_manifest().get("state", {}).get("other_checklist", "")
-    checklist = _read_json(checklist_path, {"items": []}).get("items", [])
     return {
         "ok": required_ok,
         "module": "tools",
@@ -935,7 +696,6 @@ def tools_status() -> dict[str, Any]:
         "health": "pass" if required_ok else "warn",
         "tools": tools,
         "required_ok": required_ok,
-        "checklist": checklist,
         "updated_at": utc_now(),
     }
 
@@ -1069,13 +829,19 @@ def snapshot() -> dict[str, Any]:
             modules[name] = normalize_ui_payload(handler())
         except Exception as error:  # keep one broken adapter from hiding all status
             modules[name] = normalize_ui_payload({"ok": False, "module": name, "action": "status", "health": "fail", "state": "error", "error": redact(str(error))})
+        # `moduleData()` reads the compatibility fields at the top level. The
+        # nested `data` copy is useful for standalone status responses but
+        # would multiply the complete repository history inside a snapshot.
+        modules[name].pop("data", None)
     passing = sum(item.get("health") == "pass" for item in modules.values())
     enabled = sum(bool(item.get("enabled") or item.get("floating_visible") or item.get("full_mode")) for item in modules.values())
     update = modules.get("updates", {})
     return {
         "ok": all(item.get("health") != "fail" for item in modules.values()),
+        "module": "system",
+        "action": "snapshot",
+        "summary": "Control Center status refreshed.",
         "contract": 1,
-        "ui_preferences": ui_preferences(),
         "overview": {
             "health": f"{passing}/{len(modules)} healthy",
             "enabled_modules": enabled,
@@ -1197,8 +963,7 @@ PRIVILEGED_ACTIONS = {
 
 
 def _broker_path() -> str:
-    override = os.environ.get("YESKO_AUTH_BROKER")
-    return override or str(project_root() / "libexec" / "yesko-auth-broker")
+    return str(auth_broker_path())
 
 
 def privileged_action(module: str, action: str, params: Mapping[str, str] | None = None) -> dict[str, Any]:
@@ -1229,7 +994,7 @@ def _action_raw(module: str, name: str, params: Mapping[str, str], *, auth_stdin
         return _hotkey_mutation(name, params)
     if module == "repository" and name == "commit":
         push = str(params.get("push", "false")).lower() in {"1", "true", "yes", "on"}
-        return _git_commit(params.get("message", ""), push=push)
+        return commit_changes(params.get("message", ""), push=push)
     if module == "hotkeys" and name in {"enable", "disable"}:
         return _set_hotkeys_enabled(name == "enable")
     if module == "hotkeys" and name in {"regenerate", "probe"}:
@@ -1282,7 +1047,8 @@ def _action_raw(module: str, name: str, params: Mapping[str, str], *, auth_stdin
                     raise ControlError("a lyric candidate is required")
                 command = [helper, "save-cache", backend_name, candidate_id, artist, title]
         elif name == "library_open":
-            library = Path(os.environ.get("YESKO_LYRICS_DIR", "/mnt/work/media/lyrics")).expanduser()
+            configured_library = os.environ.get("YESKO_LYRICS_DIR", load_manifest()["state"]["lyrics_library"])
+            library = Path(configured_library).expanduser()
             library.mkdir(parents=True, exist_ok=True)
             executable = shutil.which("xdg-open")
             if not executable:
@@ -1353,17 +1119,6 @@ def _action_raw(module: str, name: str, params: Mapping[str, str], *, auth_stdin
         subprocess.Popen(args, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
                          stderr=subprocess.DEVNULL, start_new_session=True)
         return {"ok": True, "module": module, "action": name, "state": "success", "output": f"{cli} opened", "updated_at": utc_now()}
-    elif module == "tools" and name == "checklist_toggle":
-        state_path = Path(os.path.expanduser(load_manifest()["state"]["other_checklist"]))
-        state = _read_json(str(state_path), {"items": []})
-        try:
-            index = int(params.get("index", "-1"))
-            items = state["items"]
-            items[index]["checked"] = not bool(items[index].get("checked"))
-        except (ValueError, IndexError, KeyError, TypeError) as error:
-            raise ControlError("invalid checklist index") from error
-        atomic_json(state_path, state)
-        return {"ok": True, "module": module, "action": name, "state": "success", "detail": state, "updated_at": utc_now()}
     else:
         raise ControlError(f"unsupported action: {module}/{name}")
 

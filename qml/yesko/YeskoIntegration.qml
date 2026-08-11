@@ -5,7 +5,7 @@ import qs.components.misc
 import qs.modules.yesko.components
 
 Scope {
-    LegacyLyricsHost {}
+    LyricsOverlayHost {}
 
     CustomShortcut {
         name: "yesko"

@@ -1,3 +1,9 @@
+# Archived UX audit (August 2026)
+
+This document records the verified audit that informed the current UI. File
+names and line references describe the pre-cleanup implementation and are kept
+for design history; they are not the current architecture specification.
+
 # Overall UX Verdict
 
 YESKO is visually coherent with Caelestia, but it is not yet UX-production-ready. The underlying style is calm and consistent; the main weaknesses are information architecture, action discoverability, keyboard operation, misleading state presentation, and several controls placed outside the user’s reading flow.
@@ -23,7 +29,7 @@ Audit basis: registered QML page graph, reusable components, interaction/state c
 
 **Problem:** The close-task dialog offers “Continue task” even while confirmation or authentication is waiting.
 
-**Evidence:** [CloseTaskDialog.qml](/mnt/work/PROJECTS/YESKO-CONTROL-CENTER/qml/yesko/components/CloseTaskDialog.qml:59) always displays that action. [ControlCenter.qml](/mnt/work/PROJECTS/YESKO-CONTROL-CENTER/qml/yesko/ControlCenter.qml:219) then hides the window and waits for completion, although no process has started.
+**Evidence:** [CloseTaskDialog.qml](../qml/yesko/components/CloseTaskDialog.qml) always displays that action. [ControlCenter.qml](../qml/yesko/ControlCenter.qml) then hides the window and waits for completion, although no process has started.
 
 **User impact:** The confirmation/password UI becomes invisible, the request remains pending, and the user cannot finish it.
 
@@ -40,7 +46,7 @@ Audit basis: registered QML page graph, reusable components, interaction/state c
 
 **Problem:** Ten full-size navigation rows, each with an icon and truncated description, require independent scrolling.
 
-**Evidence:** [PageRegistry.qml](/mnt/work/PROJECTS/YESKO-CONTROL-CENTER/qml/yesko/PageRegistry.qml:6) exposes ten pages. Runtime showed only approximately six at once; Maintenance was already below the fade, while Syncthing, Other, and Backup were hidden.
+**Evidence:** [PageRegistry.qml](../qml/yesko/PageRegistry.qml) exposes ten pages. Runtime showed only approximately six at once; Maintenance was already below the fade, while Syncthing, Other, and Backup were hidden.
 
 **User impact:** Users must remember unseen page locations. Descriptions consume space but are usually truncated before communicating anything useful.
 
@@ -73,8 +79,8 @@ Audit basis: registered QML page graph, reusable components, interaction/state c
 
 **Evidence:**
 
-- Saved hotkey `NavRow` entries are mouse-oriented in [InputPage.qml](/mnt/work/PROJECTS/YESKO-CONTROL-CENTER/qml/yesko/pages/InputPage.qml:59).
-- Search command results have no focus/key semantics in [NavPane.qml](/mnt/work/PROJECTS/YESKO-CONTROL-CENTER/qml/yesko/NavPane.qml:114).
+- Saved hotkey `NavRow` entries are mouse-oriented in [InputPage.qml](../qml/yesko/pages/InputPage.qml).
+- Search command results have no focus/key semantics in [NavPane.qml](../qml/yesko/NavPane.qml).
 - Media `SplitButton`, link, advanced, and download controls depend primarily on pointer interaction.
 - `StableToggleRow` has keyboard semantics but no visible focus treatment and sets `focus: true` on every instance.
 
@@ -88,7 +94,7 @@ Audit basis: registered QML page graph, reusable components, interaction/state c
 
 **Problem:** Input sensitivity controls and Power modes live outside the page content hierarchy.
 
-**Evidence:** [ControlCenter.qml](/mnt/work/PROJECTS/YESKO-CONTROL-CENTER/qml/yesko/ControlCenter.qml:146) places `SensitivityDock` at the window edge. Live Input inspection showed most labels/buttons clipped outside the visible window. The Power mode dock is similarly detached at [ControlCenter.qml](/mnt/work/PROJECTS/YESKO-CONTROL-CENTER/qml/yesko/ControlCenter.qml:175).
+**Evidence:** [ControlCenter.qml](../qml/yesko/ControlCenter.qml) places `SensitivityDock` at the window edge. Live Input inspection showed most labels/buttons clipped outside the visible window. The Power mode dock is similarly detached at [ControlCenter.qml](../qml/yesko/ControlCenter.qml).
 
 **User impact:** Input controls are partially unusable. Power controls resemble disabled floating buttons and are disconnected from the current mode status. The sensitivity dock also remains visible on Hotkey Details, where it is unrelated.
 
@@ -103,7 +109,7 @@ Audit basis: registered QML page graph, reusable components, interaction/state c
 
 **Problem:** The most important sequence—URL, format, destination, download—is distributed across a thumbnail overlay.
 
-**Evidence:** [MediaPage.qml](/mnt/work/PROJECTS/YESKO-CONTROL-CENTER/qml/yesko/pages/MediaPage.qml:235) uses two SplitButtons for multi-selection; the URL is behind an icon at line 280; “Advanced” misuses a SplitButton with an empty menu at line 335; download is an icon-only button at line 550.
+**Evidence:** [MediaPage.qml](../qml/yesko/pages/MediaPage.qml) uses two SplitButtons for multi-selection; the URL is behind an icon at line 280; “Advanced” misuses a SplitButton with an empty menu at line 335; download is an icon-only button at line 550.
 
 **User impact:** New users cannot immediately answer:
 
@@ -123,9 +129,9 @@ Audit basis: registered QML page graph, reusable components, interaction/state c
 
 **Evidence:**
 
-- [OutputCard.qml](/mnt/work/PROJECTS/YESKO-CONTROL-CENTER/qml/yesko/components/OutputCard.qml:45) reports generic “Done ✓” or “Action failed”.
+- [OutputCard.qml](../qml/yesko/components/OutputCard.qml) reports generic “Done ✓” or “Action failed”.
 - It persists without dismissal and often offers technical details but no contextual Retry/Recovery.
-- Maintenance’s six steps are inferred locally in [UpdatesPage.qml](/mnt/work/PROJECTS/YESKO-CONTROL-CENTER/qml/yesko/pages/UpdatesPage.qml:18), potentially marking unrelated operations as a completed full workflow.
+- Maintenance’s six steps were inferred locally in the now-removed `UpdatesPage.qml`, potentially marking unrelated operations as a completed full workflow.
 - Media has both perimeter progress and `OutputCard`, producing duplicate feedback.
 
 **User impact:** Users may know something ended but not what succeeded, what file was created, which mode failed, or what to do next.
@@ -667,7 +673,7 @@ Move all manual backup/restore ownership here; Maintenance should link here rath
 
 ## Add
 
-Distinct Loading, Empty, Error, and Ready list states. The current empty text exists in [BackupPage.qml](/mnt/work/PROJECTS/YESKO-CONTROL-CENTER/qml/yesko/pages/BackupPage.qml:105), but loading and empty are visually indistinguishable.
+Distinct Loading, Empty, Error, and Ready list states. The old `BackupPage.qml` empty text existed, but loading and empty were visually indistinguishable.
 
 ## Main UX problem
 

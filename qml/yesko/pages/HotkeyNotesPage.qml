@@ -20,7 +20,8 @@ PageBase {
     property var notes: []
     property int editingIndex: -1
     property string notesError: ""
-    readonly property string projectRoot: Quickshell.env("YESKO_PROJECT_ROOT") || "/mnt/work/PROJECTS/YESKO-CONTROL-CENTER"
+    readonly property string projectRoot: Quickshell.env("YESKO_PROJECT_ROOT")
+        || (Quickshell.env("HOME") + "/YESKO-CONTROL-CENTER")
 
     function validNotes(value: var): var {
         const entries = Array.isArray(value) ? value : (Array.isArray(value?.notes) ? value.notes : []);

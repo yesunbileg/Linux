@@ -12,7 +12,7 @@ from unittest.mock import patch
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
 
-from yesko_control.update import create_snapshot, preflight, reapply, rollback, run_update
+from yesko_control.update import _install_overlay, reapply, rollback, run_update
 
 
 class UpdateWorkflowTests(unittest.TestCase):
@@ -31,7 +31,12 @@ class UpdateWorkflowTests(unittest.TestCase):
             "shell": str(shell),
             "hyprland": str(hypr),
             "hyprland_lua": str(hypr_lua),
+            "launcher": str(temp / "bin" / "yesko-control"),
+            "auth_broker": str(temp / "libexec" / "auth-broker"),
+            "project_link": str(temp / "YESKO-CONTROL-CENTER"),
         })
+        manifest["commands"]["battery"] = "/usr/bin/true"
+        manifest["commands"]["dns"] = "/usr/bin/true"
         for relative in manifest["caelestia"]["required_qml"]:
             path = shell_root / relative
             path.parent.mkdir(parents=True, exist_ok=True)
@@ -60,6 +65,34 @@ class UpdateWorkflowTests(unittest.TestCase):
             lua_text = (temp / "keybinds.lua").read_text(encoding="utf-8")
             self.assertEqual(shell_text.count("YeskoIntegration {}"), 1)
             self.assertEqual(lua_text.count("caelestia:yesko"), 1)
+            self.assertTrue((temp / "libexec" / "auth-broker").is_file())
+            self.assertEqual((temp / "libexec" / "auth-broker").stat().st_mode & 0o777, 0o700)
+            self.assertEqual((temp / "bin" / "yesko-control").resolve(), ROOT / "bin" / "yesko-control")
+            self.assertEqual((temp / "YESKO-CONTROL-CENTER").resolve(), ROOT)
+
+    def test_overlay_install_restores_previous_copy_when_swap_fails(self) -> None:
+        with tempfile.TemporaryDirectory() as raw:
+            temp = Path(raw)
+            source = temp / "source"
+            target = temp / "target"
+            source.mkdir()
+            target.mkdir()
+            (source / "YeskoIntegration.qml").write_text("new\n", encoding="utf-8")
+            (target / "YeskoIntegration.qml").write_text("old\n", encoding="utf-8")
+            real_replace = os.replace
+            swaps = 0
+
+            def fail_new_overlay(source_path: object, target_path: object) -> None:
+                nonlocal swaps
+                swaps += 1
+                if swaps == 2:
+                    raise OSError("simulated overlay swap failure")
+                real_replace(source_path, target_path)
+
+            with patch("yesko_control.update.os.replace", side_effect=fail_new_overlay):
+                with self.assertRaises(OSError):
+                    _install_overlay(source, target)
+            self.assertEqual((target / "YeskoIntegration.qml").read_text(encoding="utf-8"), "old\n")
 
     def test_reapply_restores_stock_media_and_removes_legacy_lyrics_patch(self) -> None:
         with tempfile.TemporaryDirectory() as raw:

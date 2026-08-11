@@ -1,6 +1,17 @@
 __pycache__/
 *.py[cod]
-runtime/*
-!runtime/.gitkeep
-libexec/yesko-auth-broker
-data/*.json
+.coverage
+.pytest_cache/
+.ruff_cache/
+htmlcov/
+build/
+dist/
+*.egg-info/
+*.log
+*.swp
+*~
+.DS_Store
+
+# User-owned data stays with the checkout but never enters Git or releases.
+data/*
+!data/README.md

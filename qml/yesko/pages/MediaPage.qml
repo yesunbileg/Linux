@@ -626,6 +626,7 @@ PageBase {
         }
 
         LyricsSection {
+            backend: root.backend
             Layout.fillWidth: true
             Layout.minimumHeight: 280
             Layout.preferredHeight: 360

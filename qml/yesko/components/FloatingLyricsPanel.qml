@@ -117,7 +117,7 @@ StyledRect {
             Layout.fillHeight: true
 
             active: root.visible
-            sourceComponent: LegacyLyricList {}
+            sourceComponent: YeskoLyricList {}
         }
 
         Timer {

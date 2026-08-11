@@ -18,18 +18,21 @@
     "shell": "~/.config/quickshell/caelestia/shell.qml",
     "hyprland": "~/.config/hypr/hyprland/keybinds.conf",
     "hyprland_lua": "~/.config/hypr/hyprland/keybinds.lua",
+    "launcher": "~/.local/bin/yesko-control",
+    "auth_broker": "~/.local/libexec/yesko-control/auth-broker",
+    "project_link": "~/YESKO-CONTROL-CENTER",
     "shortcut": "bind = Super, Y, global, caelestia:yesko"
   },
   "commands": {
-    "hotkeys": "/mnt/work/PROJECTS/TERMINAL-DASHBOARD/TERMINAL-HOTKEYS/bin/thk",
-    "hotkey_module": "/mnt/work/PROJECTS/TERMINAL-DASHBOARD/TERMINAL-HOTKEYS/lib/yesko/hotkey.py",
-    "touchpad": "/mnt/work/PROJECTS/TERMINAL-DASHBOARD/TOUCHPAD-GESTURES/bin/tpg",
-    "downloader": "/mnt/work/PROJECTS/TERMINAL-DASHBOARD/YOUTUBE-DOWNLOADER/bin/ytd",
-    "battery": "/mnt/work/PROJECTS/TERMINAL-DASHBOARD/BATTERY-CONTROL/bin/bat",
-    "dns": "/mnt/work/PROJECTS/TERMINAL-DASHBOARD/DNS-NETWORK-CONTROL/bin/dnsctl",
-    "doctor": "/mnt/work/PROJECTS/TERMINAL-DASHBOARD/SYSTEM-DOCTOR/bin/doc",
-    "align": "/mnt/work/PROJECTS/TERMINAL-DASHBOARD/ZUGEER-ALIGN/bin/zugeer-align",
-    "lyrics_library": "/mnt/work/PROJECTS/TERMINAL-DASHBOARD/CAELESTIA-CONTROL/bin/lyrics-library",
+    "hotkeys": "../TERMINAL-DASHBOARD/TERMINAL-HOTKEYS/bin/thk",
+    "hotkey_module": "../TERMINAL-DASHBOARD/TERMINAL-HOTKEYS/lib/yesko/hotkey.py",
+    "touchpad": "../TERMINAL-DASHBOARD/TOUCHPAD-GESTURES/bin/tpg",
+    "downloader": "../TERMINAL-DASHBOARD/YOUTUBE-DOWNLOADER/bin/ytd",
+    "battery": "../TERMINAL-DASHBOARD/BATTERY-CONTROL/bin/bat",
+    "dns": "../TERMINAL-DASHBOARD/DNS-NETWORK-CONTROL/bin/dnsctl",
+    "doctor": "../TERMINAL-DASHBOARD/SYSTEM-DOCTOR/bin/doc",
+    "align": "../TERMINAL-DASHBOARD/ZUGEER-ALIGN/bin/zugeer-align",
+    "lyrics_library": "../TERMINAL-DASHBOARD/CAELESTIA-CONTROL/bin/lyrics-library",
     "screen_to_text": "~/.local/bin/screen-to-text"
   },
   "repository": {
@@ -39,7 +42,7 @@
   },
   "state": {
     "floating_lyrics": "~/.local/state/quickshell/caelestia/yesko-floating-lyrics.json",
-    "other_checklist": "/mnt/work/PROJECTS/TERMINAL-DASHBOARD/DASHBOARD/config/runtime/other-checklist.json"
+    "lyrics_library": "/mnt/work/media/lyrics"
   },
   "snapshot": {
     "root": "/mnt/work/ARCHIVE/system/custom-layer",
@@ -50,7 +53,7 @@
       "~/.config/systemd/user",
       "manifest.json",
       "patches",
-      "runtime"
+      "data"
     ]
   }
 }

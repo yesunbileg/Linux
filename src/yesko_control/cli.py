@@ -7,7 +7,8 @@ import json
 import sys
 from typing import Any
 
-from .core import ControlError, action, normalize_ui_payload, snapshot, status, stream_task
+from .core import action, normalize_ui_payload, snapshot, status, stream_task
+from .errors import ControlError
 from .update import create_snapshot, preflight, reapply, rollback, run_update
 
 
@@ -83,7 +84,13 @@ def main(argv: list[str] | None = None) -> int:
         elif args.operation == "reapply":
             payload = reapply()
         elif args.operation == "backup":
-            payload = {"ok": True, "action": "backup", "state": "success", "snapshot": str(create_snapshot())}
+            payload = {
+                "ok": True,
+                "module": "updates",
+                "action": "backup",
+                "state": "success",
+                "snapshot": str(create_snapshot()),
+            }
         elif args.operation == "rollback":
             payload = rollback(args.snapshot)
         else:

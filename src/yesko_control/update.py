@@ -2,8 +2,8 @@
 
 from __future__ import annotations
 
-import json
 import hashlib
+import json
 import os
 import shutil
 import signal
@@ -13,7 +13,10 @@ import time
 from pathlib import Path
 from typing import Any, Iterator
 
-from .core import ControlError, integration_check, load_manifest, project_root, redact, utc_now
+from .config import auth_broker_path, command_path, integration_path, load_manifest, project_root
+from .core import integration_check
+from .errors import ControlError
+from .process import atomic_write_text, redact, utc_now
 
 
 IMPORT_BLOCK = '// YESKO_CONTROL_CENTER_IMPORT_BEGIN\nimport "modules/yesko"\n// YESKO_CONTROL_CENTER_IMPORT_END'
@@ -48,21 +51,6 @@ def _replace_block(text: str, block: str, begin: str, end: str) -> str:
     return text
 
 
-def _write_atomic(path: Path, text: str) -> None:
-    path.parent.mkdir(parents=True, exist_ok=True)
-    fd, temporary = tempfile.mkstemp(prefix=f".{path.name}.", dir=path.parent)
-    try:
-        with os.fdopen(fd, "w", encoding="utf-8") as handle:
-            handle.write(text)
-            handle.flush()
-            os.fsync(handle.fileno())
-        if path.exists():
-            os.chmod(temporary, path.stat().st_mode & 0o777)
-        os.replace(temporary, path)
-    finally:
-        Path(temporary).unlink(missing_ok=True)
-
-
 def _patch_shell(path: Path) -> None:
     if not path.is_file():
         raise ControlError(f"Caelestia shell was not found: {path}")
@@ -79,7 +67,7 @@ def _patch_shell(path: Path) -> None:
         if anchor not in text:
             raise ControlError("Caelestia shell module anchor changed")
         text = text.replace(anchor, f"{anchor}\n    {INSTANCE_BLOCK}", 1)
-    _write_atomic(path, text.rstrip() + "\n")
+    atomic_write_text(path, text.rstrip() + "\n")
 
 
 def _patch_hypr(path: Path) -> None:
@@ -89,7 +77,7 @@ def _patch_hypr(path: Path) -> None:
     text = _replace_block(text, HYPR_BLOCK, "# YESKO_CONTROL_CENTER_BEGIN", "# YESKO_CONTROL_CENTER_END")
     if HYPR_BLOCK not in text:
         text = text.rstrip() + "\n\n" + HYPR_BLOCK + "\n"
-    _write_atomic(path, text)
+    atomic_write_text(path, text)
 
 
 def _patch_hypr_lua(path: Path) -> None:
@@ -102,21 +90,32 @@ def _patch_hypr_lua(path: Path) -> None:
         if anchor not in text:
             raise ControlError("Hyprland Lua keybind anchor changed")
         text = text.replace(anchor, f"{anchor}\n\n{HYPR_LUA_BLOCK}", 1)
-    _write_atomic(path, text.rstrip() + "\n")
+    atomic_write_text(path, text.rstrip() + "\n")
 
 
 def _install_overlay(source: Path, target: Path) -> None:
     if not (source / "YeskoIntegration.qml").is_file():
         raise ControlError(f"YESKO QML source is incomplete: {source}")
+    if target.is_symlink() or (target.exists() and not target.is_dir()):
+        raise ControlError(f"YESKO QML target must be a managed directory: {target}")
     target.parent.mkdir(parents=True, exist_ok=True)
-    temporary = Path(tempfile.mkdtemp(prefix=".yesko-overlay.", dir=target.parent))
+    transaction = Path(tempfile.mkdtemp(prefix=".yesko-overlay.", dir=target.parent))
+    staged = transaction / "staged"
+    previous = transaction / "previous"
+    moved_previous = False
     try:
-        shutil.copytree(source, temporary / "yesko", dirs_exist_ok=True)
+        shutil.copytree(source, staged)
         if target.exists():
-            shutil.rmtree(target)
-        os.replace(temporary / "yesko", target)
+            os.replace(target, previous)
+            moved_previous = True
+        try:
+            os.replace(staged, target)
+        except Exception:
+            if moved_previous and not target.exists():
+                os.replace(previous, target)
+            raise
     finally:
-        shutil.rmtree(temporary, ignore_errors=True)
+        shutil.rmtree(transaction, ignore_errors=True)
 
 
 def _restore_stock_media_lyrics(manifest: dict[str, Any], local_root: Path) -> dict[str, Any]:
@@ -151,22 +150,85 @@ def _restore_stock_media_lyrics(manifest: dict[str, Any], local_root: Path) -> d
     return {"stock_available": True, "restored": restored, "removed": removed}
 
 
-def _compile_broker() -> None:
-    source = project_root() / "libexec" / "yesko-auth-broker.c"
-    output = project_root() / "libexec" / "yesko-auth-broker"
+def _compiler_define(name: str, path: str) -> str:
+    escaped = path.replace("\\", "\\\\").replace('"', '\\"')
+    return f'-D{name}="{escaped}"'
+
+
+def _compile_broker() -> Path:
+    """Build the broker outside the source tree and install it atomically."""
+    source = project_root() / "src" / "native" / "yesko-auth-broker.c"
+    output = auth_broker_path()
     compiler = shutil.which("cc") or shutil.which("gcc") or shutil.which("clang")
     if not compiler:
         raise ControlError("a C compiler is required to build the authentication broker")
+    if not source.is_file():
+        raise ControlError(f"authentication broker source is missing: {source}")
+    dependency_paths: dict[str, str] = {}
+    for command_name in ("battery", "dns"):
+        dependency = Path(command_path(command_name))
+        if not dependency.is_file() or not os.access(dependency, os.X_OK):
+            raise ControlError(f"required privileged command is unavailable: {command_name}")
+        dependency_paths[command_name] = str(dependency.resolve())
+    output.parent.mkdir(parents=True, exist_ok=True)
+    output.parent.chmod(0o700)
+    fd, temporary_name = tempfile.mkstemp(prefix=f".{output.name}.", dir=output.parent)
+    os.close(fd)
+    temporary = Path(temporary_name)
     result = subprocess.run(
-        [compiler, "-std=c11", "-O2", "-D_POSIX_C_SOURCE=200809L", "-Wall", "-Wextra", "-Werror", str(source), "-o", str(output)],
+        [
+            compiler,
+            "-std=c11",
+            "-O2",
+            "-D_POSIX_C_SOURCE=200809L",
+            _compiler_define("YESKO_BATTERY_TOOL", dependency_paths["battery"]),
+            _compiler_define("YESKO_DNS_TOOL", dependency_paths["dns"]),
+            "-Wall",
+            "-Wextra",
+            "-Werror",
+            str(source),
+            "-o",
+            str(temporary),
+        ],
         stdout=subprocess.PIPE,
         stderr=subprocess.PIPE,
         text=True,
         check=False,
     )
     if result.returncode:
+        temporary.unlink(missing_ok=True)
         raise ControlError(f"authentication broker build failed: {redact(result.stderr.strip())}")
-    output.chmod(0o700)
+    temporary.chmod(0o700)
+    os.replace(temporary, output)
+    return output
+
+
+def _secure_local_data() -> None:
+    data = project_root() / "data"
+    if data.is_symlink():
+        raise ControlError("project data directory must not be a symbolic link")
+    data.mkdir(parents=True, exist_ok=True)
+    data.chmod(0o700)
+    for path in data.glob("*.json"):
+        if path.is_file() and not path.is_symlink():
+            path.chmod(0o600)
+
+
+def _install_link(path: Path, target: Path, label: str) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    if path.exists() and not path.is_symlink():
+        if path.resolve() == target.resolve():
+            return
+        raise ControlError(f"{label} path exists and is not managed by YESKO: {path}")
+    if path.is_symlink() and path.resolve() == target.resolve():
+        return
+    path.unlink(missing_ok=True)
+    path.symlink_to(target)
+
+
+def _validate_link_target(path: Path, target: Path, label: str) -> None:
+    if path.exists() and not path.is_symlink() and path.resolve() != target.resolve():
+        raise ControlError(f"{label} path exists and is not managed by YESKO: {path}")
 
 
 def reapply() -> dict[str, Any]:
@@ -176,22 +238,35 @@ def reapply() -> dict[str, Any]:
     shell = Path(os.path.expanduser(manifest["integration"]["shell"]))
     hypr = Path(os.path.expanduser(manifest["integration"]["hyprland"]))
     hypr_lua = Path(os.path.expanduser(manifest["integration"]["hyprland_lua"]))
+    launcher = integration_path("launcher")
+    project_link = integration_path("project_link")
+    _validate_link_target(launcher, project_root() / "bin" / "yesko-control", "launcher")
+    _validate_link_target(project_link, project_root(), "project link")
+    # Validate and build the native dependency before touching live desktop
+    # configuration. A compiler/dependency failure therefore leaves QML and
+    # keybind files unchanged.
+    broker = _compile_broker()
     stock_media = _restore_stock_media_lyrics(manifest, shell.parent)
     _install_overlay(source, target)
     _patch_shell(shell)
     _patch_hypr(hypr)
     _patch_hypr_lua(hypr_lua)
-    _compile_broker()
-    link = Path.home() / ".local" / "bin" / "yesko-control"
-    link.parent.mkdir(parents=True, exist_ok=True)
-    if link.is_symlink() or not link.exists():
-        link.unlink(missing_ok=True)
-        link.symlink_to(project_root() / "bin" / "yesko-control")
+    _secure_local_data()
+    _install_link(launcher, project_root() / "bin" / "yesko-control", "launcher")
+    _install_link(project_link, project_root(), "project link")
     result = integration_check()
     if not result["ok"]:
         raise ControlError(f"integration verification failed: {result['checks']}")
-    return {"ok": True, "action": "reapply", "state": "success", "compatibility": result,
-            "stock_media": stock_media, "updated_at": utc_now()}
+    return {
+        "ok": True,
+        "module": "updates",
+        "action": "reapply",
+        "state": "success",
+        "compatibility": result,
+        "auth_broker": str(broker),
+        "stock_media": stock_media,
+        "updated_at": utc_now(),
+    }
 
 
 def preflight() -> dict[str, Any]:
@@ -200,7 +275,16 @@ def preflight() -> dict[str, Any]:
     required = {rel: (shell_root / rel).is_file() for rel in manifest["caelestia"]["required_qml"]}
     source_ok = (project_root() / manifest["integration"]["qml_source"] / "YeskoIntegration.qml").is_file()
     checks = {"project_overlay": source_ok, **required}
-    return {"ok": all(checks.values()), "checks": checks, "minimum_shell": manifest["caelestia"]["minimum_shell"]}
+    ok = all(checks.values())
+    return {
+        "ok": ok,
+        "module": "updates",
+        "action": "check",
+        "state": "ready" if ok else "incompatible",
+        "summary": "Caelestia compatibility check passed." if ok else "Caelestia compatibility needs attention.",
+        "checks": checks,
+        "minimum_shell": manifest["caelestia"]["minimum_shell"],
+    }
 
 
 def _snapshot_root() -> Path:
@@ -261,9 +345,14 @@ def create_snapshot() -> Path:
         source = (project_root() / expanded if not expanded.is_absolute() else expanded).resolve()
         record = {"source": str(source), "present": source.exists()}
         copied.append(record)
+        try:
+            source.relative_to(project_root())
+            project_owned = True
+        except ValueError:
+            project_owned = False
         category = (
             "hyprland_caelestia" if ".config/hypr" in str(source) or ".config/quickshell/caelestia" in str(source) or ".config/caelestia" in str(source)
-            else "yesko_runtime" if "YESKO-CONTROL-CENTER" in str(source) or ".config/systemd/user" in str(source)
+            else "yesko_runtime" if project_owned or ".config/systemd/user" in str(source)
             else "integration"
         )
         categories.setdefault(category, []).append(str(source))
@@ -286,7 +375,7 @@ def create_snapshot() -> Path:
         "complete": True,
         "excludes_media_libraries": True,
     }
-    _write_atomic(destination / "snapshot.json", json.dumps(metadata, indent=2) + "\n")
+    atomic_write_text(destination / "snapshot.json", json.dumps(metadata, indent=2) + "\n", mode=0o600)
     return destination
 
 
@@ -417,6 +506,7 @@ def rollback(snapshot: str | None = None) -> dict[str, Any]:
         raise ControlError(f"rollback failed; safety snapshot restored: {error}") from error
     return {
         "ok": True,
+        "module": "updates",
         "action": "rollback",
         "state": "success",
         "snapshot": str(source),
@@ -440,7 +530,7 @@ def _update_command() -> list[str]:
 def _authenticate_update() -> None:
     if os.environ.get("YESKO_SKIP_AUTH") == "1":
         return
-    broker = Path(os.environ.get("YESKO_AUTH_BROKER", project_root() / "libexec" / "yesko-auth-broker"))
+    broker = auth_broker_path()
     if not os.access(broker, os.X_OK):
         raise ControlError("authentication broker is unavailable")
     result = subprocess.run([str(broker), "updates", "authorize"], stdin=None, stdout=subprocess.PIPE,

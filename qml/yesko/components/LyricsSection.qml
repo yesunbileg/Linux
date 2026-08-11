@@ -10,6 +10,7 @@ import qs.services
 Item {
     id: root
 
+    required property var backend
     property var screenState: ({ modelData: Quickshell.screens[0], dashboard: true })
 
     Component.onDestruction: {
@@ -96,7 +97,7 @@ Item {
             LyricsInfo {}
         }
 
-            LegacyLyricList {
+            YeskoLyricList {
             Layout.fillWidth: true
             Layout.fillHeight: true
         }
@@ -133,6 +134,7 @@ Item {
     LyricsLibraryMenu {
         id: libraryMenu
 
+        backend: root.backend
         x: root.width - width
         y: layout.y + titleRow.y + titleRow.height
         availableHeight: Math.max(0, root.height - y)

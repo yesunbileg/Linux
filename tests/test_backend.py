@@ -2,7 +2,6 @@ from __future__ import annotations
 
 import json
 import os
-import signal
 import shutil
 import subprocess
 import sys
@@ -17,6 +16,8 @@ CLI = ROOT / "bin" / "yesko-control"
 sys.path.insert(0, str(ROOT / "src"))
 
 from yesko_control.core import _hotkey_mutation, redact, run_command
+from yesko_control.config import command_path, load_manifest
+from yesko_control.errors import ControlError
 from unittest.mock import patch
 
 
@@ -44,20 +45,28 @@ class BackendContractTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls) -> None:
         super().setUpClass()
-        shipped = ROOT / "libexec" / "yesko-auth-broker"
         cls._broker_temp = None
-        if shipped.is_file() and os.access(shipped, os.X_OK):
-            cls.broker_binary = shipped
-            return
         compiler = shutil.which("cc")
         if compiler is None:
             cls.broker_binary = None
             return
         cls._broker_temp = tempfile.TemporaryDirectory(prefix="yesko-broker-test-")
         output = Path(cls._broker_temp.name) / "yesko-auth-broker"
-        source = ROOT / "libexec" / "yesko-auth-broker.c"
+        source = ROOT / "src" / "native" / "yesko-auth-broker.c"
         result = subprocess.run(
-            [compiler, "-std=c11", "-D_POSIX_C_SOURCE=200809L", "-Wall", "-Wextra", "-Werror", str(source), "-o", str(output)],
+            [
+                compiler,
+                "-std=c11",
+                "-D_POSIX_C_SOURCE=200809L",
+                '-DYESKO_BATTERY_TOOL="/usr/bin/true"',
+                '-DYESKO_DNS_TOOL="/usr/bin/true"',
+                "-Wall",
+                "-Wextra",
+                "-Werror",
+                str(source),
+                "-o",
+                str(output),
+            ],
             text=True, stdout=subprocess.PIPE, stderr=subprocess.PIPE, check=False,
         )
         if result.returncode != 0:
@@ -171,6 +180,8 @@ class BackendContractTests(unittest.TestCase):
             local_data = repository / "data" / "hotkey-notes.json"
             local_data.parent.mkdir()
             local_data.write_text("{\"notes\": []}\n", encoding="utf-8")
+            data_readme = repository / "data" / "README.md"
+            data_readme.write_text("# Local data\n", encoding="utf-8")
             manifest = json.loads((ROOT / "manifest.json").read_text(encoding="utf-8"))
             manifest["repository"]["root"] = str(repository)
             manifest_path = repository / "manifest.json"
@@ -181,15 +192,23 @@ class BackendContractTests(unittest.TestCase):
             self.assertTrue(status_payload["branch"])
             self.assertEqual(status_payload["excluded_local_files"], ["data/hotkey-notes.json"])
             self.assertNotIn("data/hotkey-notes.json", [entry["path"] for entry in status_payload["changes"]])
+            self.assertIn("data/README.md", [entry["path"] for entry in status_payload["changes"]])
             commit = self.run_cli("action", "repository", "commit", "--param", "message=Update lyrics UI",
                                   "--param", "push=false", "--json", env={"YESKO_CONTROL_MANIFEST": str(manifest_path)})
             payload = json.loads(commit.stdout)
             self.assertEqual(commit.returncode, 0)
             self.assertTrue(payload["ok"])
             self.assertFalse(payload["pushed"])
+            committed_files = subprocess.run(
+                ["git", "-C", str(repository), "show", "--pretty=", "--name-only", "HEAD"],
+                text=True,
+                stdout=subprocess.PIPE,
+                check=True,
+            ).stdout.splitlines()
+            self.assertIn("data/README.md", committed_files)
             remaining = subprocess.run(["git", "-C", str(repository), "status", "--porcelain"], text=True,
                                        stdout=subprocess.PIPE, check=True).stdout
-            self.assertEqual(remaining, "?? data/\n")
+            self.assertEqual(remaining, "?? data/hotkey-notes.json\n")
             history = json.loads(self.run_cli("status", "repository", "--json",
                                               env={"YESKO_CONTROL_MANIFEST": str(manifest_path)}).stdout)
             self.assertEqual(history["commits"][0]["message"], "Update lyrics UI")
@@ -389,6 +408,21 @@ class BackendContractTests(unittest.TestCase):
         self.assertEqual(result.returncode, 65)
         self.assertIn("empty or too long", result.stderr)
 
+    def test_broker_rejects_unexpected_or_invalid_optional_values(self) -> None:
+        broker = self.require_broker()
+        for arguments in (
+            ("battery", "safe", "extra"),
+            ("battery", "full_timer"),
+            ("battery", "full_timer", "0"),
+            ("battery", "full_timer", "--help"),
+            ("network", "dns_on", "extra"),
+        ):
+            with self.subTest(arguments=arguments):
+                result = subprocess.run([str(broker), *arguments], input="ignored\n", text=True,
+                                        stdout=subprocess.PIPE, stderr=subprocess.PIPE, check=False)
+                self.assertEqual(result.returncode, 64)
+                self.assertIn("not allowlisted", result.stderr)
+
     def test_timeout_and_log_redaction(self) -> None:
         result = run_command([sys.executable, "-c", "import time; time.sleep(1)"], timeout=0.05)
         self.assertEqual(result.returncode, 124)
@@ -396,12 +430,27 @@ class BackendContractTests(unittest.TestCase):
         self.assertEqual(redact(f"password={secret}", [secret]), "password=****")
 
     def test_native_broker_contains_only_fixed_command_routes(self) -> None:
-        source = (ROOT / "libexec" / "yesko-auth-broker.c").read_text(encoding="utf-8")
+        source = (ROOT / "src" / "native" / "yesko-auth-broker.c").read_text(encoding="utf-8")
         self.assertIn('strcmp(argv[1], "battery")', source)
         self.assertIn('strcmp(argv[1], "network")', source)
         self.assertIn('strcmp(argv[1], "updates")', source)
         self.assertNotIn("/bin/sh", source)
         self.assertNotIn("system(", source)
+
+    def test_manifest_validation_and_relative_command_resolution(self) -> None:
+        with patch.dict(os.environ, {"YESKO_CONTROL_ROOT": str(ROOT)}, clear=False):
+            manifest = load_manifest()
+            self.assertEqual(manifest["schema"], 1)
+            expected = (ROOT / manifest["commands"]["hotkeys"]).resolve()
+            self.assertEqual(Path(command_path("hotkeys")), expected)
+        with tempfile.TemporaryDirectory() as temp:
+            broken = json.loads((ROOT / "manifest.json").read_text(encoding="utf-8"))
+            del broken["commands"]["downloader"]
+            path = Path(temp) / "manifest.json"
+            path.write_text(json.dumps(broken), encoding="utf-8")
+            with patch.dict(os.environ, {"YESKO_CONTROL_MANIFEST": str(path)}, clear=False):
+                with self.assertRaises(ControlError):
+                    load_manifest()
 
 
 if __name__ == "__main__":

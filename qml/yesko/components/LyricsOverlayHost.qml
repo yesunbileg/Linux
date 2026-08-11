@@ -6,9 +6,8 @@ import Quickshell.Wayland
 import qs.components.containers
 import qs.services
 
-// This is only the old Caelestia surface host. The Lyrics panel, drag proxy,
-// state service, and library menu remain copied from the original custom
-// implementation without a visual rewrite.
+// Hosts YESKO's detached lyrics panel on every screen without modifying the
+// stock Caelestia media widget.
 Scope {
     Variants {
         model: Screens.screens
