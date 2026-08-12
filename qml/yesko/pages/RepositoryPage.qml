@@ -58,16 +58,16 @@ PageBase {
             value: root.data.remote ?? "No origin remote"
         }
 
-        SectionHeader { text: "Commit changes" }
+        SectionHeader { text: "Push changes" }
 
         StyledTextField {
             Layout.fillWidth: true
-            placeholderText: "Commit message"
+            placeholderText: "Change note"
             leadingIcon: "commit"
             text: root.commitMessage
             enabled: !root.backend.busy
             activeFocusOnTab: true
-            Accessible.name: "Commit message"
+            Accessible.name: "Change note for GitHub"
             onTextEdited: root.commitMessage = text
             Keys.onReturnPressed: event => { root.commit(); event.accepted = true; }
         }
@@ -77,19 +77,19 @@ PageBase {
 
             StyledText {
                 Layout.fillWidth: true
-                text: root.changes.length ? "Commit stages source changes, then pushes to GitHub." : "No source changes are ready to commit."
+                text: root.changes.length ? "Add a note, then upload your changes." : "No source changes are ready to upload."
                 color: root.changes.length ? Colours.palette.m3onSurfaceVariant : Colours.palette.m3outline
                 font: Tokens.font.body.small
                 wrapMode: Text.Wrap
             }
 
             TextButton {
-                text: "Commit & Push"
+                text: "Push to GitHub"
                 type: TextButton.Filled
                 enabled: root.canCommit
                 activeFocusOnTab: true
                 Accessible.role: Accessible.Button
-                Accessible.name: "Commit changes and push to GitHub"
+                Accessible.name: "Push changes to GitHub"
                 onClicked: root.commit()
             }
         }
@@ -161,8 +161,8 @@ PageBase {
         OutputCard {
             backend: root.backend
             moduleName: "repository"
-            successText: root.backend.lastResult?.pushed === true ? "Commit pushed to GitHub" : "Commit created"
-            failureText: root.backend.lastResult?.commit ? "Commit created, but GitHub push failed" : "Commit failed"
+            successText: root.backend.lastResult?.pushed === true ? "Changes uploaded to GitHub" : "Changes saved locally"
+            failureText: root.backend.lastResult?.commit ? "Changes saved locally, but GitHub upload failed" : "Changes could not be saved"
         }
 
         Connections {

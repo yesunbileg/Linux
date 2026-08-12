@@ -14,8 +14,8 @@ QtObject {
         { id: "power", label: "Power", icon: "battery_charging_full", description: "Battery charging policy", category: "system" },
         { id: "dns", label: "DNS Protection", icon: "security", description: "Protected DNS and recovery", category: "system" },
         { id: "syncthing", label: "Syncthing", icon: "sync", description: "Local file synchronization", category: "syncthing" },
-        { id: "repository", label: "Commits", icon: "commit", description: "Commit and push YESKO changes", category: "repository" },
-        { id: "screen_text", label: "Screen to Text", icon: "text_snippet", description: "Copy text from a screen region", category: "tools" }
+        { id: "screen_text", label: "Screen to Text", icon: "text_snippet", description: "Copy text from a screen region", category: "tools" },
+        { id: "repository", label: "Commits", icon: "commit", description: "Commit and push YESKO changes", category: "repository" }
     ]
 
     readonly property list<var> commands: [

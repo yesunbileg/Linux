@@ -98,7 +98,7 @@ def validate() -> dict[str, object]:
         labels = re.findall(r'label\s*:\s*"([^"]+)"', page_registry_text)
         expected_labels = [
             "Media", "Input", "Hotkeys", "Power", "DNS Protection", "Syncthing",
-            "Commits", "Screen to Text",
+            "Screen to Text", "Commits",
         ]
         if labels != expected_labels:
             errors.append(f"PageRegistry labels/order mismatch: {labels}")

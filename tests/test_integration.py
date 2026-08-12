@@ -72,6 +72,10 @@ class IntegrationTests(unittest.TestCase):
         self.assertIn('label: "Commits"', registry)
         self.assertIn('label: "Hotkeys"', registry)
         self.assertIn('label: "Screen to Text"', registry)
+        page_definitions = registry.split("readonly property list<var> commands", 1)[0]
+        self.assertLess(page_definitions.index('label: "Screen to Text"'), page_definitions.index('label: "Commits"'))
+        components = (ROOT / "qml/yesko/PageCompRegistry.qml").read_text(encoding="utf-8")
+        self.assertLess(components.index("ScreenToTextPage"), components.index("RepositoryPage"))
         self.assertIn('screen_to_text_languages', (ROOT / "src/yesko_control/core.py").read_text(encoding="utf-8"))
         self.assertIn('function indexFor(id: string)', registry)
         self.assertIn('pageId: "repository"', registry)
@@ -318,7 +322,9 @@ class IntegrationTests(unittest.TestCase):
         self.assertIn("Technical details", module)
         for state in ("Loading", "Empty", "Error", "Unavailable", "Ready"):
             self.assertIn(state, collection)
-        self.assertIn('text: "Commit & Push"', repository)
+        self.assertIn('text: "Push to GitHub"', repository)
+        self.assertIn('placeholderText: "Change note"', repository)
+        self.assertIn('text: root.changes.length ? "Add a note, then upload your changes."', repository)
         self.assertIn('text: "Commit history"', repository)
         self.assertIn('text: "Authorize"', auth)
         self.assertIn('"Cancel request and close"', close)
