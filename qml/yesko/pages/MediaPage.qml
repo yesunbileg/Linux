@@ -34,16 +34,18 @@ PageBase {
     readonly property var selectedAudioModes: selectedModes("audio_formats", "audio-m4a")
     readonly property var mediaData: backend.moduleData("media")
     readonly property string currentUrl: backend.formValue("downloads", "url")
-    readonly property string downloadUrl: currentUrl.length ? currentUrl : activeMediaUrl
     readonly property var activePlayer: Players.active
     readonly property string activeMediaUrl: activePlayer ? String(activePlayer.metadata["xesam:url"] ?? "") : ""
     readonly property string activeArtUrl: Players.getArtUrl(activePlayer)
     readonly property string activeTitle: activePlayer ? String(activePlayer.trackTitle ?? "") : ""
     readonly property string probedThumbnail: backend.downloadProbeUrl === currentUrl ? String(backend.downloadProbeData.thumbnail ?? "") : ""
     readonly property string thumbnailSource: activeArtUrl.length ? activeArtUrl : probedThumbnail.length ? probedThumbnail : youtubeThumbnail(currentUrl)
+    readonly property string thumbnailVideoUrl: youtubeVideoUrl(thumbnailSource)
+    readonly property string directVideoUrl: /^https?:\/\/[^\s]+$/.test(currentUrl) ? currentUrl : /^https?:\/\/[^\s]+$/.test(activeMediaUrl) ? activeMediaUrl : thumbnailVideoUrl
     readonly property string mediaTitle: activeTitle.length ? activeTitle : backend.downloadProbeUrl === currentUrl ? String(backend.downloadProbeData.title ?? "") : ""
     readonly property string mediaChannel: backend.downloadProbeUrl === currentUrl ? String(backend.downloadProbeData.channel ?? "") : ""
     readonly property bool downloadRunning: backend.busy && backend.operationModule === "downloads"
+    readonly property bool hasDownloadTarget: directVideoUrl.length > 0
     readonly property list<MenuItem> videoItems: [
         MenuItem { property string formatKey: "video-best"; property bool showSwitch: true; property bool switchChecked: root.selectedVideoModes.indexOf(formatKey) >= 0; text: "MP4 · Best"; icon: "movie"; activeText: "Video"; activeIcon: "movie" },
         MenuItem { property string formatKey: "video-1080"; property bool showSwitch: true; property bool switchChecked: root.selectedVideoModes.indexOf(formatKey) >= 0; text: "MP4 · 1080p"; icon: "high_quality"; activeText: "Video"; activeIcon: "movie" },
@@ -159,6 +161,11 @@ PageBase {
         return "";
     }
 
+    function youtubeVideoUrl(rawUrl: string): string {
+        const match = rawUrl.match(new RegExp("(?:i[.]ytimg[.]com|img[.]youtube[.]com)/vi(?:_webp)?/([A-Za-z0-9_-]{6,})/"));
+        return match ? "https://www.youtube.com/watch?v=" + match[1] : "";
+    }
+
     function downloadModes(): string { return selectedVideoModes.concat(selectedAudioModes).join(","); }
 
     function downloadExtras(): string {
@@ -206,8 +213,7 @@ PageBase {
     function downloadUpTo1080(): void {
         const extras = presetVideoExtras();
         backend.runTask("downloads", "download", {
-            url: downloadUrl,
-            title: activeTitle,
+            url: directVideoUrl,
             output: mediaOutput.text,
             modes: "video-1080",
             extras: extras,
@@ -333,7 +339,7 @@ PageBase {
                 type: IconTextButton.Tonal
                 icon: "download"
                 text: "Up to 1080p + Best Audio"
-                disabled: (!(root.downloadUrl.length || root.activeTitle.length) || root.backend.busy)
+                disabled: !root.hasDownloadTarget || root.backend.busy
                 activeFocusOnTab: true
                 Accessible.role: Accessible.Button
                 Accessible.name: "Download up to 1080p with best audio"
@@ -575,7 +581,7 @@ PageBase {
                 icon: "download"
                 type: IconButton.Filled
                 isRound: true
-                disabled: (!(root.downloadUrl.length || root.activeTitle.length) || root.downloadModes().length === 0 || root.backend.busy)
+                disabled: (!root.hasDownloadTarget || root.downloadModes().length === 0 || root.backend.busy)
                 activeFocusOnTab: true
                 Accessible.role: Accessible.Button
                 Accessible.name: "Download selected formats"
@@ -584,8 +590,7 @@ PageBase {
                 Keys.onSpacePressed: event => { if (!disabled) clicked(); event.accepted = true; }
                 Keys.onReturnPressed: event => { if (!disabled) clicked(); event.accepted = true; }
                 onClicked: root.backend.runTask("downloads", "download", {
-                    url: root.downloadUrl,
-                    title: root.activeTitle,
+                    url: root.directVideoUrl,
                     output: mediaOutput.text,
                     modes: root.downloadModes(),
                     extras: root.downloadExtras(),

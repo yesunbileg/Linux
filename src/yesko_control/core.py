@@ -1139,29 +1139,9 @@ def _validate_path(raw: str, *, directory: bool = True) -> str:
     return str(path.resolve())
 
 
-def _resolve_video_title(title: str) -> str:
-    """Resolve the active player's title without accepting a fuzzy mismatch."""
-    clean_title = " ".join(str(title or "").split()).strip()
-    if not clean_title:
-        return ""
-    result = run_command(
-        ["yt-dlp", "--flat-playlist", "--print", "%(title)s\t%(webpage_url)s", f"ytsearch1:{clean_title}"],
-        timeout=20,
-    )
-    if not result.ok:
-        return ""
-    for line in result.stdout.splitlines():
-        candidate_title, separator, candidate_url = line.partition("\t")
-        if separator and " ".join(candidate_title.split()).casefold() == clean_title.casefold() and is_valid_http_url(candidate_url):
-            return candidate_url.strip()
-    return ""
-
-
 def task_command(module: str, name: str, params: Mapping[str, str]) -> list[str]:
     if module == "downloads" and name == "download":
         url = params.get("url", "").strip()
-        if not is_valid_http_url(url):
-            url = _resolve_video_title(params.get("title", ""))
         if not is_valid_http_url(url):
             raise ControlError("a valid http(s) URL with a host and path is required")
         mode = params.get("mode", "video-1080")
