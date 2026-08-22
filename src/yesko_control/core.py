@@ -376,6 +376,31 @@ def download_probe(url: str) -> dict[str, Any]:
     return {"ok": True, "module": "downloads", "action": "probe", "state": "success", "detail": detail, "updated_at": utc_now()}
 
 
+def resolve_now_playing(title: str, artist: str, duration_ms: str) -> dict[str, Any]:
+    title = " ".join(str(title).split())
+    artist = " ".join(str(artist).split())
+    try:
+        duration = int(duration_ms)
+    except ValueError as error:
+        raise ControlError("duration must be an integer number of milliseconds") from error
+    if not title or not artist or not 0 <= duration <= 86_400_000:
+        raise ControlError("title, artist, and a valid duration are required for safe matching")
+    result = run_command([
+        _command("downloader"), "--resolve-now-playing-json", title,
+        "--resolve-artist", artist, "--resolve-duration-ms", str(duration),
+    ], timeout=40)
+    if not result.ok:
+        return command_payload(result, module="downloads", action="resolve_now_playing")
+    try:
+        candidates = [line.strip() for line in result.stdout.splitlines() if line.strip().startswith("{") and line.strip().endswith("}")]
+        detail = json.loads(candidates[-1]) if candidates else {}
+    except (json.JSONDecodeError, IndexError) as error:
+        raise ControlError("now-playing search did not return JSON") from error
+    if not isinstance(detail, dict):
+        raise ControlError("now-playing search response was invalid")
+    return {"ok": True, "module": "downloads", "action": "resolve_now_playing", "state": "success", "detail": detail, "updated_at": utc_now()}
+
+
 def battery_status() -> dict[str, Any]:
     payload = _status_from_command("battery", [_command("battery"), "status"])
     match = re.search(r"battery:\s*([0-9?]+)%?,\s*(.+)", payload["output"], re.I)
@@ -1065,6 +1090,8 @@ def _action_raw(module: str, name: str, params: Mapping[str, str], *, auth_stdin
         command = [_command("dns"), "fallback-off"]
     elif module == "downloads" and name == "probe":
         return download_probe(params.get("url", ""))
+    elif module == "downloads" and name == "resolve_now_playing":
+        return resolve_now_playing(params.get("title", ""), params.get("artist", ""), params.get("duration_ms", "0"))
     elif module == "touchpad" and name == "calibrate":
         terminal = shutil.which("foot") or shutil.which("kitty")
         if not terminal:
@@ -1146,7 +1173,7 @@ def task_command(module: str, name: str, params: Mapping[str, str]) -> list[str]
             raise ControlError("a valid http(s) URL with a host and path is required")
         mode = params.get("mode", "video-1080")
         extras = normalize_download_extras(params.get("extras", "none"))
-        if mode not in {"video-1080", "video-720", "video-480", "video-best", "audio-m4a", "audio-mp3", "playlist"}:
+        if mode not in {"video-1080", "video-720", "video-480", "video-best", "audio-m4a", "audio-opus", "audio-mp3", "playlist"}:
             raise ControlError("invalid download mode")
         if mode.startswith("audio-") and {"subs"}.intersection(extras.split(",")):
             raise ControlError("subtitle extras are only valid for video modes")
@@ -1305,6 +1332,7 @@ def stream_task(module: str, name: str, params: Mapping[str, str]) -> Iterator[d
                     "video-best": {".mp4", ".mkv", ".webm"},
                     "playlist": {".mp4", ".mkv", ".webm"},
                     "audio-m4a": {".m4a", ".mp4"},
+                    "audio-opus": {".webm", ".opus"},
                     "audio-mp3": {".mp3"},
                 }.get(mode, set())
                 outputs = sorted(str(path.resolve()) for path in output_dir.rglob("*")

@@ -24,15 +24,15 @@
     "shortcut": "bind = Super, Y, global, caelestia:yesko"
   },
   "commands": {
-    "hotkeys": "../TERMINAL-DASHBOARD/TERMINAL-HOTKEYS/bin/thk",
-    "hotkey_module": "../TERMINAL-DASHBOARD/TERMINAL-HOTKEYS/lib/yesko/hotkey.py",
-    "touchpad": "../TERMINAL-DASHBOARD/TOUCHPAD-GESTURES/bin/tpg",
-    "downloader": "../TERMINAL-DASHBOARD/YOUTUBE-DOWNLOADER/bin/ytd",
-    "battery": "../TERMINAL-DASHBOARD/BATTERY-CONTROL/bin/bat",
-    "dns": "../TERMINAL-DASHBOARD/DNS-NETWORK-CONTROL/bin/dnsctl",
-    "doctor": "../TERMINAL-DASHBOARD/SYSTEM-DOCTOR/bin/doc",
-    "align": "../TERMINAL-DASHBOARD/ZUGEER-ALIGN/bin/zugeer-align",
-    "lyrics_library": "../TERMINAL-DASHBOARD/CAELESTIA-CONTROL/bin/lyrics-library",
+    "hotkeys": "../CLI/TERMINAL-HOTKEYS/bin/thk",
+    "hotkey_module": "../CLI/TERMINAL-HOTKEYS/lib/yesko/hotkey.py",
+    "touchpad": "../CLI/TOUCHPAD-GESTURES/bin/tpg",
+    "downloader": "../CLI/YOUTUBE-DOWNLOADER/bin/ytd",
+    "battery": "../CLI/BATTERY-CONTROL/bin/bat",
+    "dns": "../CLI/DNS-NETWORK-CONTROL/bin/dnsctl",
+    "doctor": "../CLI/SYSTEM-DOCTOR/bin/doc",
+    "align": "../CLI/ZUGEER-ALIGN/bin/zugeer-align",
+    "lyrics_library": "../CLI/CAELESTIA-CONTROL/bin/lyrics-library",
     "screen_to_text": "~/.local/bin/screen-to-text"
   },
   "repository": {

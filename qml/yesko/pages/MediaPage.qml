@@ -34,14 +34,61 @@ PageBase {
     readonly property var selectedAudioModes: selectedModes("audio_formats", "audio-m4a")
     readonly property var mediaData: backend.moduleData("media")
     readonly property string currentUrl: backend.formValue("downloads", "url")
-    readonly property var activePlayer: Players.active
+    // Super + Y needs a playable track, not Caelestia's globally selected
+    // output device. A Bluetooth receiver can register as MPRIS but has no
+    // title/artist/length, so prefer any real track only on this page.
+    readonly property var activePlayer: Players.list.find(player => player
+        && String(player.trackTitle ?? "").trim().length
+        && String(player.trackArtist ?? "").trim().length
+        && Number(player.length ?? 0) > 0) ?? Players.active
     readonly property string activeMediaUrl: activePlayer ? String(activePlayer.metadata["xesam:url"] ?? "") : ""
+    // Keep the original MPRIS art URL separate from the display source.  Some
+    // image components rewrite their source after loading, but this is the
+    // URL that may still contain YouTube's video ID.
+    readonly property string activeTrackArtUrl: activePlayer ? String(activePlayer.trackArtUrl ?? "") : ""
     readonly property string activeArtUrl: Players.getArtUrl(activePlayer)
     readonly property string activeTitle: activePlayer ? String(activePlayer.trackTitle ?? "") : ""
+    readonly property string activeArtist: activePlayer ? String(activePlayer.trackArtist ?? "") : ""
+    // Some MPRIS players expose title/artist as convenience properties but
+    // leave `length` at zero. Read the original metadata length first.
+    readonly property int activeDurationMs: activePlayer ? Math.round(Number(activePlayer.metadata["mpris:length"] ?? activePlayer.length ?? 0) / 1000) : 0
+    property string nowPlayingResolveKey: ""
+    property string autoResolvedVideoUrl: ""
+    property int initialMediaSyncAttempts: 0
+    // Keep the resolved URL reactive. The download buttons must become ready
+    // the moment the resolver returns, even before the optional form/probe
+    // update finishes.
+    readonly property string resolvedNowPlayingUrl: {
+        const detail = backend.nowPlayingResolveData;
+        if (detail.resolved !== true
+                || String(detail.title ?? "") !== activeTitle
+                || String(detail.artist ?? "") !== activeArtist
+                || Number(detail.duration_ms ?? 0) !== activeDurationMs)
+            return "";
+        const url = String(detail.url ?? "");
+        return /^https?:\/\/[^\s]+$/.test(url) ? url : "";
+    }
     readonly property string probedThumbnail: backend.downloadProbeUrl === currentUrl ? String(backend.downloadProbeData.thumbnail ?? "") : ""
-    readonly property string thumbnailSource: activeArtUrl.length ? activeArtUrl : probedThumbnail.length ? probedThumbnail : youtubeThumbnail(currentUrl)
-    readonly property string thumbnailVideoUrl: youtubeVideoUrl(thumbnailSource)
-    readonly property string directVideoUrl: /^https?:\/\/[^\s]+$/.test(currentUrl) ? currentUrl : /^https?:\/\/[^\s]+$/.test(activeMediaUrl) ? activeMediaUrl : thumbnailVideoUrl
+    // This is the thumbnail belonging to the selected download URL. MPRIS art
+    // is only a temporary fallback while that URL is still being resolved.
+    readonly property string resolvedThumbnailUrl: resolvedNowPlayingUrl.length ? resolvedNowPlayingUrl : autoResolvedVideoUrl.length ? autoResolvedVideoUrl : currentUrl
+    readonly property string thumbnailSource: probedThumbnail.length ? probedThumbnail : youtubeThumbnail(resolvedThumbnailUrl).length ? youtubeThumbnail(resolvedThumbnailUrl) : activeArtUrl
+    readonly property string thumbnailVideoUrl: youtubeVideoUrl(activeTrackArtUrl) || youtubeVideoUrl(thumbnailSource)
+    // A manual link always wins. Otherwise a YouTube thumbnail selects its
+    // own video automatically, so Download never needs a pasted URL.
+    readonly property string directVideoUrl: {
+        if (manualUrlSet && /^https?:\/\/[^\s]+$/.test(currentUrl))
+            return currentUrl;
+        if (resolvedNowPlayingUrl.length)
+            return resolvedNowPlayingUrl;
+        if (autoResolvedVideoUrl.length)
+            return autoResolvedVideoUrl;
+        if (thumbnailVideoUrl.length)
+            return thumbnailVideoUrl;
+        if (/^https?:\/\/[^\s]+$/.test(activeMediaUrl))
+            return activeMediaUrl;
+        return /^https?:\/\/[^\s]+$/.test(currentUrl) ? currentUrl : "";
+    }
     readonly property string mediaTitle: activeTitle.length ? activeTitle : backend.downloadProbeUrl === currentUrl ? String(backend.downloadProbeData.title ?? "") : ""
     readonly property string mediaChannel: backend.downloadProbeUrl === currentUrl ? String(backend.downloadProbeData.channel ?? "") : ""
     readonly property bool downloadRunning: backend.busy && backend.operationModule === "downloads"
@@ -53,6 +100,7 @@ PageBase {
         MenuItem { property string formatKey: "video-480"; property bool showSwitch: true; property bool switchChecked: root.selectedVideoModes.indexOf(formatKey) >= 0; text: "MP4 · 480p"; icon: "video_file"; activeText: "Video"; activeIcon: "movie" }
     ]
     readonly property list<MenuItem> audioItems: [
+        MenuItem { property string formatKey: "audio-opus"; property bool showSwitch: true; property bool switchChecked: root.selectedAudioModes.indexOf(formatKey) >= 0; text: "Original Opus · Best audio"; icon: "high_quality"; activeText: "Audio"; activeIcon: "audio_file" },
         MenuItem { property string formatKey: "audio-m4a"; property bool showSwitch: true; property bool switchChecked: root.selectedAudioModes.indexOf(formatKey) >= 0; text: "M4A · Best available"; icon: "audio_file"; activeText: "Audio"; activeIcon: "audio_file" },
         MenuItem { property string formatKey: "audio-mp3"; property bool showSwitch: true; property bool switchChecked: root.selectedAudioModes.indexOf(formatKey) >= 0; text: "MP3 · Best available"; icon: "music_note"; activeText: "Audio"; activeIcon: "audio_file" }
     ]
@@ -117,11 +165,39 @@ PageBase {
     }
 
     function syncActiveMedia(): void {
-        if (!manualUrlSet && !currentUrl.length && /^https?:\/\/[^\s]+$/.test(activeMediaUrl)) {
+        if (manualUrlSet)
+            return;
+        if (/^https?:\/\/[^\s]+$/.test(activeMediaUrl)) {
             backend.setFormValue("downloads", "url", activeMediaUrl);
             backend.clearDownloadProbe();
             probeTimer.restart();
+            return;
         }
+        if (!activeTitle.length || !activeArtist.length)
+            return;
+        const key = `${activeTitle}\u0000${activeArtist}\u0000${activeDurationMs}`;
+        if (nowPlayingResolveKey === key)
+            return;
+        nowPlayingResolveKey = key;
+        autoResolvedVideoUrl = "";
+        backend.setFormValue("downloads", "url", "");
+        backend.clearDownloadProbe();
+        backend.resolveNowPlaying(activeTitle, activeArtist, activeDurationMs);
+    }
+
+    function applyNowPlayingResolution(): void {
+        const detail = backend.nowPlayingResolveData;
+        if (detail.resolved !== true
+                || String(detail.title ?? "") !== activeTitle
+                || String(detail.artist ?? "") !== activeArtist
+                || Number(detail.duration_ms ?? 0) !== activeDurationMs)
+            return;
+        const url = String(detail.url ?? "");
+        if (!/^https?:\/\/[^\s]+$/.test(url))
+            return;
+        autoResolvedVideoUrl = url;
+        backend.setFormValue("downloads", "url", url);
+        probeTimer.restart();
     }
 
     function syncFolderSelection(): void {
@@ -165,6 +241,16 @@ PageBase {
         const match = rawUrl.match(new RegExp("(?:i[.]ytimg[.]com|img[.]youtube[.]com)/vi(?:_webp)?/([A-Za-z0-9_-]{6,})/"));
         return match ? "https://www.youtube.com/watch?v=" + match[1] : "";
     }
+
+    function selectThumbnailVideo(): void {
+        if (manualUrlSet || !thumbnailVideoUrl.length || currentUrl === thumbnailVideoUrl)
+            return;
+        backend.setFormValue("downloads", "url", thumbnailVideoUrl);
+        backend.clearDownloadProbe();
+        thumbnailProbeTimer.restart();
+    }
+
+    onThumbnailVideoUrlChanged: selectThumbnailVideo()
 
     function downloadModes(): string { return selectedVideoModes.concat(selectedAudioModes).join(","); }
 
@@ -210,6 +296,12 @@ PageBase {
         return saveThumbnail && subtitles ? "thumbnail-subs" : saveThumbnail ? "thumbnail" : subtitles ? "subs" : "none";
     }
 
+    function presetAudioExtras(): string {
+        const saveThumbnail = backend.formValue("downloads", "thumbnail") === "true";
+        const cover = backend.formValue("downloads", "cover") === "true";
+        return cover && saveThumbnail ? "cover-thumbnail" : cover ? "cover" : saveThumbnail ? "thumbnail" : "none";
+    }
+
     function downloadUpTo1080(): void {
         const extras = presetVideoExtras();
         backend.runTask("downloads", "download", {
@@ -218,6 +310,17 @@ PageBase {
             modes: "video-1080",
             extras: extras,
             extras_by_mode: JSON.stringify({ "video-1080": extras })
+        });
+    }
+
+    function downloadOriginalOpus(): void {
+        const extras = presetAudioExtras();
+        backend.runTask("downloads", "download", {
+            url: directVideoUrl,
+            output: mediaOutput.text,
+            modes: "audio-opus",
+            extras: extras,
+            extras_by_mode: JSON.stringify({ "audio-opus": extras })
         });
     }
 
@@ -348,6 +451,25 @@ PageBase {
                 onClicked: root.downloadUpTo1080()
                 Keys.onSpacePressed: event => { if (!disabled) root.downloadUpTo1080(); event.accepted = true; }
                 Keys.onReturnPressed: event => { if (!disabled) root.downloadUpTo1080(); event.accepted = true; }
+            }
+
+            IconTextButton {
+                id: quickOpusButton
+                anchors.left: quick1080Button.left
+                anchors.top: quick1080Button.bottom
+                anchors.topMargin: Tokens.spacing.small
+                type: IconTextButton.Tonal
+                icon: "music_note"
+                text: "Original Opus · Best Audio"
+                disabled: !root.hasDownloadTarget || root.backend.busy
+                activeFocusOnTab: true
+                Accessible.role: Accessible.Button
+                Accessible.name: "Download original Opus best audio"
+                ToolTip.visible: hovered
+                ToolTip.text: "Best native YouTube audio, saved as Opus in a WebM file"
+                onClicked: root.downloadOriginalOpus()
+                Keys.onSpacePressed: event => { if (!disabled) root.downloadOriginalOpus(); event.accepted = true; }
+                Keys.onReturnPressed: event => { if (!disabled) root.downloadOriginalOpus(); event.accepted = true; }
             }
 
             IconButton {
@@ -651,6 +773,33 @@ PageBase {
         }
 
         Timer {
+            id: thumbnailProbeTimer
+
+            interval: 1
+            repeat: false
+            onTriggered: root.backend.probeDownload(root.thumbnailVideoUrl)
+        }
+
+        // Browser MPRIS metadata frequently arrives just after this page is
+        // created. Retry a few times only during startup; this is not a
+        // permanent poll.
+        Timer {
+            id: initialMediaSyncTimer
+
+            interval: 700
+            repeat: false
+            onTriggered: {
+                root.syncActiveMedia();
+                if (!root.hasDownloadTarget && root.initialMediaSyncAttempts < 5) {
+                    root.initialMediaSyncAttempts += 1;
+                    restart();
+                }
+            }
+        }
+
+        Component.onCompleted: root.selectThumbnailVideo()
+
+        Timer {
             id: savedFeedback
             interval: 1600
             onTriggered: root.locationSaved = false
@@ -671,6 +820,7 @@ PageBase {
             target: root.activePlayer
             function onPostTrackChanged(): void { root.syncActiveMedia(); }
             function onTrackTitleChanged(): void { root.syncActiveMedia(); }
+            function onTrackArtistChanged(): void { root.syncActiveMedia(); }
         }
 
         Connections {
@@ -680,6 +830,7 @@ PageBase {
                 root.savedFolders = root.backend.savedDownloadFolders();
                 root.syncFolderSelection();
             }
+            function onNowPlayingResolveDataChanged(): void { root.applyNowPlayingResolution(); }
         }
     }
 
@@ -689,10 +840,13 @@ PageBase {
         if (selectedVideoModes.length === 0 && selectedAudioModes.length === 0)
             backend.setFormValue("downloads", "video_formats", "video-best");
         syncActiveMedia();
+        initialMediaSyncTimer.restart();
         if (/^https?:\/\/[^\s]+$/.test(currentUrl))
             probeTimer.restart();
         updateMenuChecks();
         syncFolderSelection();
     }
+
+    onActivePlayerChanged: syncActiveMedia()
 
 }

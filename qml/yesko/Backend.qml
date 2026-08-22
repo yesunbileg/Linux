@@ -65,6 +65,9 @@ Item {
     property string activeDownloadProbeUrl: ""
     property string pendingDownloadProbeUrl: ""
     property bool downloadProbeBusy
+    property var nowPlayingResolveData: ({})
+    property string nowPlayingResolveError: ""
+    property bool nowPlayingResolveBusy
     property bool downloadPreferencesLoaded
     signal downloadFoldersChanged
     signal downloadFolderSaved(path: string)
@@ -296,6 +299,22 @@ Item {
         }
         startDownloadProbe(url);
     }
+
+    function resolveNowPlaying(title: string, artist: string, durationMs: int): void {
+        if (!title.trim().length || !artist.trim().length || durationMs < 1000)
+            return;
+        if (nowPlayingResolveProc.running)
+            nowPlayingResolveProc.signal(15);
+        nowPlayingResolveBusy = true;
+        nowPlayingResolveError = "";
+        nowPlayingResolveData = {};
+        nowPlayingResolveProc.exec(params([executable, "action", "downloads", "resolve_now_playing"], {
+            title: title,
+            artist: artist,
+            duration_ms: String(durationMs)
+        }).concat(["--json"]));
+    }
+
 
     function runAction(moduleName: string, actionName: string, values: var): void {
         if (!begin("action", moduleName + " · " + actionName, moduleName, false))
@@ -558,6 +577,26 @@ Item {
             }
         }
     }
+
+    Process {
+        id: nowPlayingResolveProc
+        stdout: StdioCollector { id: nowPlayingResolveOut }
+        stderr: StdioCollector { id: nowPlayingResolveErr }
+        onExited: (code, status) => {
+            root.nowPlayingResolveBusy = false;
+            if (code === 0) {
+                const result = root.parse(nowPlayingResolveOut.text);
+                if (result.ok === true) {
+                    root.nowPlayingResolveData = result.detail ?? {};
+                    return;
+                }
+                root.nowPlayingResolveError = result.error ?? "Now-playing video could not be identified.";
+            } else if (code !== 143) {
+                root.nowPlayingResolveError = nowPlayingResolveErr.text || "Now-playing video could not be identified.";
+            }
+        }
+    }
+
 
     Process {
         id: actionProc
