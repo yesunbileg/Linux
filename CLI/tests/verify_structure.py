@@ -11,6 +11,8 @@ required_children = (
     "GUI",
     "CONTROL-BACKEND",
     "SCREEN-TO-TEXT",
+    "SYNCTHING-MANAGER",
+    "CANVAS-TREE-UPDATER",
     "HOTKEY-TO-TEXT",
     "TOUCHPAD-GESTURES",
     "YOUTUBE-DOWNLOADER",

@@ -10,6 +10,8 @@ YESKO-CONTROL-CENTER/
 ├── CONTROL-BACKEND/        Python actions, manifest, updater, native broker
 ├── SCREEN-TO-TEXT/         OCR capture backend
 ├── HOTKEY-TO-TEXT/         text hotkey backend and generated bindings
+├── SYNCTHING-MANAGER/      Syncthing terminal backend
+├── CANVAS-TREE-UPDATER/    Obsidian canvas tree backend
 ├── TOUCHPAD-GESTURES/      gesture backend
 ├── YESKO-RUNTIME/           shared Hyprland session/IPC runtime
 └── ...                     other focused operational backends
