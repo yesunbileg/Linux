@@ -15,6 +15,11 @@ those backends.
 - `tools/` — QML/source validators
 - `docs/ux-audit-2026-08.md` — design audit notes
 
+The `Others` page includes a non-interactive Calculator information card. The
+calculator source itself is consolidated in the suite root's
+`15-CALCULATOR/` folder; this GUI page intentionally has no launch button or
+execution control for it.
+
 Run the validators from the suite backend with
 `make -C ../4-CONTROL-BACKEND validate`, or invoke the two scripts in `tools/`
 directly. The GUI repository remains a nested Git repository so its design

@@ -20,5 +20,6 @@ QtObject {
         Component { SyncthingPage {} },
         Component { ScreenToTextPage {} },
         Component { RepositoryPage {} },
+        Component { OthersPage {} },
     ]
 }
