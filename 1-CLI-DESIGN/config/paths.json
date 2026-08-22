@@ -8,6 +8,7 @@
     "dns_network_control": "12-DNS-NETWORK-CONTROL",
     "caelestia_control": "13-CAELESTIA-CONTROL",
     "wallpaper_control": "14-WALLPAPER-CONTROL",
+    "calculator": "15-CALCULATOR",
     "yesko_runtime": "7-YESKO-RUNTIME"
   },
   "tools": {

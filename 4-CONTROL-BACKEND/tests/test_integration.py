@@ -60,7 +60,7 @@ class IntegrationTests(unittest.TestCase):
 
     def test_user_navigation_and_safety_contract(self) -> None:
         registry = (GUI_ROOT / "qml/yesko/PageRegistry.qml").read_text(encoding="utf-8")
-        self.assertEqual(registry.count("category:"), 8)
+        self.assertEqual(registry.count("category:"), 9)
         self.assertNotIn('label: "Home"', registry)
         self.assertIn('label: "Media"', registry)
         self.assertIn('label: "Input"', registry)
@@ -70,6 +70,7 @@ class IntegrationTests(unittest.TestCase):
         self.assertIn('label: "DNS Protection"', registry)
         self.assertIn('label: "Syncthing"', registry.split("readonly property list<var> commands", 1)[0])
         self.assertNotIn('label: "Other"', registry.split("readonly property list<var> commands", 1)[0])
+        self.assertIn('label: "Others", icon: "apps", description: "Additional YCC feature sources", category: "others"', registry)
         self.assertIn('label: "Commits"', registry)
         self.assertIn('label: "Hotkeys"', registry)
         self.assertIn('label: "Screen to Text"', registry)
@@ -77,6 +78,13 @@ class IntegrationTests(unittest.TestCase):
         self.assertLess(page_definitions.index('label: "Screen to Text"'), page_definitions.index('label: "Commits"'))
         components = (GUI_ROOT / "qml/yesko/PageCompRegistry.qml").read_text(encoding="utf-8")
         self.assertLess(components.index("ScreenToTextPage"), components.index("RepositoryPage"))
+        self.assertIn("OthersPage", components)
+        others = (GUI_ROOT / "qml/yesko/pages/OthersPage.qml").read_text(encoding="utf-8")
+        self.assertIn('text: "Calculator"', others)
+        self.assertIn('text: "15-CALCULATOR"', others)
+        self.assertNotIn("StateLayer", others)
+        self.assertNotIn("TextButton", others)
+        self.assertNotIn("runAction", others)
         self.assertIn('screen_to_text_languages', (ROOT / "src/yesko_control/core.py").read_text(encoding="utf-8"))
         self.assertIn('function indexFor(id: string)', registry)
         self.assertIn('pageId: "repository"', registry)
@@ -350,7 +358,7 @@ class IntegrationTests(unittest.TestCase):
     def test_pagebase_root_children_follow_single_visual_host_contract(self) -> None:
         registry = (GUI_ROOT / "qml/yesko/PageCompRegistry.qml").read_text(encoding="utf-8")
         page_names = re.findall(r"^        Component\s*\{\s*([A-Za-z0-9_]+)\s*\{", registry, re.M)
-        self.assertEqual(len(page_names), 8)
+        self.assertEqual(len(page_names), 9)
         invalid = {"Timer", "Connections", "FolderDialog", "Component", "QtObject", "Instantiator",
                    "ListModel", "Action", "Shortcut", "Process", "FileDialog"}
         for page_name in page_names:

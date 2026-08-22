@@ -20,6 +20,7 @@ required_children = (
     "12-DNS-NETWORK-CONTROL",
     "13-CAELESTIA-CONTROL",
     "14-WALLPAPER-CONTROL",
+    "15-CALCULATOR",
     "7-YESKO-RUNTIME",
 )
 
@@ -55,6 +56,7 @@ screen_to_text = WORKSPACE_ROOT / "3-SCREEN-TO-TEXT"
 touchpad_gestures = WORKSPACE_ROOT / "6-TOUCHPAD-GESTURES"
 yesko_runtime = WORKSPACE_ROOT / "7-YESKO-RUNTIME"
 caelestia_control = WORKSPACE_ROOT / "13-CAELESTIA-CONTROL"
+calculator = WORKSPACE_ROOT / "15-CALCULATOR"
 hotkey_snippets = terminal_hotkeys / "config" / "runtime" / "snippets"
 
 required = (
@@ -115,6 +117,10 @@ required = (
     caelestia_control / "README.md",
     caelestia_control / "config" / "floating-lyrics.json",
     caelestia_control / "patches" / "caelestia-floating-lyrics.patch",
+    calculator / "README.md",
+    calculator / "qml" / "modules" / "launcher" / "items" / "CalcItem.qml",
+    calculator / "plugin" / "src" / "Caelestia" / "qalculator.hpp",
+    calculator / "plugin" / "src" / "Caelestia" / "qalculator.cpp",
 )
 
 pet_pose_names = (
@@ -258,6 +264,8 @@ if path_config["projects"]["yesko_runtime"] != "7-YESKO-RUNTIME":
     raise SystemExit("YESKO-RUNTIME is missing from the central path config")
 if path_config["projects"]["caelestia_control"] != "13-CAELESTIA-CONTROL":
     raise SystemExit("CAELESTIA-CONTROL is missing from the central path config")
+if path_config["projects"]["calculator"] != "15-CALCULATOR":
+    raise SystemExit("CALCULATOR is missing from the central path config")
 expected_routes = [
     "terminal_hotkeys",
     "touchpad_gestures",

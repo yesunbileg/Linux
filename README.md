@@ -19,7 +19,8 @@ YESKO-CONTROL-CENTER/
 ├── 11-SYSTEM-DOCTOR/         system diagnostics backend
 ├── 12-DNS-NETWORK-CONTROL/   DNS policy and failover backend
 ├── 13-CAELESTIA-CONTROL/     lyrics and Caelestia integration backend
-└── 14-WALLPAPER-CONTROL/     wallpaper patch and restore backend
+├── 14-WALLPAPER-CONTROL/     wallpaper patch and restore backend
+└── 15-CALCULATOR/            Caelestia calculator source consolidation
 ```
 
 The backend folders are intentionally siblings of the two presentation

@@ -11,6 +11,7 @@
 | `13-CAELESTIA-CONTROL/` | Floating lyric tear-off patch plus mutable position and visibility state |
 | `14-WALLPAPER-CONTROL/` | Caelestia wallpaper scroll/loop patch, reapply command, isolated tests and archive/restore workflow |
 | `11-SYSTEM-DOCTOR/` | `doc` diagnostics |
+| `15-CALCULATOR/` | Working Caelestia calculator QML item and libqalculate-backed plugin source |
 | `7-YESKO-RUNTIME/` | Atomic Hyprland session cache, session-start hook, and bounded native Unix-socket IPC shared by hotkey and gesture actions |
 
 Outside the workspace, only runtime symlinks, mutable user config, enabled

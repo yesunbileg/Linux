@@ -28,7 +28,8 @@ environment variables for compatibility.
     ├── 11-SYSTEM-DOCTOR/
     ├── 12-DNS-NETWORK-CONTROL/
     ├── 13-CAELESTIA-CONTROL/
-    └── 14-WALLPAPER-CONTROL/
+    ├── 14-WALLPAPER-CONTROL/
+    └── 15-CALCULATOR/
 
 `1-CLI-DESIGN/` is the central terminal entrance and router. It owns only the
 menu, routing, tests, documentation, and installer. It resolves every
@@ -53,6 +54,10 @@ archive/restore workflow, and its project-local command. `11-SYSTEM-DOCTOR/`
 owns `doc` and the shared runtime checks. Syncthing remains an external Web GUI portal, not a Dashboard project
 or direct terminal command. Hyprland only keeps the source line needed to load the project-local
 touchpad state; the small user-service unit is the necessary system integration.
+
+`15-CALCULATOR/` consolidates the currently working Caelestia calculator QML
+item and libqalculate-backed plugin source. It is a source ownership folder;
+the GUI `Others` page only documents its presence and does not launch it.
 
 `7-YESKO-RUNTIME/` owns the UI-independent Hyprland session cache and native IPC
 shared by hotkey and touchpad actions. Session variables are captured once at
