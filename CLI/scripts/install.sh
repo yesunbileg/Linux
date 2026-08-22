@@ -58,9 +58,9 @@ for stale_source in \
   'dofile("/mnt/work/PROJECTS/LINUX/TERMINAL-DASHBOARD/DASHBOARD/hypr/screenshot-hotkeys.lua")' \
   'dofile("/mnt/work/PROJECTS/LINUX/TERMINAL-DASHBOARD/YESKO-RUNTIME/hypr/session-environment.lua")' \
   'dofile("/mnt/work/PROJECTS/YESKO-CONTROL-CENTER/CLI/hypr/screenshot-hotkeys.lua")' \
-  'dofile("/mnt/work/PROJECTS/YESKO-CONTROL-CENTER/CLI/DASHBOARD/hypr/screenshot-hotkeys.lua")' \
-  'dofile("/mnt/work/PROJECTS/YESKO-CONTROL-CENTER/CLI/TERMINAL-HOTKEYS/hypr/text-hotkeys.lua")' \
-  'dofile("/mnt/work/PROJECTS/YESKO-CONTROL-CENTER/CLI/YESKO-RUNTIME/hypr/session-environment.lua")'; do
+  "dofile(\"$WORKSPACE_ROOT/CLI/DASHBOARD/hypr/screenshot-hotkeys.lua\")" \
+  "dofile(\"$WORKSPACE_ROOT/CLI/TERMINAL-HOTKEYS/hypr/text-hotkeys.lua\")" \
+  "dofile(\"$WORKSPACE_ROOT/CLI/YESKO-RUNTIME/hypr/session-environment.lua\")"; do
   if grep -Fxq "$stale_source" "$HYPR_USER_FILE"; then
     temporary_config="$(mktemp "$(dirname "$HYPR_USER_FILE")/.terminal-dashboard-user.XXXXXX")"
     awk -v source="$stale_source" '$0 != source' "$HYPR_USER_FILE" > "$temporary_config"
