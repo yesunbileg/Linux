@@ -10,7 +10,7 @@ from pathlib import Path
 
 
 ROOT = Path(__file__).resolve().parents[1]
-YTD = ROOT.parent / "10-YOUTUBE-DOWNLOADER" / "bin" / "ytd"
+YTD = ROOT.parent / "9-YOUTUBE-DOWNLOADER" / "bin" / "ytd"
 
 loader = importlib.machinery.SourceFileLoader("ytd_test_module", str(YTD))
 spec = importlib.util.spec_from_loader(loader.name, loader)

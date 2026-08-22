@@ -42,7 +42,7 @@ Services settings, that backend does not fall through to the others.
 ## Added YouTube caption path
 
 The `YouTube` action in the Lyrics menu invokes the owned
-`15-CAELESTIA-CONTROL/bin/lyrics-library youtube-captions` helper. It searches the
+`13-CAELESTIA-CONTROL/bin/lyrics-library youtube-captions` helper. It searches the
 first five yt-dlp results, scores artist/title similarity, penalizes karaoke,
 cover, and instrumental results, and refuses a weak match. It prefers authored
 captions, falls back to auto-captions, converts VTT cues to timestamped LRC,

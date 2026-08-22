@@ -20,13 +20,12 @@ Project-owned commands:
 - `6-TOUCHPAD-GESTURES/bin/touchpad-action`
 - `6-TOUCHPAD-GESTURES/src/four_finger_tap.c`
 - `6-TOUCHPAD-GESTURES/bin/four-finger-tap`
-- `10-YOUTUBE-DOWNLOADER/bin/ytd`
-- `11-BATTERY-CONTROL/bin/bat`
-- `11-BATTERY-CONTROL/systemd/yesko-battery-auto-switch*`
-- `13-ZUGEER-ALIGN/bin/zugeer-align`
-- `14-DNS-NETWORK-CONTROL/bin/dnsctl`
-- `16-WALLPAPER-CONTROL/bin/caelestia-reapply-wallpaper-loop`
-- `12-SYSTEM-DOCTOR/bin/doc`
+- `9-YOUTUBE-DOWNLOADER/bin/ytd`
+- `10-BATTERY-CONTROL/bin/bat`
+- `10-BATTERY-CONTROL/systemd/yesko-battery-auto-switch*`
+- `12-DNS-NETWORK-CONTROL/bin/dnsctl`
+- `14-WALLPAPER-CONTROL/bin/caelestia-reapply-wallpaper-loop`
+- `11-SYSTEM-DOCTOR/bin/doc`
 - `7-YESKO-RUNTIME/bin/yesko-hypr-ipc`
 - `7-YESKO-RUNTIME/lib/hyprland-session.sh`
 
@@ -54,24 +53,23 @@ before an action request is sent. Once the complete request is sent, it is never
 retried and there is no second fallback dispatch, even if the acknowledgement
 misses its deadline.
 
-`13-ZUGEER-ALIGN/` owns the PNG-frame alignment command and its image-tool dependency check.
-`11-BATTERY-CONTROL/` owns independent manual 95%/100% and safe 75%/80% limits.
+`10-BATTERY-CONTROL/` owns independent manual 95%/100% and safe 75%/80% limits.
 Its separate `100% → 80% auto` mode is the only mode that arms the small
 root-owned system timer. The timer wakes once per minute; at 100% it shows a
 notification and returns the hardware threshold to 75%/80%.
-`14-DNS-NETWORK-CONTROL/` owns `dnsctl`, the policy template, and rollback state. Its only
+`12-DNS-NETWORK-CONTROL/` owns `dnsctl`, the policy template, and rollback state. Its only
 external surface is the deliberate `/etc/systemd/resolved.conf.d/70-nextdns-primary.conf`
-drop-in managed by `dnsctl` with `sudo`. `15-CAELESTIA-CONTROL/` owns the Media
+drop-in managed by `dnsctl` with `sudo`. `13-CAELESTIA-CONTROL/` owns the Media
 `Lyrics` tear-off, same-surface floating panel, exact 1:1 drag rules, and its
 small JSON state. The panel reuses stock `LyricList.qml` and adds its exact input
 region to the existing drawers surface instead of creating a top-layer window.
 Pointer and panel movement stay 1:1. Release position and visibility are saved
 atomically without a polling process.
-`16-WALLPAPER-CONTROL/` rebuilds a user-local Caelestia tree from
+`14-WALLPAPER-CONTROL/` rebuilds a user-local Caelestia tree from
 the currently installed package source, applies the wallpaper and floating-
 lyrics patches only after compatibility succeeds, and stores rollback
-snapshots under `/mnt/work/ARCHIVE/projects/active/TERMINAL-DASHBOARD/16-WALLPAPER-CONTROL/rollback-snapshots/`.
-`12-SYSTEM-DOCTOR/` owns the diagnostic
+snapshots under `/mnt/work/ARCHIVE/projects/active/TERMINAL-DASHBOARD/14-WALLPAPER-CONTROL/rollback-snapshots/`.
+`11-SYSTEM-DOCTOR/` owns the diagnostic
 command.
 `DASHBOARD/` creates no background process. Hyprland recognizes left/right/up/down
 swipes, and invokes the one-shot helper only after a completed gesture.

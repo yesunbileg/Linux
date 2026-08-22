@@ -37,14 +37,12 @@ try:
         HOTKEY_MODULE,
         OTHER_CHECKLIST_PATH,
         PROJECT_ROOT,
-        SUDO_SESSION_TOOL,
         SYNCTHING_WEB_GUI,
         TOUCHPAD_TOOL,
         WALLPAPER_CONTROL_PROJECT,
         WALLPAPER_TOOL,
         YESKO_AUDIO,
         YT_TOOL,
-        ZUGEER_ALIGN_TOOL,
     )
     from .registry import ROOT_MENU
     from .services.audio import SessionAudio
@@ -80,14 +78,12 @@ except ImportError:
         HOTKEY_MODULE,
         OTHER_CHECKLIST_PATH,
         PROJECT_ROOT,
-        SUDO_SESSION_TOOL,
         SYNCTHING_WEB_GUI,
         TOUCHPAD_TOOL,
         WALLPAPER_CONTROL_PROJECT,
         WALLPAPER_TOOL,
         YESKO_AUDIO,
         YT_TOOL,
-        ZUGEER_ALIGN_TOOL,
     )
     from registry import ROOT_MENU  # type: ignore[no-redef]
     from services.audio import SessionAudio  # type: ignore[no-redef]
@@ -846,9 +842,9 @@ class Dashboard:
                     "TERMINAL-DASHBOARD",
                     [
                         ("↑ / ↓", "Tool эсвэл portal сонгоно"),
-                        ("1–8 / W / 0", "Дугаараар шууд нээнэ (W = Sync, 0 = AI)"),
+                        ("1–6 / W / 0", "Дугаараар шууд нээнэ (W = Sync, 0 = AI)"),
                         ("Enter / →", "Сонгосныг нээнэ"),
-                        ("D", "Системийн эмчийг нээнэ"),
+                        ("D", "System Doctor-ийг нээнэ"),
                         ("M", "Хөгжмийг pause/resume хийнэ"),
                         ("Esc", "YESKO-оос гарна"),
                     ],
@@ -885,14 +881,8 @@ class Dashboard:
                 branded=False,
             ),
             "battery_control": self.battery_menu,
-            "zugeer_align": lambda: self.run_cooked(
-                "ZUGEER-ALIGN",
-                [str(ZUGEER_ALIGN_TOOL)],
-                pet_pose="side",
-            ),
             "dns_network_control": self.dns_menu,
             "caelestia": self.caelestia_menu,
-            "sudo_session_control": self.sudo_session_menu,
             "syncthing": self.open_syncthing_web_gui,
             "ai": self.ai_menu,
         }
@@ -901,101 +891,6 @@ class Dashboard:
         except KeyError as error:
             raise DashboardError(f"Unknown Dashboard route: {route}") from error
         handler()
-
-    def sudo_session_menu(self) -> None:
-        selected = 0
-        options = [
-            MenuItem("STATUS", "Sudo cache болон YESKO timeout тохиргоог prompt-гүй харна"),
-            MenuItem("5 МИНУТ", "Дараагийн sudo login-оос хойш cache 5 минут хүчинтэй"),
-            MenuItem("15 МИНУТ", "Дараагийн sudo login-оос хойш cache 15 минут хүчинтэй"),
-            MenuItem("30 МИНУТ", "Дараагийн sudo login-оос хойш cache 30 минут хүчинтэй"),
-            MenuItem("ОДОО LOCK", "Одоогийн terminal-ийн sudo cache-г шууд цэвэрлэнэ"),
-            MenuItem("SYSTEM DEFAULT", "YESKO timeout policy-г устгаж system default руу буцна"),
-        ]
-        actions: list[tuple[str, str | None]] = [
-            ("status", None),
-            ("set", "5"),
-            ("set", "15"),
-            ("set", "30"),
-            ("lock", None),
-            ("reset", None),
-        ]
-
-        while True:
-            _height, width = self.terminal.size()
-            detail_lines = menu_detail_lines(options, selected, width)
-            lines = branded_page(
-                page_header(
-                    "SUDO-SESSION-CONTROL",
-                    path=("Нүүр", "Sudo Session"),
-                    helper="Password хадгалахгүй; зөвхөн sudo cache-ийн хугацаа болон lock-г удирдана.",
-                    width=width,
-                )
-                + menu_lines(options, selected, width)
-                + [*detail_lines, nav_footer(action="Ажиллуулах")]
-            )
-            self.terminal.draw(
-                lines,
-                pet_path=PET_POSES["question"],
-                footer_lines=1,
-                above_divider_lines=len(detail_lines),
-            )
-            event, value = self.terminal.read_event()
-
-            if event == "up":
-                selected = (selected - 1) % len(options)
-            elif event == "down":
-                selected = (selected + 1) % len(options)
-            elif event == "text" and value in {"1", "2", "3", "4", "5", "6"}:
-                selected = int(value) - 1
-                self.run_sudo_session_action(*actions[selected])
-            elif event in {"enter", "right"}:
-                self.run_sudo_session_action(*actions[selected])
-            elif event == "left":
-                return
-            elif event == "text" and value == "?":
-                self.show_help(
-                    "SUDO-SESSION-CONTROL",
-                    [
-                        ("↑ / ↓", "Action сонгоно"),
-                        ("1–6", "Action-ийг дугаараар ажиллуулна"),
-                        ("Enter / →", "Сонгосон action-ийг ажиллуулна"),
-                        ("←", "Нүүр рүү буцна"),
-                        ("Esc", "YESKO-оос гарна"),
-                    ],
-                )
-
-    def run_sudo_session_action(self, action: str, value: str | None) -> None:
-        if action == "status":
-            self.run_output_viewer(
-                "SUDO-SESSION-CONTROL · Status",
-                [str(SUDO_SESSION_TOOL), "status"],
-                pet_pose="question",
-            )
-            return
-
-        commands = {
-            ("set", "5"): [str(SUDO_SESSION_TOOL), "set", "5"],
-            ("set", "15"): [str(SUDO_SESSION_TOOL), "set", "15"],
-            ("set", "30"): [str(SUDO_SESSION_TOOL), "set", "30"],
-            ("lock", None): [str(SUDO_SESSION_TOOL), "lock"],
-            ("reset", None): [str(SUDO_SESSION_TOOL), "reset"],
-        }
-        command = commands[(action, value)]
-        description = {
-            ("set", "5"): "Sudo cache timeout-г 5 минут болгоно. Энэ нь зөвхөн таны user-д хамаарна.",
-            ("set", "15"): "Sudo cache timeout-г 15 минут болгоно. Энэ нь зөвхөн таны user-д хамаарна.",
-            ("set", "30"): "Sudo cache timeout-г 30 минут болгоно. Энэ нь зөвхөн таны user-д хамаарна.",
-            ("lock", None): "Одоогийн terminal-ийн sudo cache-г даруй түгжинэ.",
-            ("reset", None): "YESKO-ийн sudo timeout policy-г устгаж system default руу буцна.",
-        }[(action, value)]
-        if not self.confirm_action("SUDO-SESSION-CONTROL", description):
-            return
-        self.run_cooked(
-            "SUDO-SESSION-CONTROL",
-            command,
-            pet_pose="question",
-        )
 
     def confirm_action(
         self,
@@ -1624,7 +1519,6 @@ direct terminal commands:
   tpg    TOUCHPAD-GESTURES
   ytd    YOUTUBE-DOWNLOADER
   bat    BATTERY-CONTROL
-  zugeer-align  ZUGEER-ALIGN
   dnsctl DNS-NETWORK-CONTROL
   caelestia-reapply-wallpaper-loop  WALLPAPER-CONTROL
   doc    SYSTEM-DOCTOR
@@ -1659,10 +1553,8 @@ def self_test() -> int:
     assert YT_TOOL.name == "ytd"
     assert BATTERY_TOOL.name == "bat"
     assert DOCTOR_TOOL.name == "doc"
-    assert ZUGEER_ALIGN_TOOL.name == "zugeer-align"
     assert DNS_TOOL.name == "dnsctl"
     assert WALLPAPER_TOOL.name == "caelestia-reapply-wallpaper-loop"
-    assert SUDO_SESSION_TOOL.name == "sudo-session"
     assert OTHER_CHECKLIST_PATH.name == "other-checklist.json"
     assert SYNCTHING_WEB_GUI == "http://127.0.0.1:8384"
     assert YESKO_AUDIO.suffix == ".m4a"

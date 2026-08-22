@@ -13,7 +13,7 @@ MENU_SCREENS = {
     ROOT / "src" / "yesko_dashboard" / "dashboard.py": "BATTERY-CONTROL",
     WORKSPACE / "5-HOTKEY-TO-TEXT" / "lib" / "yesko" / "hotkey.py": "HOTKEY-TO-TEXT",
     WORKSPACE / "6-TOUCHPAD-GESTURES" / "lib" / "touchpad_gestures.py": "TOUCHPAD-GESTURES",
-    WORKSPACE / "10-YOUTUBE-DOWNLOADER" / "bin" / "ytd": "YOUTUBE-DOWNLOADER",
+    WORKSPACE / "9-YOUTUBE-DOWNLOADER" / "bin" / "ytd": "YOUTUBE-DOWNLOADER",
 }
 
 for path, name in MENU_SCREENS.items():

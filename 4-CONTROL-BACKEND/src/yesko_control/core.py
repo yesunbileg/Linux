@@ -166,7 +166,6 @@ def _action_human_summary(payload: Mapping[str, Any]) -> str:
             ("media", "library_youtube"): "YouTube captions saved as lyrics.",
             ("media", "library_save"): "Selected lyrics saved locally.",
             ("media", "library_open"): "Lyrics library opened.",
-            ("tools", "align"): "Frame alignment completed.",
             ("tools", "screen_to_text"): "Screen to Text capture started.",
             ("tools", "install_screen_text_language"): "Language installer opened.",
             ("updates", "backup"): "Safety backup created.",
@@ -700,7 +699,7 @@ def tools_status() -> dict[str, Any]:
                 line.strip() for line in language_result.stdout.splitlines()
                 if re.fullmatch(r"[a-z]{3}(?:_[a-z]{4})?", line.strip())
             })
-    tools = {name: Path(_command(name)).exists() for name in ("align", "doctor")}
+    tools = {"doctor": Path(_command("doctor")).exists()}
     tools.update(
         syncthing=shutil.which("syncthing") is not None,
         codex=shutil.which("codex") is not None,
@@ -712,7 +711,7 @@ def tools_status() -> dict[str, Any]:
         terminal=(shutil.which("foot") or shutil.which("kitty")) is not None,
     )
     tools["ai_cli"] = any(tools[name] for name in ("codex", "claude", "gemini"))
-    required_ok = all(tools[name] for name in ("align", "doctor"))
+    required_ok = tools["doctor"]
     return {
         "ok": required_ok,
         "module": "tools",
@@ -736,7 +735,7 @@ def _diagnostic_module(label: str) -> str | None:
         "power": ("power", "battery", "charge", "charging"),
         "network": ("network", "dns", "resolver", "internet"),
         "maintenance": ("maintenance", "update", "updates", "overlay", "integration", "caelestia", "quickshell", "backup", "rollback"),
-        "tools": ("tools", "tool", "syncthing", "codex", "claude", "gemini", "align"),
+        "tools": ("tools", "tool", "syncthing", "codex", "claude", "gemini"),
         "core": ("core", "overall", "system", "yesko"),
     }
     for module, terms in groups.items():
@@ -1182,28 +1181,6 @@ def task_command(module: str, name: str, params: Mapping[str, str]) -> list[str]
         output = params.get("output", str(Path.home() / "Downloads"))
         Path(output).expanduser().mkdir(parents=True, exist_ok=True)
         return [_command("downloader"), "--mode", mode, "--extras", extras, "--output", str(Path(output).expanduser()), "--yes", url]
-    if module == "tools" and name == "align":
-        source = _validate_path(params.get("source", ""))
-        command = [_command("align")]
-        anchor = params.get("anchor", "center")
-        if anchor not in {"left", "center"}:
-            raise ControlError("invalid alignment anchor")
-        command += ["--anchor", anchor]
-        for key, flag in (("anchor_x", "--anchor-x"), ("foot_line", "--foot-line"), ("range", "--range"), ("fps", "--fps")):
-            value = params.get(key)
-            if value:
-                if key in {"anchor_x", "foot_line", "fps"} and not re.fullmatch(r"\d+", value):
-                    raise ControlError(f"{key} must be a positive integer")
-                if key == "range" and not re.fullmatch(r"\d+:\d+", value):
-                    raise ControlError("range must use start:end")
-                command += [flag, value]
-        preset = params.get("preset")
-        if preset:
-            if preset != "jump":
-                raise ControlError("invalid alignment preset")
-            command += ["--preset", preset]
-        command.append(source)
-        return command
     if module == "health" and name == "full":
         return [_command("doctor"), "--full"]
     if module == "health" and name == "touchpad":

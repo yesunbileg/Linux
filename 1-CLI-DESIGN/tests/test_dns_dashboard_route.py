@@ -51,7 +51,7 @@ os.close(slave_fd)
 
 try:
     read_until(master_fd, b"TERMINAL-DASHBOARD")
-    os.write(master_fd, b"6")
+    os.write(master_fd, b"5")
     dns_screen = read_until(master_fd, b"DNS-NETWORK-CONTROL")
     if b"Quad9 readiness" not in dns_screen or b"Rollback" not in dns_screen:
         raise SystemExit("DNS menu did not expose readiness and rollback actions")
@@ -72,4 +72,4 @@ finally:
         process.wait(timeout=3)
     os.close(master_fd)
 
-print("PASS: Dashboard opens DNS as 6 and AI as 0")
+print("PASS: Dashboard opens DNS as 5 and AI as 0")

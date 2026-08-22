@@ -65,6 +65,6 @@ Noninteractive шалгалт:
 
     tests/test_lyrics_library.py
 
-`16-WALLPAPER-CONTROL/bin/caelestia-reapply-wallpaper-loop` нь package update-ийн
+`14-WALLPAPER-CONTROL/bin/caelestia-reapply-wallpaper-loop` нь package update-ийн
 дараа wallpaper болон floating-lyrics patch-ийг хамтад нь compatibility шалгаж,
 local Caelestia tree-д хэрэглэнэ.

@@ -11,8 +11,8 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 WORKSPACE_ROOT = ROOT.parent
-TOOL = WORKSPACE_ROOT / "14-DNS-NETWORK-CONTROL" / "bin" / "dnsctl"
-TEMPLATE = WORKSPACE_ROOT / "14-DNS-NETWORK-CONTROL" / "systemd" / "70-nextdns-primary.conf"
+TOOL = WORKSPACE_ROOT / "12-DNS-NETWORK-CONTROL" / "bin" / "dnsctl"
+TEMPLATE = WORKSPACE_ROOT / "12-DNS-NETWORK-CONTROL" / "systemd" / "70-nextdns-primary.conf"
 
 
 def run(action: str, env: dict[str, str]) -> str:

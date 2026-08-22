@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Exercise 12-SYSTEM-DOCTOR's read-only health-check classifications."""
+"""Exercise 11-SYSTEM-DOCTOR's read-only health-check classifications."""
 
 from __future__ import annotations
 
@@ -10,12 +10,12 @@ from pathlib import Path
 
 
 ROOT = Path(__file__).resolve().parents[1]
-DOCTOR = ROOT.parent / "12-SYSTEM-DOCTOR" / "bin" / "doc"
+DOCTOR = ROOT.parent / "11-SYSTEM-DOCTOR" / "bin" / "doc"
 
 loader = importlib.machinery.SourceFileLoader("system_doctor_test", str(DOCTOR))
 spec = importlib.util.spec_from_loader(loader.name, loader)
 if spec is None:
-    raise SystemExit("Could not load 12-SYSTEM-DOCTOR")
+    raise SystemExit("Could not load 11-SYSTEM-DOCTOR")
 module = importlib.util.module_from_spec(spec)
 sys.modules[spec.name] = module
 loader.exec_module(module)
@@ -92,7 +92,6 @@ for required_probe in (
     "--hotkey-test",
     "Battery hardware read",
     "100% to 80% auto-switch timer",
-    "ZUGEER-ALIGN self-test",
     "DNS control self-test",
     "DNS control status",
     "Wallpaper control self-test",

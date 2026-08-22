@@ -14,15 +14,12 @@ YESKO-CONTROL-CENTER/
 ├── 6-TOUCHPAD-GESTURES/      gesture backend
 ├── 7-YESKO-RUNTIME/          shared Hyprland session/IPC runtime
 ├── 8-SYNCTHING-MANAGER/      Syncthing terminal backend
-├── 9-CANVAS-TREE-UPDATER/    Obsidian canvas tree backend
-├── 10-YOUTUBE-DOWNLOADER/    video/audio download backend
-├── 11-BATTERY-CONTROL/       battery limit and auto-switch backend
-├── 12-SYSTEM-DOCTOR/         system diagnostics backend
-├── 13-ZUGEER-ALIGN/          PNG frame alignment backend
-├── 14-DNS-NETWORK-CONTROL/   DNS policy and failover backend
-├── 15-CAELESTIA-CONTROL/     lyrics and Caelestia integration backend
-├── 16-WALLPAPER-CONTROL/     wallpaper patch and restore backend
-└── 17-SUDO-SESSION-CONTROL/  sudo-cache policy backend
+├── 9-YOUTUBE-DOWNLOADER/     video/audio download backend
+├── 10-BATTERY-CONTROL/       battery limit and auto-switch backend
+├── 11-SYSTEM-DOCTOR/         system diagnostics backend
+├── 12-DNS-NETWORK-CONTROL/   DNS policy and failover backend
+├── 13-CAELESTIA-CONTROL/     lyrics and Caelestia integration backend
+└── 14-WALLPAPER-CONTROL/     wallpaper patch and restore backend
 ```
 
 The backend folders are intentionally siblings of the two presentation

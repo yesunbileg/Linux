@@ -23,15 +23,12 @@ environment variables for compatibility.
     ├── 6-TOUCHPAD-GESTURES/
     ├── 7-YESKO-RUNTIME/
     ├── 8-SYNCTHING-MANAGER/
-    ├── 9-CANVAS-TREE-UPDATER/
-    ├── 10-YOUTUBE-DOWNLOADER/
-    ├── 11-BATTERY-CONTROL/
-    ├── 12-SYSTEM-DOCTOR/
-    ├── 13-ZUGEER-ALIGN/
-    ├── 14-DNS-NETWORK-CONTROL/
-    ├── 15-CAELESTIA-CONTROL/
-    ├── 16-WALLPAPER-CONTROL/
-    └── 17-SUDO-SESSION-CONTROL/
+    ├── 9-YOUTUBE-DOWNLOADER/
+    ├── 10-BATTERY-CONTROL/
+    ├── 11-SYSTEM-DOCTOR/
+    ├── 12-DNS-NETWORK-CONTROL/
+    ├── 13-CAELESTIA-CONTROL/
+    └── 14-WALLPAPER-CONTROL/
 
 `1-CLI-DESIGN/` is the central terminal entrance and router. It owns only the
 menu, routing, tests, documentation, and installer. It resolves every
@@ -46,22 +43,16 @@ files through `yesko_dashboard.paths` and `yesko_dashboard.registry`.
 `5-HOTKEY-TO-TEXT/` owns `thk`, `hotkey.py`, and Alt text hotkeys.
 `6-TOUCHPAD-GESTURES/` owns `tpg`, the native three-finger swipe templates, the
 four-finger Enter reader source and binary, mutable runtime state, and the
-one-shot action helper. `13-ZUGEER-ALIGN/` owns `zugeer-align`, which aligns transparent
-PNG sprite frames without overwriting source files. `14-DNS-NETWORK-CONTROL/` owns `dnsctl`
+one-shot action helper. `12-DNS-NETWORK-CONTROL/` owns `dnsctl`
 and its project-local rollback snapshot; the managed `systemd-resolved` drop-in in
-`/etc` is the required system integration. `15-CAELESTIA-CONTROL/` owns the
+`/etc` is the required system integration. `13-CAELESTIA-CONTROL/` owns the
 floating lyric tear-off, exact 1:1 drag behavior, and saved position state.
-`16-WALLPAPER-CONTROL/` owns the Caelestia wallpaper scroll/loop patch, applies
+`14-WALLPAPER-CONTROL/` owns the Caelestia wallpaper scroll/loop patch, applies
 both Caelestia patches, and owns compatibility checks, isolated tests,
-archive/restore workflow, and its project-local command. `12-SYSTEM-DOCTOR/`
+archive/restore workflow, and its project-local command. `11-SYSTEM-DOCTOR/`
 owns `doc` and the shared runtime checks. Syncthing remains an external Web GUI portal, not a Dashboard project
 or direct terminal command. Hyprland only keeps the source line needed to load the project-local
 touchpad state; the small user-service unit is the necessary system integration.
-
-`17-SUDO-SESSION-CONTROL/` owns `sudo-session`. It manages the current user's
-validated sudo authentication-cache timeout, can lock the current terminal
-cache immediately, and can restore the existing system default. It never
-stores a password.
 
 `7-YESKO-RUNTIME/` owns the UI-independent Hyprland session cache and native IPC
 shared by hotkey and touchpad actions. Session variables are captured once at

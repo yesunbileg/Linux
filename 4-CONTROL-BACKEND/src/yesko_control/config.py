@@ -21,7 +21,6 @@ REQUIRED_COMMANDS = (
     "battery",
     "dns",
     "doctor",
-    "align",
     "lyrics_library",
     "screen_to_text",
 )

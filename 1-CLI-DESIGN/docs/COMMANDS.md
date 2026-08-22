@@ -1,21 +1,5 @@
 # Commands
 
-## Sudo session control
-
-Show the cache state without prompting for a password:
-
-    sudo-session status
-
-Set this user's sudo authentication-cache timeout, immediately lock the active
-terminal cache, or return to the system default:
-
-    sudo-session set 15
-    sudo-session lock
-    sudo-session reset
-
-`sudo-session` never stores a password. `set` and `reset` authenticate through
-sudo only to validate and update the YESKO-owned `/etc/sudoers.d` policy.
-
 ## Hotkey diagnostics
 
 Check the live hotkey configuration and its one-shot Hyprland session bridge
@@ -56,13 +40,13 @@ List and restore archived local shells:
     caelestia-reapply-wallpaper-loop --restore
     caelestia-reapply-wallpaper-loop --restore BACKUP_ID
 
-The source command belongs to `16-WALLPAPER-CONTROL/`.
+The source command belongs to `14-WALLPAPER-CONTROL/`.
 `~/.local/bin/caelestia-reapply-wallpaper-loop` must be a symlink to that
 project-owned source.
 
 Floating lyric position and visibility are stored in:
 
-    15-CAELESTIA-CONTROL/config/floating-lyrics.json
+    13-CAELESTIA-CONTROL/config/floating-lyrics.json
 
 They can be reset or hidden from
 `yesko → OWN TOOLS → CAELESTIA → FLOATING-LYRICS`; drag movement is fixed 1:1.

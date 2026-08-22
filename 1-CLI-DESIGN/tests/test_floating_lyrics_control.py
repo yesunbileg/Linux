@@ -47,7 +47,7 @@ for relative in (
     assert not (LOCAL / relative).exists(), relative
 
 reapply = (
-    TERMINAL_WORKSPACE / "16-WALLPAPER-CONTROL/bin/caelestia-reapply-wallpaper-loop"
+    TERMINAL_WORKSPACE / "14-WALLPAPER-CONTROL/bin/caelestia-reapply-wallpaper-loop"
 ).read_text(encoding="utf-8")
 assert "caelestia-floating-lyrics.patch" not in reapply
 

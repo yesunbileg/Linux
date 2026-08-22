@@ -32,7 +32,7 @@ both the wallpaper and floating-lyrics patches, and does not modify
 
 The previous local shell is archived under:
 
-    /mnt/work/ARCHIVE/projects/active/TERMINAL-DASHBOARD/16-WALLPAPER-CONTROL/rollback-snapshots/
+    /mnt/work/ARCHIVE/projects/active/TERMINAL-DASHBOARD/14-WALLPAPER-CONTROL/rollback-snapshots/
 
 When compatibility fails, keep the current local shell. Update and test the
 project-owned patch instead of forcing it.

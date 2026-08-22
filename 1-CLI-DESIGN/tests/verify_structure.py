@@ -12,17 +12,14 @@ required_children = (
     "4-CONTROL-BACKEND",
     "3-SCREEN-TO-TEXT",
     "8-SYNCTHING-MANAGER",
-    "9-CANVAS-TREE-UPDATER",
     "5-HOTKEY-TO-TEXT",
     "6-TOUCHPAD-GESTURES",
-    "10-YOUTUBE-DOWNLOADER",
-    "11-BATTERY-CONTROL",
-    "12-SYSTEM-DOCTOR",
-    "13-ZUGEER-ALIGN",
-    "14-DNS-NETWORK-CONTROL",
-    "15-CAELESTIA-CONTROL",
-    "16-WALLPAPER-CONTROL",
-    "17-SUDO-SESSION-CONTROL",
+    "9-YOUTUBE-DOWNLOADER",
+    "10-BATTERY-CONTROL",
+    "11-SYSTEM-DOCTOR",
+    "12-DNS-NETWORK-CONTROL",
+    "13-CAELESTIA-CONTROL",
+    "14-WALLPAPER-CONTROL",
     "7-YESKO-RUNTIME",
 )
 
@@ -30,6 +27,14 @@ for name in required_children:
     path = WORKSPACE_ROOT / name
     if not path.is_dir() or path.is_symlink():
         raise SystemExit(f"Missing physical workspace project: {path}")
+
+for removed_name in (
+    "9-CANVAS-TREE-UPDATER",
+    "13-ZUGEER-ALIGN",
+    "17-SUDO-SESSION-CONTROL",
+):
+    if (WORKSPACE_ROOT / removed_name).exists():
+        raise SystemExit(f"Removed workspace project remains: {WORKSPACE_ROOT / removed_name}")
 
 for legacy_name in (
     "Text-Hotkeys",
@@ -49,7 +54,7 @@ terminal_hotkeys = WORKSPACE_ROOT / "5-HOTKEY-TO-TEXT"
 screen_to_text = WORKSPACE_ROOT / "3-SCREEN-TO-TEXT"
 touchpad_gestures = WORKSPACE_ROOT / "6-TOUCHPAD-GESTURES"
 yesko_runtime = WORKSPACE_ROOT / "7-YESKO-RUNTIME"
-caelestia_control = WORKSPACE_ROOT / "15-CAELESTIA-CONTROL"
+caelestia_control = WORKSPACE_ROOT / "13-CAELESTIA-CONTROL"
 hotkey_snippets = terminal_hotkeys / "config" / "runtime" / "snippets"
 
 required = (
@@ -68,7 +73,6 @@ required = (
     ROOT / "tests" / "test_doctor_loading_feedback.py",
     ROOT / "tests" / "test_caelestia_dashboard_route.py",
     ROOT / "tests" / "test_floating_lyrics_control.py",
-    ROOT / "tests" / "test_sudo_dashboard_route.py",
     ROOT / "assets" / "pet" / "source" / "sprite-sheet.png",
     ROOT / "assets" / "audio" / "session.m4a",
     ROOT / "config" / "runtime" / "other-checklist.json",
@@ -100,17 +104,14 @@ required = (
     touchpad_gestures / "config" / "runtime" / "touchpad-gestures.lua",
     touchpad_gestures / "config" / "runtime" / "four-finger-tap.conf",
     touchpad_gestures / "lib" / "touchpad_gestures.py",
-    WORKSPACE_ROOT / "10-YOUTUBE-DOWNLOADER" / "bin" / "ytd",
-    WORKSPACE_ROOT / "11-BATTERY-CONTROL" / "bin" / "bat",
-    WORKSPACE_ROOT / "12-SYSTEM-DOCTOR" / "bin" / "doc",
-    WORKSPACE_ROOT / "13-ZUGEER-ALIGN" / "bin" / "zugeer-align",
-    WORKSPACE_ROOT / "14-DNS-NETWORK-CONTROL" / "bin" / "dnsctl",
-    WORKSPACE_ROOT / "14-DNS-NETWORK-CONTROL" / "systemd" / "70-nextdns-primary.conf",
-    WORKSPACE_ROOT / "17-SUDO-SESSION-CONTROL" / "bin" / "sudo-session",
-    WORKSPACE_ROOT / "17-SUDO-SESSION-CONTROL" / "README.md",
-    WORKSPACE_ROOT / "16-WALLPAPER-CONTROL" / "bin" / "caelestia-reapply-wallpaper-loop",
-    WORKSPACE_ROOT / "16-WALLPAPER-CONTROL" / "patches" / "caelestia-wallpaper-scroll-loop.patch",
-    WORKSPACE_ROOT / "16-WALLPAPER-CONTROL" / "tests" / "test_wallpaper_control.sh",
+    WORKSPACE_ROOT / "9-YOUTUBE-DOWNLOADER" / "bin" / "ytd",
+    WORKSPACE_ROOT / "10-BATTERY-CONTROL" / "bin" / "bat",
+    WORKSPACE_ROOT / "11-SYSTEM-DOCTOR" / "bin" / "doc",
+    WORKSPACE_ROOT / "12-DNS-NETWORK-CONTROL" / "bin" / "dnsctl",
+    WORKSPACE_ROOT / "12-DNS-NETWORK-CONTROL" / "systemd" / "70-nextdns-primary.conf",
+    WORKSPACE_ROOT / "14-WALLPAPER-CONTROL" / "bin" / "caelestia-reapply-wallpaper-loop",
+    WORKSPACE_ROOT / "14-WALLPAPER-CONTROL" / "patches" / "caelestia-wallpaper-scroll-loop.patch",
+    WORKSPACE_ROOT / "14-WALLPAPER-CONTROL" / "tests" / "test_wallpaper_control.sh",
     caelestia_control / "README.md",
     caelestia_control / "config" / "floating-lyrics.json",
     caelestia_control / "patches" / "caelestia-floating-lyrics.patch",
@@ -153,8 +154,8 @@ for path in (
     ROOT / "src" / "yesko_dashboard" / "services" / "launcher.py",
     terminal_hotkeys / "lib" / "yesko" / "hotkey.py",
     touchpad_gestures / "lib" / "touchpad_gestures.py",
-    WORKSPACE_ROOT / "10-YOUTUBE-DOWNLOADER" / "bin" / "ytd",
-    WORKSPACE_ROOT / "12-SYSTEM-DOCTOR" / "bin" / "doc",
+    WORKSPACE_ROOT / "9-YOUTUBE-DOWNLOADER" / "bin" / "ytd",
+    WORKSPACE_ROOT / "11-SYSTEM-DOCTOR" / "bin" / "doc",
 ):
     source = path.read_text(encoding="utf-8")
     tree = ast.parse(source)
@@ -255,17 +256,15 @@ tool_registry_source = (ROOT / "config" / "tools.json").read_text(encoding="utf-
 
 if path_config["projects"]["yesko_runtime"] != "7-YESKO-RUNTIME":
     raise SystemExit("YESKO-RUNTIME is missing from the central path config")
-if path_config["projects"]["caelestia_control"] != "15-CAELESTIA-CONTROL":
+if path_config["projects"]["caelestia_control"] != "13-CAELESTIA-CONTROL":
     raise SystemExit("CAELESTIA-CONTROL is missing from the central path config")
 expected_routes = [
     "terminal_hotkeys",
     "touchpad_gestures",
     "youtube_downloader",
     "battery_control",
-    "zugeer_align",
     "dns_network_control",
     "caelestia",
-    "sudo_session_control",
     "syncthing",
     "ai",
 ]
@@ -279,11 +278,8 @@ for token in (
     "YOUTUBE-DOWNLOADER",
     "BATTERY-CONTROL",
     "SYSTEM-DOCTOR",
-    "ZUGEER-ALIGN",
     "DNS-NETWORK-CONTROL",
     "DNS_TOOL",
-    "SUDO-SESSION-CONTROL",
-    "SUDO_SESSION_TOOL",
     "WALLPAPER_CONTROL_PROJECT",
     "WALLPAPER_TOOL",
     "FLOATING_LYRICS_STATE_PATH",
@@ -307,7 +303,6 @@ for token in (
     '"tpg"',
     '"ytd"',
     '"bat"',
-    '"zugeer-align"',
     '"dnsctl"',
     '"web"',
 ):
@@ -336,7 +331,7 @@ if "MODULES_DIR" in dashboard:
 for component_source in (
     terminal_hotkeys / "lib" / "yesko" / "hotkey.py",
     touchpad_gestures / "lib" / "touchpad_gestures.py",
-    WORKSPACE_ROOT / "10-YOUTUBE-DOWNLOADER" / "bin" / "ytd",
+    WORKSPACE_ROOT / "9-YOUTUBE-DOWNLOADER" / "bin" / "ytd",
 ):
     if "yesko_dashboard.branding" not in component_source.read_text(encoding="utf-8"):
         raise SystemExit(f"Component does not reuse Dashboard branding: {component_source}")

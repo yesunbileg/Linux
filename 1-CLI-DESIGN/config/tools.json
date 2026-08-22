@@ -37,15 +37,6 @@
   },
   {
     "shortcut": "5",
-    "title": "ZUGEER-ALIGN",
-    "command": "zugeer-align",
-    "description": "PNG frame-үүдийг тэгшилнэ",
-    "emoji": "📐",
-    "section": "tool",
-    "route": "zugeer_align"
-  },
-  {
-    "shortcut": "6",
     "title": "DNS-NETWORK-CONTROL",
     "command": "dnsctl",
     "description": "NextDNS DoT + Quad9 төлөв",
@@ -54,22 +45,13 @@
     "route": "dns_network_control"
   },
   {
-    "shortcut": "7",
+    "shortcut": "6",
     "title": "CAELESTIA",
     "command": "folder",
     "description": "Caelestia хэрэгслүүдийн folder",
     "emoji": "🖼️",
     "section": "tool",
     "route": "caelestia"
-  },
-  {
-    "shortcut": "8",
-    "title": "SUDO-SESSION-CONTROL",
-    "command": "sudo-session",
-    "description": "Sudo cache timeout / lock",
-    "emoji": "🔐",
-    "section": "tool",
-    "route": "sudo_session_control"
   },
   {
     "shortcut": "W",

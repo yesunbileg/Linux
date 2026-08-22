@@ -4,4 +4,4 @@ After=systemd-resolved.service
 
 [Service]
 Type=oneshot
-ExecStart=/mnt/work/PROJECTS/YESKO-CONTROL-CENTER/14-DNS-NETWORK-CONTROL/bin/dnsctl fallback-probe
+ExecStart=/mnt/work/PROJECTS/YESKO-CONTROL-CENTER/12-DNS-NETWORK-CONTROL/bin/dnsctl fallback-probe

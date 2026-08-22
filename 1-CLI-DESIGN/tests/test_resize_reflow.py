@@ -68,10 +68,10 @@ try:
         raise SystemExit("Initial narrow render lost its portal, footer, or selected cyan style")
     assert_footer_at_bottom(initial, 27)
 
-    os.write(master_fd, b"\x1b[B" * 4)
-    compact_detail = read_until(master_fd, b"PNG frame")
+    os.write(master_fd, b"5")
+    compact_detail = read_until(master_fd, b"Esc ")
     compact_frame = compact_detail[compact_detail.rfind(CLEAR_SCREEN) :]
-    detail = compact_frame.find(b"PNG frame")
+    detail = compact_frame.find(b"NextDNS DoT")
     divider = compact_frame.find("─".encode(), detail)
     footer = compact_frame.find(b"Esc ", divider)
     if not (detail >= 0 and detail < divider < footer):

@@ -3,8 +3,8 @@ __pycache__/
 *.swp
 .DS_Store
 /2-GUI-DESIGN/
-/14-DNS-NETWORK-CONTROL/state/last-dropin.state
-/15-CAELESTIA-CONTROL/config/.*
-/15-CAELESTIA-CONTROL/config/floating-lyrics.json.*
+/12-DNS-NETWORK-CONTROL/state/last-dropin.state
+/13-CAELESTIA-CONTROL/config/.*
+/13-CAELESTIA-CONTROL/config/floating-lyrics.json.*
 /4-CONTROL-BACKEND/data/*.json
 /6-TOUCHPAD-GESTURES/runtime/

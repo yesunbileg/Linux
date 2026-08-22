@@ -66,7 +66,7 @@ with tempfile.TemporaryDirectory(prefix="yesko-other-test.") as directory:
 
     try:
         wait_for(b"TERMINAL-DASHBOARD")
-        os.write(master, b"7")
+        os.write(master, b"6")
         wait_for(b"CAELESTIA")
         os.write(master, b"3")
         wait_for(b"Space ON/OFF")

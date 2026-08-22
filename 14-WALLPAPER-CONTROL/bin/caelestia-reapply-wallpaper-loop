@@ -7,7 +7,7 @@ project_root="$(cd -- "$(dirname -- "$script_path")/.." && pwd -P)"
 stock="${CAELESTIA_STOCK_DIR:-/etc/xdg/quickshell/caelestia}"
 local="${CAELESTIA_LOCAL_DIR:-${XDG_CONFIG_HOME:-$HOME/.config}/quickshell/caelestia}"
 patch_file="${YESKO_WALLPAPER_PATCH:-$project_root/patches/caelestia-wallpaper-scroll-loop.patch}"
-archive_root="${YESKO_ARCHIVE_ROOT:-/mnt/work/ARCHIVE/projects/active/TERMINAL-DASHBOARD/16-WALLPAPER-CONTROL/rollback-snapshots}"
+archive_root="${YESKO_ARCHIVE_ROOT:-/mnt/work/ARCHIVE/projects/active/TERMINAL-DASHBOARD/14-WALLPAPER-CONTROL/rollback-snapshots}"
 relative="modules/launcher/WallpaperList.qml"
 skip_restart="${YESKO_NO_RESTART:-0}"
 
@@ -340,7 +340,7 @@ status_action() {
 self_test() {
     bash -n "$0"
 
-    [[ "$project_root" == */16-WALLPAPER-CONTROL ]] ||
+    [[ "$project_root" == */14-WALLPAPER-CONTROL ]] ||
         die "unexpected project location"
 
     [[ -x "$project_root/bin/caelestia-reapply-wallpaper-loop" ]] ||

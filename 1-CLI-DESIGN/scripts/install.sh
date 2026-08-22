@@ -189,25 +189,19 @@ fi
 
 rm -f -- "$LEGACY_TOUCHPAD_CONFIG"
 
-safe_link "$WORKSPACE_ROOT/10-YOUTUBE-DOWNLOADER/bin/ytd" \
+safe_link "$WORKSPACE_ROOT/9-YOUTUBE-DOWNLOADER/bin/ytd" \
   "$HOME/.local/bin/ytd"
 
-safe_link "$WORKSPACE_ROOT/11-BATTERY-CONTROL/bin/bat" \
+safe_link "$WORKSPACE_ROOT/10-BATTERY-CONTROL/bin/bat" \
   "$HOME/.local/bin/bat"
 
-safe_link "$WORKSPACE_ROOT/13-ZUGEER-ALIGN/bin/zugeer-align" \
-  "$HOME/.local/bin/zugeer-align"
-
-safe_link "$WORKSPACE_ROOT/14-DNS-NETWORK-CONTROL/bin/dnsctl" \
+safe_link "$WORKSPACE_ROOT/12-DNS-NETWORK-CONTROL/bin/dnsctl" \
   "$HOME/.local/bin/dnsctl"
 
-safe_link "$WORKSPACE_ROOT/16-WALLPAPER-CONTROL/bin/caelestia-reapply-wallpaper-loop" \
+safe_link "$WORKSPACE_ROOT/14-WALLPAPER-CONTROL/bin/caelestia-reapply-wallpaper-loop" \
   "$HOME/.local/bin/caelestia-reapply-wallpaper-loop"
 
-safe_link "$WORKSPACE_ROOT/17-SUDO-SESSION-CONTROL/bin/sudo-session" \
-  "$HOME/.local/bin/sudo-session"
-
-safe_link "$WORKSPACE_ROOT/12-SYSTEM-DOCTOR/bin/doc" \
+safe_link "$WORKSPACE_ROOT/11-SYSTEM-DOCTOR/bin/doc" \
   "$HOME/.local/bin/doc"
 
 for legacy_link in \
@@ -215,6 +209,8 @@ for legacy_link in \
   "$HOME/.local/bin/yt" \
   "$HOME/.local/bin/100" \
   "$HOME/.local/bin/syn" \
+  "$HOME/.local/bin/zugeer-align" \
+  "$HOME/.local/bin/sudo-session" \
   "$HOME/.local/bin/yesko-touchpad-action" \
   "$HOME/.local/lib/yesko/dashboard.py" \
   "$HOME/.local/lib/yesko/hotkey.py"; do

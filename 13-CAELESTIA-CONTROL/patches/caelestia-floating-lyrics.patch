@@ -201,7 +201,7 @@
 +Singleton {
 +    id: root
 +
-+    readonly property string stateFilePath: "/mnt/work/PROJECTS/YESKO-CONTROL-CENTER/15-CAELESTIA-CONTROL/config/floating-lyrics.json"
++    readonly property string stateFilePath: "/mnt/work/PROJECTS/YESKO-CONTROL-CENTER/13-CAELESTIA-CONTROL/config/floating-lyrics.json"
 +    property bool detached
 +    property bool dragging
 +    property bool dragFromDashboard
@@ -416,7 +416,7 @@
 +    id: root
 +
 +    readonly property string libraryPath: "/mnt/work/media/lyrics"
-+    readonly property string helperPath: "/mnt/work/PROJECTS/YESKO-CONTROL-CENTER/15-CAELESTIA-CONTROL/bin/lyrics-library"
++    readonly property string helperPath: "/mnt/work/PROJECTS/YESKO-CONTROL-CENTER/13-CAELESTIA-CONTROL/bin/lyrics-library"
 +    readonly property bool busy: actionProcess.running
 +    property string actionSource: ""
 +    property string actionState: "idle"

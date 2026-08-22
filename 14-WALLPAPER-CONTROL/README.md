@@ -1,7 +1,7 @@
 # WALLPAPER-CONTROL
 
 Caelestia wallpaper picker-ийн mouse wheel/circular navigation болон
-`15-CAELESTIA-CONTROL`-ийн floating lyrics өөрчлөлтийг update-safe local override
+`13-CAELESTIA-CONTROL`-ийн floating lyrics өөрчлөлтийг update-safe local override
 хэлбэрээр хамтад нь хэрэглэнэ.
 
 ## Ownership
@@ -13,7 +13,7 @@ Patch:
     patches/caelestia-wallpaper-scroll-loop.patch
 
 Нэмэлт owned patch:
-    ../15-CAELESTIA-CONTROL/patches/caelestia-floating-lyrics.patch
+    ../13-CAELESTIA-CONTROL/patches/caelestia-floating-lyrics.patch
 
 Installed command:
     ~/.local/bin/caelestia-reapply-wallpaper-loop
@@ -22,7 +22,7 @@ Active local shell:
     ~/.config/quickshell/caelestia
 
 Rollback archive:
-    /mnt/work/ARCHIVE/projects/active/TERMINAL-DASHBOARD/16-WALLPAPER-CONTROL/rollback-snapshots/
+    /mnt/work/ARCHIVE/projects/active/TERMINAL-DASHBOARD/14-WALLPAPER-CONTROL/rollback-snapshots/
 
 Package-owned /etc/xdg/quickshell/caelestia файлыг шууд өөрчлөхгүй.
 

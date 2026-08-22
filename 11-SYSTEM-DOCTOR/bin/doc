@@ -25,13 +25,11 @@ WORKSPACE_ROOT = PROJECT_ROOT.parent
 DASHBOARD_PROJECT = WORKSPACE_ROOT / "1-CLI-DESIGN"
 TERMINAL_HOTKEYS_PROJECT = WORKSPACE_ROOT / "5-HOTKEY-TO-TEXT"
 TOUCHPAD_PROJECT = WORKSPACE_ROOT / "6-TOUCHPAD-GESTURES"
-YOUTUBE_DOWNLOADER_PROJECT = WORKSPACE_ROOT / "10-YOUTUBE-DOWNLOADER"
-BATTERY_PROJECT = WORKSPACE_ROOT / "11-BATTERY-CONTROL"
-ZUGEER_ALIGN_PROJECT = WORKSPACE_ROOT / "13-ZUGEER-ALIGN"
-DNS_NETWORK_PROJECT = WORKSPACE_ROOT / "14-DNS-NETWORK-CONTROL"
-CAELESTIA_CONTROL_PROJECT = WORKSPACE_ROOT / "15-CAELESTIA-CONTROL"
-WALLPAPER_CONTROL_PROJECT = WORKSPACE_ROOT / "16-WALLPAPER-CONTROL"
-SUDO_SESSION_PROJECT = WORKSPACE_ROOT / "17-SUDO-SESSION-CONTROL"
+YOUTUBE_DOWNLOADER_PROJECT = WORKSPACE_ROOT / "9-YOUTUBE-DOWNLOADER"
+BATTERY_PROJECT = WORKSPACE_ROOT / "10-BATTERY-CONTROL"
+DNS_NETWORK_PROJECT = WORKSPACE_ROOT / "12-DNS-NETWORK-CONTROL"
+CAELESTIA_CONTROL_PROJECT = WORKSPACE_ROOT / "13-CAELESTIA-CONTROL"
+WALLPAPER_CONTROL_PROJECT = WORKSPACE_ROOT / "14-WALLPAPER-CONTROL"
 YESKO_RUNTIME_PROJECT = WORKSPACE_ROOT / "7-YESKO-RUNTIME"
 
 HOTKEY_MODULE = TERMINAL_HOTKEYS_PROJECT / "lib" / "yesko" / "hotkey.py"
@@ -47,12 +45,10 @@ HYPRLAND_IPC_TOOL = YESKO_RUNTIME_PROJECT / "bin" / "yesko-hypr-ipc"
 YTD_TOOL = YOUTUBE_DOWNLOADER_PROJECT / "bin" / "ytd"
 BATTERY_TOOL = BATTERY_PROJECT / "bin" / "bat"
 BATTERY_AUTO_SWITCH_TIMER = "yesko-battery-auto-switch.timer"
-ZUGEER_ALIGN_TOOL = ZUGEER_ALIGN_PROJECT / "bin" / "zugeer-align"
 DNS_TOOL = DNS_NETWORK_PROJECT / "bin" / "dnsctl"
 WALLPAPER_TOOL = WALLPAPER_CONTROL_PROJECT / "bin" / "caelestia-reapply-wallpaper-loop"
 FLOATING_LYRICS_STATE = CAELESTIA_CONTROL_PROJECT / "config" / "floating-lyrics.json"
 FLOATING_LYRICS_PATCH = CAELESTIA_CONTROL_PROJECT / "patches" / "caelestia-floating-lyrics.patch"
-SUDO_SESSION_TOOL = SUDO_SESSION_PROJECT / "bin" / "sudo-session"
 DASHBOARD_TOOL = DASHBOARD_PROJECT / "bin" / "yesko"
 DASHBOARD_BRANDING = DASHBOARD_PROJECT / "src" / "yesko_dashboard" / "branding.py"
 PET_POSES_DIR = DASHBOARD_PROJECT / "assets" / "pet" / "poses"
@@ -760,12 +756,10 @@ def doctor_checks(*, full: bool = False) -> list[Check]:
         path_check("RUNTIME", "Touchpad launcher", TOUCHPAD_TOOL, executable=True),
         path_check("RUNTIME", "YouTube launcher", YTD_TOOL, executable=True),
         path_check("RUNTIME", "Battery launcher", BATTERY_TOOL, executable=True),
-        path_check("RUNTIME", "ZUGEER-ALIGN launcher", ZUGEER_ALIGN_TOOL, executable=True),
         path_check("RUNTIME", "DNS control launcher", DNS_TOOL, executable=True),
         path_check("RUNTIME", "Wallpaper control launcher", WALLPAPER_TOOL, executable=True),
         path_check("RUNTIME", "Floating lyrics state", FLOATING_LYRICS_STATE),
         path_check("RUNTIME", "Floating lyrics patch", FLOATING_LYRICS_PATCH),
-        path_check("RUNTIME", "Sudo session launcher", SUDO_SESSION_TOOL, executable=True),
         path_check("RUNTIME", "Native Hyprland IPC", HYPRLAND_IPC_TOOL, executable=True),
         path_check("RUNTIME", "YESKO branding", DASHBOARD_BRANDING),
         Check(
@@ -790,9 +784,7 @@ def doctor_checks(*, full: bool = False) -> list[Check]:
         command_check("TOOL PROBES", "YouTube dependencies", [str(YTD_TOOL), "--check"], expected="dependencies: ok"),
         command_check("TOOL PROBES", "Battery hardware read", [str(BATTERY_TOOL), "status"], expected="thresholds:"),
         *battery_auto_switch_checks(),
-        command_check("TOOL PROBES", "ZUGEER-ALIGN self-test", [str(ZUGEER_ALIGN_TOOL), "--self-test"], expected="PASS"),
         command_check("TOOL PROBES", "DNS control self-test", [str(DNS_TOOL), "--self-test"], expected="PASS"),
-        command_check("TOOL PROBES", "Sudo session self-test", [str(SUDO_SESSION_TOOL), "--self-test"], expected="PASS"),
         command_check("TOOL PROBES", "DNS control status", [str(DNS_TOOL), "status"], expected="DNS NETWORK STATUS"),
         command_check(
             "TOOL PROBES",
@@ -855,14 +847,12 @@ def doctor(*, full: bool = False) -> int:
 
 
 def self_test() -> int:
-    assert PROJECT_ROOT.name == "12-SYSTEM-DOCTOR"
+    assert PROJECT_ROOT.name == "11-SYSTEM-DOCTOR"
     assert YTD_TOOL.name == "ytd"
     assert BATTERY_TOOL.name == "bat"
-    assert ZUGEER_ALIGN_TOOL.name == "zugeer-align"
     assert DNS_TOOL.name == "dnsctl"
     assert WALLPAPER_TOOL.name == "caelestia-reapply-wallpaper-loop"
     assert FLOATING_LYRICS_STATE.name == "floating-lyrics.json"
-    assert SUDO_SESSION_TOOL.name == "sudo-session"
     assert TOUCHPAD_TOOL.name == "tpg"
     assert TOUCHPAD_ACTION.name == "touchpad-action"
     assert FOUR_FINGER_TOOL.name == "four-finger-tap"

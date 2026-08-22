@@ -39,16 +39,14 @@ def make_dashboard(events: list[tuple[str, str]]) -> module.Dashboard:
 routing = make_dashboard([])
 routing_calls: list[str] = []
 routing.caelestia_menu = lambda: routing_calls.append("caelestia")
-routing.sudo_session_menu = lambda: routing_calls.append("sudo-session")
 routing.open_syncthing_web_gui = lambda: routing_calls.append("syncthing")
 routing.ai_menu = lambda: routing_calls.append("ai")
 
+routing.open_option(5)
 routing.open_option(6)
 routing.open_option(7)
-routing.open_option(8)
-routing.open_option(9)
 
-assert routing_calls == ["caelestia", "sudo-session", "syncthing", "ai"]
+assert routing_calls == ["caelestia", "syncthing", "ai"]
 
 
 folder = make_dashboard([
