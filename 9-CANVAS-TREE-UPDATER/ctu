@@ -1,0 +1,360 @@
+#!/usr/bin/env python3
+"""
+CANVAS-TREE-UPDATER нь таван folder-tree card-ийг БҮТЭН recursive tree-ээр шинэчилнэ.
+
+Behavior:
+- default exclusion байхгүй;
+- бүх дэд folder-ийг recursive байдлаар оруулна;
+- symlink directory рүү дагаж орохгүй (loop-оос хамгаална);
+- tree card бүр ойролцоогоор 10 мөр харагдах тогтмол өндөртэй;
+- үлдсэн tree-г Canvas card дотор scroll хийж үзнэ;
+- card-ийн гарчиг зөвхөн PROJECTS / OBSIDIAN / MEDIA / ARCHIVE / ZUGEER;
+- background process үлдээхгүй.
+
+Usage:
+    ctu "/mnt/work/obsidian/YESKO File Map.canvas"
+
+Optional:
+    --exclude NAME      тодорхой folder name-ийг алгасах
+    --max-depth N       0 = бүх гүн
+    --card-height N     default 380
+    --dry-run
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import os
+import sys
+import tempfile
+from datetime import datetime
+from pathlib import Path
+from typing import Iterable
+
+CARD_CONFIG = {
+    "projects": {
+        "node_id": "a9bcf9e740ca145e",
+        "title": "PROJECTS",
+        "default_path": "/mnt/work/PROJECTS",
+        "width": 680,
+    },
+    "backups": {
+        "node_id": "f579efe0d2f9f240",
+        "title": "ARCHIVE",
+        "default_path": "/mnt/work/ARCHIVE",
+        "width": 680,
+    },
+    "media": {
+        "node_id": "3bd1619aa6922d7e",
+        "title": "MEDIA",
+        "default_path": "/mnt/work/media",
+        "width": 680,
+    },
+    "obsidian": {
+        "node_id": "3e40f3f3f5078f15",
+        "title": "OBSIDIAN",
+        "default_path": "/mnt/work/obsidian",
+        "width": 680,
+    },
+    "zugeer": {
+        "node_id": "83e44ed74dcbd626",
+        "title": "ZUGEER",
+        "default_path": "/mnt/work/obsidian/ZUGEER",
+        "width": 680,
+    },
+}
+
+# Full tree means nothing is excluded by default.
+DEFAULT_EXCLUDES: set[str] = set()
+
+
+class UpdateError(RuntimeError):
+    pass
+
+
+def parse_args() -> argparse.Namespace:
+    parser = argparse.ArgumentParser(
+        description="CANVAS-TREE-UPDATER нь Canvas tree card-уудыг бүтэн recursive tree-ээр шинэчилнэ."
+    )
+    parser.add_argument("canvas", type=Path, help="Шинэчлэх .canvas файл.")
+
+    for key, config in CARD_CONFIG.items():
+        parser.add_argument(
+            f"--{key}",
+            type=Path,
+            default=Path(config["default_path"]),
+            help=f"{key} root (default: {config['default_path']})",
+        )
+
+    parser.add_argument(
+        "--exclude",
+        action="append",
+        default=[],
+        metavar="NAME",
+        help="Алгасах folder name. Олон удаа хэрэглэж болно.",
+    )
+    parser.add_argument(
+        "--max-depth",
+        type=int,
+        default=0,
+        help="0 = бүх дэд folder; 1 = root-ийн шууд child.",
+    )
+    parser.add_argument(
+        "--card-height",
+        type=int,
+        default=380,
+        help="Tree card-ийн тогтмол өндөр. Default: 380 (~10 мөр).",
+    )
+    parser.add_argument(
+        "--dry-run",
+        action="store_true",
+        help="Canvas-д бичихгүй, зөвхөн шалгана.",
+    )
+    return parser.parse_args()
+
+
+def validate_inputs(canvas_path: Path, roots: dict[str, Path]) -> None:
+    if not canvas_path.is_file():
+        raise UpdateError(f"Canvas файл олдсонгүй: {canvas_path}")
+
+    if canvas_path.suffix.lower() != ".canvas":
+        raise UpdateError(f".canvas файл биш байна: {canvas_path}")
+
+    missing = [
+        f"{name}: {path}"
+        for name, path in roots.items()
+        if not path.is_dir()
+    ]
+    if missing:
+        raise UpdateError(
+            "Шаардлагатай folder олдсонгүй. Юу ч өөрчлөөгүй:\n  - "
+            + "\n  - ".join(missing)
+        )
+
+
+def child_directories(path: Path, excludes: set[str]) -> list[Path]:
+    result: list[Path] = []
+
+    try:
+        entries: Iterable[os.DirEntry[str]] = os.scandir(path)
+        with entries as iterator:
+            for entry in iterator:
+                if entry.name in excludes:
+                    continue
+                try:
+                    # Do not follow directory symlinks: avoids recursive loops.
+                    if entry.is_dir(follow_symlinks=False):
+                        result.append(Path(entry.path))
+                except OSError:
+                    continue
+    except PermissionError as exc:
+        raise UpdateError(f"Folder унших permission алдаа: {path}") from exc
+    except OSError as exc:
+        raise UpdateError(f"Folder уншихад алдаа гарлаа: {path}: {exc}") from exc
+
+    return sorted(result, key=lambda item: item.name.casefold())
+
+
+def build_tree(root: Path, excludes: set[str], max_depth: int) -> str:
+    lines = [root.name or str(root)]
+
+    def walk(current: Path, prefix: str, depth: int) -> None:
+        if max_depth > 0 and depth >= max_depth:
+            return
+
+        children = child_directories(current, excludes)
+
+        for index, child in enumerate(children):
+            is_last = index == len(children) - 1
+            connector = "└── " if is_last else "├── "
+            lines.append(f"{prefix}{connector}{child.name}")
+            next_prefix = prefix + ("    " if is_last else "│   ")
+            walk(child, next_prefix, depth + 1)
+
+    walk(root, "", 0)
+    return "\n".join(lines)
+
+
+def card_text(title: str, tree: str, timestamp: str) -> str:
+    return (
+        f"# {title}\n\n"
+        f"```text\n{tree}\n```\n\n"
+        f"*Сүүлд шинэчилсэн: {timestamp} · Бүтэн recursive folder tree.*"
+    )
+
+
+def load_canvas(path: Path) -> dict:
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+    except json.JSONDecodeError as exc:
+        raise UpdateError(f"Canvas JSON эвдэрсэн эсвэл буруу байна: {exc}") from exc
+    except OSError as exc:
+        raise UpdateError(f"Canvas уншиж чадсангүй: {path}: {exc}") from exc
+
+    if not isinstance(data, dict):
+        raise UpdateError("Canvas root нь JSON object биш байна.")
+    if not isinstance(data.get("nodes"), list):
+        raise UpdateError("Canvas дотор nodes list алга.")
+    if not isinstance(data.get("edges"), list):
+        raise UpdateError("Canvas дотор edges list алга.")
+
+    return data
+
+
+def atomic_write_json(path: Path, data: dict, original_mtime_ns: int) -> None:
+    if path.stat().st_mtime_ns != original_mtime_ns:
+        raise UpdateError(
+            "Canvas ажиллах явцад өөрчлөгдсөн байна. Conflict-оос хамгаалаад бичээгүй."
+        )
+
+    serialized = json.dumps(data, ensure_ascii=False, separators=(",", ":"))
+    check = json.loads(serialized)
+
+    if not isinstance(check.get("nodes"), list):
+        raise UpdateError("Шинэ JSON validation амжилтгүй.")
+
+    fd, temp_name = tempfile.mkstemp(
+        prefix=f".{path.name}.",
+        suffix=".tmp",
+        dir=path.parent,
+        text=True,
+    )
+    temp_path = Path(temp_name)
+
+    try:
+        with os.fdopen(fd, "w", encoding="utf-8") as handle:
+            handle.write(serialized)
+            handle.flush()
+            os.fsync(handle.fileno())
+
+        os.replace(temp_path, path)
+    finally:
+        temp_path.unlink(missing_ok=True)
+
+
+def main() -> int:
+    if (
+        os.environ.get("YESKO_STANDALONE_CHILD") != "1"
+        and os.environ.get("YESKO_DASHBOARD_CHILD") != "1"
+        and sys.stdin.isatty()
+        and sys.stdout.isatty()
+        and "--help" not in sys.argv[1:]
+        and "-h" not in sys.argv[1:]
+    ):
+        runner = (
+            Path(__file__).resolve().parents[1]
+            / "1-CLI-DESIGN"
+            / "src"
+            / "yesko_dashboard"
+            / "standalone.py"
+        )
+        os.execvpe(
+            sys.executable,
+            [
+                sys.executable,
+                str(runner),
+                "CANVAS-TREE-UPDATER",
+                "celebrate",
+                "--",
+                str(Path(__file__).resolve()),
+                *sys.argv[1:],
+            ],
+            os.environ.copy(),
+        )
+
+    args = parse_args()
+    canvas_path = args.canvas.expanduser().resolve()
+
+    roots = {
+        key: getattr(args, key).expanduser().resolve()
+        for key in CARD_CONFIG
+    }
+
+    try:
+        validate_inputs(canvas_path, roots)
+
+        original_mtime_ns = canvas_path.stat().st_mtime_ns
+        canvas = load_canvas(canvas_path)
+
+        nodes_by_id = {
+            node.get("id"): node
+            for node in canvas["nodes"]
+            if isinstance(node, dict)
+            and isinstance(node.get("id"), str)
+        }
+
+        missing_cards = [
+            f"{key}: {config['node_id']}"
+            for key, config in CARD_CONFIG.items()
+            if config["node_id"] not in nodes_by_id
+        ]
+        if missing_cards:
+            raise UpdateError(
+                "Шаардлагатай Canvas tree card ID олдсонгүй. Юу ч өөрчлөөгүй:\n  - "
+                + "\n  - ".join(missing_cards)
+            )
+
+        excludes = DEFAULT_EXCLUDES | set(args.exclude)
+        timestamp = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+
+        changed: list[str] = []
+        line_counts: dict[str, int] = {}
+
+        for key, config in CARD_CONFIG.items():
+            node = nodes_by_id[config["node_id"]]
+
+            if node.get("type") != "text":
+                raise UpdateError(
+                    f"{key} card text node биш байна: {config['node_id']}"
+                )
+
+            tree = build_tree(
+                root=roots[key],
+                excludes=excludes,
+                max_depth=args.max_depth,
+            )
+            line_counts[key] = len(tree.splitlines())
+
+            desired_text = card_text(config["title"], tree, timestamp)
+            desired_width = int(config["width"])
+            desired_height = max(260, int(args.card_height))
+
+            if (
+                node.get("text") != desired_text
+                or node.get("width") != desired_width
+                or node.get("height") != desired_height
+            ):
+                node["text"] = desired_text
+                node["width"] = desired_width
+                node["height"] = desired_height
+                changed.append(key)
+
+        if args.dry_run:
+            print("DRY RUN — Canvas файлд юу ч бичээгүй.")
+        elif changed:
+            atomic_write_json(canvas_path, canvas, original_mtime_ns)
+            print(f"Шинэчилсэн: {canvas_path}")
+        else:
+            print("Өөрчлөх зүйл алга. Canvas файлд бичээгүй.")
+
+        print("Бүтэн tree card:", ", ".join(changed) if changed else "өөрчлөлтгүй")
+        print(
+            "Tree мөрийн тоо:",
+            ", ".join(f"{key}={count}" for key, count in line_counts.items()),
+        )
+        print(f"Card height: {max(260, int(args.card_height))} px (~10 мөр + scroll)")
+        print("Default exclude: байхгүй")
+        print("Idle resource: 0 — command дуусмагц process бүрэн хаагдана.")
+        return 0
+
+    except UpdateError as exc:
+        print(f"ERROR: {exc}", file=sys.stderr)
+        return 1
+    except KeyboardInterrupt:
+        print("\nЦуцлагдсан. Юу ч өөрчлөөгүй.", file=sys.stderr)
+        return 130
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

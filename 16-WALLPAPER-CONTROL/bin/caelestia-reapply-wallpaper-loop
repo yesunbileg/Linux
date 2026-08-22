@@ -1,0 +1,385 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+script_path="$(readlink -f -- "${BASH_SOURCE[0]}")"
+project_root="$(cd -- "$(dirname -- "$script_path")/.." && pwd -P)"
+
+stock="${CAELESTIA_STOCK_DIR:-/etc/xdg/quickshell/caelestia}"
+local="${CAELESTIA_LOCAL_DIR:-${XDG_CONFIG_HOME:-$HOME/.config}/quickshell/caelestia}"
+patch_file="${YESKO_WALLPAPER_PATCH:-$project_root/patches/caelestia-wallpaper-scroll-loop.patch}"
+archive_root="${YESKO_ARCHIVE_ROOT:-/mnt/work/ARCHIVE/projects/active/TERMINAL-DASHBOARD/16-WALLPAPER-CONTROL/rollback-snapshots}"
+relative="modules/launcher/WallpaperList.qml"
+skip_restart="${YESKO_NO_RESTART:-0}"
+
+die() {
+    printf 'ERROR: %s\n' "$*" >&2
+    exit 1
+}
+
+usage() {
+    cat <<'EOF'
+Usage: caelestia-reapply-wallpaper-loop ACTION
+
+Actions:
+  --status
+  --check
+  --apply
+  --show-backups
+  --restore [BACKUP_ID]
+  --self-test
+EOF
+}
+
+package_version() {
+    if command -v pacman >/dev/null 2>&1; then
+        pacman -Q caelestia-shell 2>/dev/null ||
+            printf 'caelestia-shell unknown\n'
+    else
+        printf 'caelestia-shell unknown\n'
+    fi
+}
+
+require_sources() {
+    [[ -d "$stock" ]] ||
+        die "stock Caelestia config not found: $stock"
+
+    [[ -f "$stock/$relative" ]] ||
+        die "stock WallpaperList.qml not found: $stock/$relative"
+
+    [[ -s "$patch_file" ]] ||
+        die "patch not found or empty: $patch_file"
+
+    command -v patch >/dev/null ||
+        die "required command not found: patch"
+}
+
+markers_valid() {
+    local file="$1"
+
+    [[ -f "$file" ]] || return 1
+
+    [[ "$(grep -c 'YESKO_WALLPAPER_SCROLL_BEGIN' "$file" 2>/dev/null || true)" -eq 1 ]] &&
+        [[ "$(grep -c 'YESKO_WALLPAPER_SCROLL_END' "$file" 2>/dev/null || true)" -eq 1 ]]
+}
+
+build_patched_tree() {
+    local destination="$1"
+
+    require_sources
+    mkdir -p "$destination"
+    cp -a -- "$stock/." "$destination/"
+
+    patch --batch --forward \
+        -d "$destination" \
+        -p1 < "$patch_file"
+
+    markers_valid "$destination/$relative" ||
+        die "patched tree does not contain exactly one marker pair"
+
+}
+
+check_action() {
+    local temporary
+
+    require_sources
+    temporary="$(mktemp -d)"
+
+    if ! build_patched_tree "$temporary"; then
+        rm -rf -- "$temporary"
+        return 1
+    fi
+
+    rm -rf -- "$temporary"
+
+    printf 'COMPATIBLE\n'
+    printf 'Package: %s\n' "$(package_version)"
+    printf 'Stock: %s\n' "$stock/$relative"
+    printf 'Wallpaper patch: %s\n' "$patch_file"
+}
+
+archive_current() {
+    local reason="$1"
+    local destination
+
+    [[ -e "$local" ]] || return 0
+
+    mkdir -p "$archive_root"
+    destination="$(mktemp -d "$archive_root/$(date +%Y%m%d-%H%M%S)-${reason}.XXXXXX")"
+
+    cp -a -- "$local" "$destination/caelestia"
+
+    {
+        printf 'created=%s\n' "$(date --iso-8601=seconds)"
+        printf 'reason=%s\n' "$reason"
+        printf 'source=%s\n' "$local"
+        printf 'package=%s\n' "$(package_version)"
+        printf 'patch_sha256=%s\n' \
+            "$(sha256sum "$patch_file" | awk '{print $1}')"
+    } > "$destination/metadata.txt"
+
+    printf '%s\n' "$destination"
+}
+
+active_local_count() {
+    if ! command -v qs >/dev/null 2>&1; then
+        printf '0\n'
+        return
+    fi
+
+    qs list --all 2>/dev/null |
+        grep -Fc "$local/shell.qml" || true
+}
+
+restart_shell() {
+    if [[ "$skip_restart" == "1" ]]; then
+        printf 'Restart: skipped by YESKO_NO_RESTART=1\n'
+        return 0
+    fi
+
+    command -v qs >/dev/null ||
+        die "required command not found: qs"
+
+    command -v caelestia >/dev/null ||
+        die "required command not found: caelestia"
+
+    qs -c caelestia kill 2>/dev/null || true
+    sleep 1
+
+    caelestia shell -d
+    sleep 3
+
+    [[ "$(active_local_count)" -eq 1 ]]
+}
+
+apply_action() {
+    local parent build old_swap="" backup=""
+
+    check_action >/dev/null
+
+    parent="$(dirname "$local")"
+    mkdir -p "$parent"
+
+    build="$(mktemp -d "$parent/.caelestia-build.XXXXXX")"
+
+    if ! build_patched_tree "$build"; then
+        rm -rf -- "$build"
+        return 1
+    fi
+
+    if [[ -e "$local" ]]; then
+        backup="$(archive_current before-apply)"
+        old_swap="${local}.swap.$(date +%s).$$"
+        mv -- "$local" "$old_swap"
+    fi
+
+    if ! mv -- "$build" "$local"; then
+        [[ -z "$old_swap" ]] || mv -- "$old_swap" "$local"
+        die "could not install newly built local shell"
+    fi
+
+    if ! restart_shell; then
+        qs -c caelestia kill 2>/dev/null || true
+        rm -rf -- "$local"
+
+        if [[ -n "$old_swap" && -e "$old_swap" ]]; then
+            mv -- "$old_swap" "$local"
+            caelestia shell -d || true
+        fi
+
+        die "new local shell failed runtime verification; previous shell restored"
+    fi
+
+    [[ -z "$old_swap" ]] || rm -rf -- "$old_swap"
+
+    printf 'PATCH APPLIED\n'
+    printf 'Local shell: %s\n' "$local"
+    [[ -z "$backup" ]] || printf 'Backup: %s\n' "$backup"
+}
+
+show_backups_action() {
+    printf '=== WALLPAPER CONTROL BACKUPS ===\n'
+
+    if [[ ! -d "$archive_root" ]]; then
+        printf 'No backups found.\n'
+        return 0
+    fi
+
+    local result
+    result="$(
+        find "$archive_root" \
+            -mindepth 1 \
+            -maxdepth 1 \
+            -type d \
+            -exec test -d '{}/caelestia' ';' \
+            -print |
+            sort -r
+    )"
+
+    if [[ -z "$result" ]]; then
+        printf 'No backups found.\n'
+    else
+        while IFS= read -r directory; do
+            printf '%s\n' "$(basename "$directory")"
+        done <<< "$result"
+    fi
+}
+
+latest_backup() {
+    [[ -d "$archive_root" ]] || return 1
+
+    local backups=()
+
+    mapfile -t backups < <(
+        find "$archive_root" \
+            -mindepth 1 \
+            -maxdepth 1 \
+            -type d \
+            -exec test -d '{}/caelestia' ';' \
+            -print |
+            sort -r
+    )
+
+    [[ "${#backups[@]}" -gt 0 ]] || return 1
+    printf '%s\n' "${backups[0]}"
+}
+
+restore_action() {
+    local requested="${1:-}"
+    local snapshot=""
+    local old_swap=""
+    local current_backup=""
+
+    if [[ -n "$requested" ]]; then
+        snapshot="$archive_root/$requested"
+    else
+        snapshot="$(latest_backup || true)"
+    fi
+
+    [[ -n "$snapshot" && -d "$snapshot/caelestia" ]] ||
+        die "requested backup was not found"
+
+    if [[ -e "$local" ]]; then
+        current_backup="$(archive_current before-restore)"
+        old_swap="${local}.swap.$(date +%s).$$"
+        mv -- "$local" "$old_swap"
+    fi
+
+    mkdir -p "$(dirname "$local")"
+    cp -a -- "$snapshot/caelestia" "$local"
+
+    if ! restart_shell; then
+        qs -c caelestia kill 2>/dev/null || true
+        rm -rf -- "$local"
+
+        if [[ -n "$old_swap" && -e "$old_swap" ]]; then
+            mv -- "$old_swap" "$local"
+            caelestia shell -d || true
+        fi
+
+        die "restored shell failed runtime verification; previous shell recovered"
+    fi
+
+    [[ -z "$old_swap" ]] || rm -rf -- "$old_swap"
+
+    printf 'RESTORED\n'
+    printf 'Snapshot: %s\n' "$snapshot"
+    [[ -z "$current_backup" ]] ||
+        printf 'Pre-restore backup: %s\n' "$current_backup"
+}
+
+status_action() {
+    local failures=0
+    local shim="$HOME/.local/bin/caelestia-reapply-wallpaper-loop"
+
+    printf '=== WALLPAPER CONTROL STATUS ===\n'
+    printf 'Project: %s\n' "$project_root"
+    printf 'Package: %s\n' "$(package_version)"
+    printf 'Stock: %s\n' "$stock"
+    printf 'Local: %s\n' "$local"
+    printf 'Wallpaper patch: %s\n' "$patch_file"
+    printf 'Archive: %s\n' "$archive_root"
+
+    if [[ -L "$shim" && "$(readlink -f "$shim")" == "$project_root/bin/caelestia-reapply-wallpaper-loop" ]]; then
+        printf 'Command shim: PASS\n'
+    else
+        printf 'Command shim: FAIL\n'
+        failures=$((failures + 1))
+    fi
+
+    if markers_valid "$local/$relative"; then
+        printf 'Local wallpaper patch: PASS\n'
+    else
+        printf 'Local wallpaper patch: FAIL\n'
+        failures=$((failures + 1))
+    fi
+
+    if check_action >/dev/null 2>&1; then
+        printf 'Stock compatibility: PASS\n'
+    else
+        printf 'Stock compatibility: FAIL\n'
+        failures=$((failures + 1))
+    fi
+
+    if [[ "$skip_restart" == "1" ]]; then
+        printf 'Runtime instance: SKIPPED\n'
+    elif [[ "$(active_local_count)" -eq 1 ]]; then
+        printf 'Runtime instance: PASS\n'
+    else
+        printf 'Runtime instance: FAIL\n'
+        failures=$((failures + 1))
+    fi
+
+    if [[ "$failures" -eq 0 ]]; then
+        printf 'STATUS: PASS\n'
+    else
+        printf 'STATUS: FAIL\n'
+        return 1
+    fi
+}
+
+self_test() {
+    bash -n "$0"
+
+    [[ "$project_root" == */16-WALLPAPER-CONTROL ]] ||
+        die "unexpected project location"
+
+    [[ -x "$project_root/bin/caelestia-reapply-wallpaper-loop" ]] ||
+        die "source command is not executable"
+
+    [[ -s "$patch_file" ]] ||
+        die "wallpaper patch is missing"
+
+    check_action >/dev/null
+
+    printf 'PASS: Caelestia wallpaper self-test\n'
+}
+
+action="${1:---status}"
+
+case "$action" in
+    status|--status)
+        status_action
+        ;;
+    check|--check)
+        check_action
+        ;;
+    apply|--apply)
+        apply_action
+        ;;
+    backups|--show-backups)
+        show_backups_action
+        ;;
+    restore|--restore)
+        restore_action "${2:-}"
+        ;;
+    --self-test)
+        self_test
+        ;;
+    help|-h|--help)
+        usage
+        ;;
+    *)
+        usage >&2
+        exit 2
+        ;;
+esac
