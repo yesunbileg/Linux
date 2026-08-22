@@ -244,7 +244,7 @@ def main() -> int:
     ):
         runner = (
             Path(__file__).resolve().parents[1]
-            / "DASHBOARD"
+            / "CLI"
             / "src"
             / "yesko_dashboard"
             / "standalone.py"

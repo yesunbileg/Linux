@@ -5,9 +5,9 @@ SCRIPT_PATH="$(readlink -f -- "${BASH_SOURCE[0]}")"
 BIN_DIR="$(cd "$(dirname "$SCRIPT_PATH")" && pwd)"
 PROJECT_ROOT="$(cd "$BIN_DIR/.." && pwd)"
 WORKSPACE_ROOT="$(cd "$PROJECT_ROOT/.." && pwd)"
-DASHBOARD_SRC="$WORKSPACE_ROOT/DASHBOARD/src"
+CLI_SRC="$WORKSPACE_ROOT/CLI/src"
 
 export TERMINAL_DASHBOARD=1
-export PYTHONPATH="$DASHBOARD_SRC${PYTHONPATH:+:$PYTHONPATH}"
+export PYTHONPATH="$CLI_SRC${PYTHONPATH:+:$PYTHONPATH}"
 
 exec python3 "$PROJECT_ROOT/src/syn.py" "$@"

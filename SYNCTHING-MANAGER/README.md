@@ -17,7 +17,7 @@ It is keyboard-first and safe by default:
 
 The manager uses `syncthing cli` for live data and falls back to the local
 Syncthing config while the service is stopped. It reuses the shared YESKO
-branding and pet poses from `DASHBOARD`.
+branding and pet poses from the sibling `CLI` presentation layer.
 
 Run `syn`, or use `syn status` for a compact non-interactive check. Syncthing's
 dangerous override is only offered for send-only and receive-only folders, with
