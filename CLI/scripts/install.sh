@@ -48,12 +48,14 @@ HOTKEY_LUA="$WORKSPACE_ROOT/HOTKEY-TO-TEXT/hypr/text-hotkeys.lua"
 HYPR_USER_FILE="$HOME/.config/caelestia/hypr-user.lua"
 SESSION_LUA="$YESKO_RUNTIME/hypr/session-environment.lua"
 SCREENSHOT_LUA="$ROOT/hypr/screenshot-hotkeys.lua"
+SCREENSHOT_COMMENT='-- YESKO DASHBOARD: screenshot hotkeys.'
 SESSION_SOURCE_LINE="dofile(\"$SESSION_LUA\")"
 HOTKEY_SOURCE_LINE="dofile(\"$HOTKEY_LUA\")"
 SCREENSHOT_SOURCE_LINE="dofile(\"$SCREENSHOT_LUA\")"
 mkdir -p "$(dirname "$HYPR_USER_FILE")"
 touch "$HYPR_USER_FILE"
 for stale_source in \
+  'dofile("/mnt/work/PROJECTS/LINUX/screen-to-text/hypr/screen-to-text.lua")' \
   'dofile("/mnt/work/PROJECTS/LINUX/TERMINAL-DASHBOARD/HOTKEY-TO-TEXT/hypr/text-hotkeys.lua")' \
   'dofile("/mnt/work/PROJECTS/LINUX/TERMINAL-DASHBOARD/DASHBOARD/hypr/screenshot-hotkeys.lua")' \
   'dofile("/mnt/work/PROJECTS/LINUX/TERMINAL-DASHBOARD/YESKO-RUNTIME/hypr/session-environment.lua")' \
@@ -76,10 +78,12 @@ if ! grep -Fxq "$HOTKEY_SOURCE_LINE" "$HYPR_USER_FILE"; then
   printf '\n-- YESKO HOTKEY-TO-TEXT: project-local generated bindings.\n%s\n' \
     "$HOTKEY_SOURCE_LINE" >> "$HYPR_USER_FILE"
 fi
-if ! grep -Fxq "$SCREENSHOT_SOURCE_LINE" "$HYPR_USER_FILE"; then
-  printf '\n-- YESKO DASHBOARD: screenshot hotkeys.\n%s\n' \
-    "$SCREENSHOT_SOURCE_LINE" >> "$HYPR_USER_FILE"
-fi
+temporary_config="$(mktemp "$(dirname "$HYPR_USER_FILE")/.terminal-dashboard-screenshot.XXXXXX")"
+awk -v marker="$SCREENSHOT_COMMENT" -v source="$SCREENSHOT_SOURCE_LINE" \
+  '$0 != marker && $0 != source { print }' "$HYPR_USER_FILE" > "$temporary_config"
+chmod --reference="$HYPR_USER_FILE" "$temporary_config"
+printf '\n%s\n%s\n' "$SCREENSHOT_COMMENT" "$SCREENSHOT_SOURCE_LINE" >> "$temporary_config"
+mv "$temporary_config" "$HYPR_USER_FILE"
 
 # The Lua provider above is the canonical hotkey source. Remove only the
 # obsolete plain-Hyprland include that routes keys to legacy action IDs.
