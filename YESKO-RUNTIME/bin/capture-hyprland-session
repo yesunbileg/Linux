@@ -1,0 +1,46 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+runtime_dir="${XDG_RUNTIME_DIR:-/run/user/${UID}}"
+signature="${HYPRLAND_INSTANCE_SIGNATURE:-}"
+display="${WAYLAND_DISPLAY:-}"
+provider="${YESKO_HYPRLAND_CONFIG_PROVIDER:-}"
+cache_file="${YESKO_HYPRLAND_ENV_FILE:-$runtime_dir/yesko/hyprland-session.env}"
+
+valid_token() {
+  [[ "$1" =~ ^[A-Za-z0-9_.-]+$ ]]
+}
+
+if [[ "$runtime_dir" != /* ]] || ! valid_token "$signature" || ! valid_token "$display" \
+  || [[ "$provider" != "lua" && "$provider" != "plain" ]]; then
+  printf 'capture-hyprland-session: invalid or incomplete Hyprland environment.\n' >&2
+  exit 69
+fi
+
+socket_path="${YESKO_HYPRLAND_SOCKET:-$runtime_dir/hypr/$signature/.socket.sock}"
+if [[ ! -S "$socket_path" ]]; then
+  printf 'capture-hyprland-session: Hyprland IPC socket is unavailable: %s\n' "$socket_path" >&2
+  exit 69
+fi
+
+state_dir="$(dirname "$cache_file")"
+mkdir -p "$state_dir"
+chmod 700 "$state_dir"
+temporary="$(mktemp "$state_dir/.hyprland-session.env.XXXXXX")"
+cleanup() {
+  rm -f -- "$temporary"
+}
+trap cleanup EXIT
+umask 077
+printf 'HYPRLAND_INSTANCE_SIGNATURE=%s\nWAYLAND_DISPLAY=%s\nYESKO_HYPRLAND_CONFIG_PROVIDER=%s\n' \
+  "$signature" "$display" "$provider" > "$temporary"
+chmod 600 "$temporary"
+mv -f -- "$temporary" "$cache_file"
+trap - EXIT
+
+if [[ "${YESKO_SKIP_SYSTEMD_IMPORT:-0}" != "1" ]]; then
+  systemctl --user import-environment \
+    XDG_RUNTIME_DIR HYPRLAND_INSTANCE_SIGNATURE WAYLAND_DISPLAY \
+    YESKO_HYPRLAND_CONFIG_PROVIDER \
+    >/dev/null 2>&1 || true
+fi

@@ -1,0 +1,418 @@
+#!/usr/bin/env python3
+"""Manage Caelestia's update-safe local synced-lyrics library."""
+
+from __future__ import annotations
+
+import argparse
+import difflib
+import html
+import json
+import math
+import os
+import re
+import shutil
+import subprocess
+import sys
+import tempfile
+from pathlib import Path
+
+
+DEFAULT_LIBRARY = Path("/mnt/work/media/lyrics")
+TIMESTAMP = re.compile(r"(?m)^\s*\[(?:\d{1,3}):[0-5]\d(?:[.:]\d{1,3})?\]")
+VTT_TIMESTAMP = re.compile(
+    r"(?m)^(?P<start>\d{1,2}:\d{2}:\d{2}(?:[.,]\d{3})?|\d{2}:\d{2}(?:[.,]\d{3})?)\s+-->"
+)
+SUPPORTED_CACHE_BACKENDS = {"LRCLIB", "NetEase"}
+
+
+class LyricsError(RuntimeError):
+    """Expected user-facing lyrics library error."""
+
+
+def library_dir() -> Path:
+    return Path(os.environ.get("YESKO_LYRICS_DIR", str(DEFAULT_LIBRARY))).expanduser()
+
+
+def cache_dir() -> Path:
+    configured = os.environ.get("YESKO_LYRICS_CACHE")
+    if configured:
+        return Path(configured).expanduser()
+    return Path(os.environ.get("XDG_CACHE_HOME", Path.home() / ".cache")) / "caelestia" / "lyrics"
+
+
+def safe_part(value: str, fallback: str) -> str:
+    cleaned = "".join("_" if char in "/\\\0" or ord(char) < 32 else char for char in value)
+    cleaned = re.sub(r"\s+", " ", cleaned).strip(" .")
+    return cleaned or fallback
+
+
+def destination_for(artist: str, title: str) -> Path:
+    safe_artist = safe_part(artist, "Unknown Artist")
+    safe_title = safe_part(title, "Unknown Title")
+    return library_dir() / f"{safe_artist} - {safe_title}.lrc"
+
+
+def read_lrc(path: Path) -> str:
+    try:
+        text = path.read_text(encoding="utf-8-sig")
+    except (OSError, UnicodeError) as error:
+        raise LyricsError(f"Could not read UTF-8 LRC: {path}: {error}") from error
+    validate_lrc(text)
+    return text
+
+
+def validate_lrc(text: str) -> None:
+    if not TIMESTAMP.search(text):
+        raise LyricsError("Synced LRC needs at least one timestamp like [00:12.50].")
+
+
+def normalize_match_text(value: str) -> str:
+    """Normalize titles for conservative YouTube result scoring."""
+    value = re.sub(r"\([^)]*\)|\[[^]]*\]", " ", value.lower())
+    return " ".join(re.findall(r"[\w]+", value, flags=re.UNICODE))
+
+
+def youtube_match_score(info: dict[str, object], artist: str, title: str) -> float:
+    """Score a yt-dlp search result without trusting an arbitrary first result."""
+    wanted = normalize_match_text(f"{artist} {title}")
+    candidate = normalize_match_text(str(info.get("title") or ""))
+    if not wanted or not candidate:
+        return 0.0
+    score = difflib.SequenceMatcher(None, wanted, candidate).ratio()
+    artist_text = normalize_match_text(artist)
+    title_text = normalize_match_text(title)
+    if title_text and title_text in candidate:
+        score += 0.35
+    if artist_text and artist_text in candidate:
+        score += 0.35
+    lowered = candidate.lower()
+    if any(marker in lowered for marker in ("karaoke", "instrumental", "cover", "8d audio")):
+        score -= 0.35
+    return score
+
+
+def parse_json_lines(output: str) -> list[dict[str, object]]:
+    entries: list[dict[str, object]] = []
+    for line in output.splitlines():
+        try:
+            value = json.loads(line)
+        except json.JSONDecodeError:
+            continue
+        if isinstance(value, dict):
+            entries.append(value)
+    return entries
+
+
+def choose_caption(info: dict[str, object]) -> tuple[str, str] | None:
+    """Prefer authored English captions, then authored any-language, then auto captions."""
+    for field in ("subtitles", "automatic_captions"):
+        captions = info.get(field)
+        if not isinstance(captions, dict):
+            continue
+        keys = list(captions)
+        keys.sort(key=lambda key: (0 if key == "en" else 1 if str(key).startswith("en") else 2, str(key)))
+        for key in keys:
+            if str(key).lower() in {"live_chat", "danmaku"}:
+                continue
+            return field, str(key)
+    return None
+
+
+def parse_caption_time(value: str) -> float:
+    parts = value.replace(",", ".").split(":")
+    if len(parts) == 2:
+        minutes, seconds = parts
+        return int(minutes) * 60 + float(seconds)
+    hours, minutes, seconds = parts
+    return int(hours) * 3600 + int(minutes) * 60 + float(seconds)
+
+
+def caption_to_lrc(text: str, artist: str, title: str) -> str:
+    """Convert WebVTT cues to timestamped LRC while removing caption markup."""
+    lines: list[str] = [f"[ar:{artist}]", f"[ti:{title}]", "[by:yt-dlp]"]
+    previous = ""
+    matches = list(VTT_TIMESTAMP.finditer(text))
+    for index, match in enumerate(matches):
+        start = parse_caption_time(match.group("start"))
+        cue_start = match.end()
+        cue_end = matches[index + 1].start() if index + 1 < len(matches) else len(text)
+        cue = text[cue_start:cue_end]
+        cue = cue.split("\n", 1)[-1]
+        cue = re.sub(r"<[^>]+>", "", cue)
+        cue = html.unescape(cue)
+        cue = re.sub(r"\{[^}]*\}", "", cue)
+        cue = " ".join(part.strip() for part in cue.splitlines() if part.strip())
+        cue = re.sub(r"\s+", " ", cue).strip()
+        if not cue or cue == previous:
+            continue
+        total_hundredths = max(0, int(math.floor(start * 100 + 0.5)))
+        minutes, remainder = divmod(total_hundredths, 6000)
+        seconds, hundredths = divmod(remainder, 100)
+        lines.append(f"[{minutes:02d}:{seconds:02d}.{hundredths:02d}]{cue}")
+        previous = cue
+    result = "\n".join(lines) + "\n"
+    validate_lrc(result)
+    return result
+
+
+def youtube_captions(artist: str, title: str) -> tuple[Path, str]:
+    """Find a conservative YouTube match and save its captions as local LRC."""
+    query = f"ytsearch5:{artist} {title}".strip()
+    search = run_dialog(
+        [
+            "yt-dlp",
+            "--ignore-config",
+            "--no-warnings",
+            "--flat-playlist",
+            "--dump-json",
+            "--playlist-end",
+            "5",
+            query,
+        ]
+    )
+    if search.returncode != 0:
+        raise LyricsError(search.stderr.strip() or "yt-dlp YouTube search failed.")
+    entries = parse_json_lines(search.stdout)
+    if not entries:
+        raise LyricsError("No YouTube result matched this track.")
+    best = max(entries, key=lambda info: youtube_match_score(info, artist, title))
+    if youtube_match_score(best, artist, title) < 0.45:
+        raise LyricsError("YouTube result was not a safe artist/title match.")
+    video_id = str(best.get("id") or "")
+    webpage = str(best.get("webpage_url") or best.get("url") or "")
+    if not webpage and video_id:
+        webpage = f"https://www.youtube.com/watch?v={video_id}"
+    if not webpage:
+        raise LyricsError("yt-dlp returned a result without a video URL.")
+
+    metadata = run_dialog(
+        ["yt-dlp", "--ignore-config", "--no-warnings", "--skip-download", "--dump-single-json", webpage]
+    )
+    if metadata.returncode != 0:
+        raise LyricsError(metadata.stderr.strip() or "Could not read YouTube caption metadata.")
+    metadata_entries = parse_json_lines(metadata.stdout)
+    info = metadata_entries[-1] if metadata_entries else {}
+    caption = choose_caption(info)
+    if caption is None:
+        raise LyricsError("This YouTube result has no usable subtitles or auto-captions.")
+    field, language = caption
+
+    with tempfile.TemporaryDirectory(prefix="yesko-youtube-captions-") as temporary_name:
+        temporary = Path(temporary_name)
+        options = [
+            "yt-dlp",
+            "--ignore-config",
+            "--no-warnings",
+            "--skip-download",
+            "--sub-format",
+            "vtt",
+            "--sub-langs",
+            language,
+            "--output",
+            str(temporary / "caption"),
+        ]
+        options.append("--write-subs" if field == "subtitles" else "--write-auto-subs")
+        options.append(webpage)
+        download = run_dialog(options)
+        if download.returncode != 0:
+            raise LyricsError(download.stderr.strip() or "Could not download YouTube captions.")
+        caption_files = sorted(temporary.glob("*.vtt"))
+        if not caption_files:
+            raise LyricsError("yt-dlp returned no VTT caption file.")
+        lrc = caption_to_lrc(caption_files[0].read_text(encoding="utf-8"), artist, title)
+
+    return atomic_write(destination_for(artist, title), lrc), str(info.get("title") or title)
+
+
+def atomic_write(destination: Path, text: str) -> Path:
+    destination.parent.mkdir(parents=True, exist_ok=True)
+    handle, temporary_name = tempfile.mkstemp(
+        prefix=f".{destination.name}.", suffix=".tmp", dir=destination.parent
+    )
+    temporary = Path(temporary_name)
+    try:
+        with os.fdopen(handle, "w", encoding="utf-8", newline="") as stream:
+            stream.write(text)
+            stream.flush()
+            os.fsync(stream.fileno())
+        os.replace(temporary, destination)
+    finally:
+        temporary.unlink(missing_ok=True)
+    return destination
+
+
+def save_source(source: Path, artist: str, title: str) -> Path:
+    return atomic_write(destination_for(artist, title), read_lrc(source))
+
+
+def run_dialog(command: list[str]) -> subprocess.CompletedProcess[str]:
+    try:
+        return subprocess.run(command, check=False, text=True, capture_output=True)
+    except FileNotFoundError as error:
+        raise LyricsError(f"Required command is missing: {command[0]}") from error
+
+
+def import_dialog(artist: str, title: str) -> Path | None:
+    result = run_dialog(
+        [
+            "zenity",
+            "--file-selection",
+            "--title=Add synced lyrics",
+            "--file-filter=Synced lyrics (*.lrc) | *.lrc",
+            "--file-filter=All files | *",
+        ]
+    )
+    if result.returncode == 1:
+        return None
+    if result.returncode != 0:
+        raise LyricsError(result.stderr.strip() or "Lyrics file picker failed.")
+    source = Path(result.stdout.rstrip("\n"))
+    return save_source(source, artist, title)
+
+
+def paste_dialog(artist: str, title: str) -> Path | None:
+    template = (
+        f"[ar:{artist}]\n[ti:{title}]\n\n"
+        "[00:00.00]Paste synced LRC here\n"
+        "[00:10.00]Each lyric line needs its own timestamp\n"
+    )
+    with tempfile.NamedTemporaryFile("w", encoding="utf-8", suffix=".lrc", delete=False) as stream:
+        stream.write(template)
+        temporary = Path(stream.name)
+    try:
+        result = run_dialog(
+            [
+                "zenity",
+                "--text-info",
+                "--editable",
+                f"--filename={temporary}",
+                f"--title=Paste lyrics — {artist} - {title}",
+                "--width=760",
+                "--height=620",
+                "--ok-label=Save local lyrics",
+                "--cancel-label=Cancel",
+            ]
+        )
+    finally:
+        temporary.unlink(missing_ok=True)
+    if result.returncode == 1:
+        return None
+    if result.returncode != 0:
+        raise LyricsError(result.stderr.strip() or "Lyrics editor failed.")
+    validate_lrc(result.stdout)
+    return atomic_write(destination_for(artist, title), result.stdout)
+
+
+def cached_source(backend: str, candidate_id: str) -> Path:
+    if backend not in SUPPORTED_CACHE_BACKENDS:
+        raise LyricsError(f"Cannot save cache for backend: {backend or 'unknown'}")
+    if not candidate_id or Path(candidate_id).name != candidate_id or "\0" in candidate_id:
+        raise LyricsError("Invalid lyric candidate id.")
+    source = cache_dir() / backend / f"{candidate_id}.lrc"
+    if not source.is_file():
+        raise LyricsError("The selected online lyric is not cached yet. Play it once, then retry.")
+    return source
+
+
+def notify(summary: str, body: str, urgency: str = "normal") -> None:
+    executable = shutil.which("notify-send")
+    if not executable:
+        return
+    subprocess.run(
+        [executable, "-a", "Caelestia Lyrics", f"--urgency={urgency}", summary, body],
+        check=False,
+        stdout=subprocess.DEVNULL,
+        stderr=subprocess.DEVNULL,
+    )
+
+
+def parser() -> argparse.ArgumentParser:
+    result = argparse.ArgumentParser(description=__doc__)
+    subparsers = result.add_subparsers(dest="command", required=True)
+    subparsers.add_parser("init")
+    subparsers.add_parser("open")
+    subparsers.add_parser("self-test")
+
+    for name in ("import-dialog", "paste-dialog"):
+        child = subparsers.add_parser(name)
+        child.add_argument("artist")
+        child.add_argument("title")
+
+    child = subparsers.add_parser("youtube-captions")
+    child.add_argument("artist")
+    child.add_argument("title")
+
+    child = subparsers.add_parser("import-file")
+    child.add_argument("source", type=Path)
+    child.add_argument("artist")
+    child.add_argument("title")
+
+    child = subparsers.add_parser("save-cache")
+    child.add_argument("backend")
+    child.add_argument("candidate_id")
+    child.add_argument("artist")
+    child.add_argument("title")
+    return result
+
+
+def main() -> int:
+    args = parser().parse_args()
+    try:
+        if args.command == "init":
+            library_dir().mkdir(parents=True, exist_ok=True)
+            print(library_dir())
+            return 0
+        if args.command == "open":
+            library_dir().mkdir(parents=True, exist_ok=True)
+            subprocess.Popen(
+                ["xdg-open", str(library_dir())],
+                stdout=subprocess.DEVNULL,
+                stderr=subprocess.DEVNULL,
+                start_new_session=True,
+            )
+            return 0
+        if args.command == "self-test":
+            validate_lrc("[00:00.00]Ready\n")
+            assert destination_for("A/B", "T\\X").name == "A_B - T_X.lrc"
+            sample_vtt = "WEBVTT\n\n00:00:01.200 --> 00:00:03.000\nHello <00:00:01.500>world\n\n00:00:03.000 --> 00:00:04.000\nWorld\n"
+            converted = caption_to_lrc(sample_vtt, "Artist", "Title")
+            assert "[00:01.20]Hello world" in converted
+            assert youtube_match_score({"title": "Artist - Title (Official Audio)"}, "Artist", "Title") > 0.8
+            print("PASS: lyrics library helper")
+            return 0
+
+        destination: Path | None
+        notification_body = ""
+        if args.command == "import-file":
+            destination = save_source(args.source, args.artist, args.title)
+        elif args.command == "import-dialog":
+            destination = import_dialog(args.artist, args.title)
+        elif args.command == "paste-dialog":
+            destination = paste_dialog(args.artist, args.title)
+        elif args.command == "youtube-captions":
+            destination, matched_title = youtube_captions(args.artist, args.title)
+            notification_body = f"{destination}\n{matched_title}"
+        elif args.command == "save-cache":
+            destination = save_source(
+                cached_source(args.backend, args.candidate_id), args.artist, args.title
+            )
+        else:
+            raise LyricsError(f"Unknown command: {args.command}")
+
+        if destination is None:
+            return 2
+        print(destination)
+        notify("Local lyrics saved", notification_body or str(destination))
+        return 0
+    except LyricsError as error:
+        print(f"ERROR: {error}", file=sys.stderr)
+        notify("Lyrics were not saved", str(error), "critical")
+        return 3
+    except (OSError, subprocess.SubprocessError) as error:
+        print(f"ERROR: {error}", file=sys.stderr)
+        notify("Lyrics action failed", str(error), "critical")
+        return 4
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

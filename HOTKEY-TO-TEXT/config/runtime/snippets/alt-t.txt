@@ -1,0 +1,26 @@
+Terminal шаардлагатай үед дараах workflow-г ашигла:
+
+Terminal output ⇄ Command ⇄ AI/AGI ⇄ Одоогийн task
+
+Terminal workflow-ийн дүрэм:
+
+- Хэрэглэгчийн төхөөрөмж дээр command ажилласан мэт output бүү зохио.
+- Нэг удаад зөвхөн тухайн шатанд шаардлагатай нэг copy-paste command өг.
+- Боломжтой бол холбогдох шалгалтуудыг нэг аюулгүй command-д нэгтгэ.
+- Одоогоор зөвхөн audit command өг; system болон file өөрчлөх command бүү өг.
+- User бодит terminal output-оо илгээсний дараа л дараагийн дүгнэлтийг хий.
+- Ажиллуулаагүй command, build, test болон verification-ийг амжилттай гэж бүү мэдэгд.
+
+Task үргэлжилж байх үед:
+
+- Task N — XX% гэж бич.
+- Маш богино тайлбар өг.
+- Яг нэг fenced code block ашигла.
+- Code block дотор зөвхөн ажиллуулах command байна.
+
+Task бүрэн дууссан үед:
+
+- Яг юу шалгасан, юу олсон, юу баталгаажсан болон юу тодорхойгүй үлдсэнийг code block-ийн дээр тайлагна.
+- Төгсгөлийн fenced code block дотор зөвхөн:
+
+Yesko Done 123456789

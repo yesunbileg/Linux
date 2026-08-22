@@ -1,0 +1,33 @@
+{
+  "projects": {
+    "terminal_hotkeys": "HOTKEY-TO-TEXT",
+    "touchpad_gestures": "TOUCHPAD-GESTURES",
+    "youtube_downloader": "YOUTUBE-DOWNLOADER",
+    "battery_control": "BATTERY-CONTROL",
+    "system_doctor": "SYSTEM-DOCTOR",
+    "zugeer_align": "ZUGEER-ALIGN",
+    "dns_network_control": "DNS-NETWORK-CONTROL",
+    "caelestia_control": "CAELESTIA-CONTROL",
+    "wallpaper_control": "WALLPAPER-CONTROL",
+    "sudo_session_control": "SUDO-SESSION-CONTROL",
+    "yesko_runtime": "YESKO-RUNTIME"
+  },
+  "tools": {
+    "hotkey_module": "HOTKEY-TO-TEXT/lib/yesko/hotkey.py",
+    "touchpad": "TOUCHPAD-GESTURES/bin/tpg",
+    "youtube_downloader": "YOUTUBE-DOWNLOADER/bin/ytd",
+    "battery": "BATTERY-CONTROL/bin/bat",
+    "system_doctor": "SYSTEM-DOCTOR/bin/doc",
+    "zugeer_align": "ZUGEER-ALIGN/bin/zugeer-align",
+    "dns": "DNS-NETWORK-CONTROL/bin/dnsctl",
+    "wallpaper": "WALLPAPER-CONTROL/bin/caelestia-reapply-wallpaper-loop",
+    "sudo_session": "SUDO-SESSION-CONTROL/bin/sudo-session"
+  },
+  "dashboard": {
+    "other_checklist": "config/runtime/other-checklist.json",
+    "audio": "assets/audio/session.m4a"
+  },
+  "external": {
+    "syncthing_web_gui": "http://127.0.0.1:8384"
+  }
+}

@@ -2,3 +2,9 @@ __pycache__/
 *.py[cod]
 *.swp
 .DS_Store
+/GUI/
+/DNS-NETWORK-CONTROL/state/last-dropin.state
+/CAELESTIA-CONTROL/config/.*
+/CAELESTIA-CONTROL/config/floating-lyrics.json.*
+/CONTROL-BACKEND/data/*.json
+/TOUCHPAD-GESTURES/runtime/

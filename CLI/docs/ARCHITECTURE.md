@@ -1,0 +1,77 @@
+# Architecture
+
+The workspace parent contains twelve physical project folders. `DASHBOARD/` is not a
+container for the other tools: it is the `yesko` terminal entry point and routes
+to its siblings through the validated central path configuration.
+
+Dashboard's internal boundaries are:
+
+- `config/paths.json`: project paths, executable paths, and external endpoints
+- `config/tools.json`: root-menu metadata, order, shortcuts, and stable route IDs
+- `yesko_dashboard/registry.py`: registry validation and loading
+- `yesko_dashboard/services/`: subprocess and session-audio infrastructure
+- `yesko_dashboard/dashboard.py`: terminal interaction and menu controllers
+
+Project-owned commands:
+
+- `DASHBOARD/bin/yesko`
+- `HOTKEY-TO-TEXT/bin/thk`
+- `TOUCHPAD-GESTURES/bin/tpg`
+- `TOUCHPAD-GESTURES/bin/touchpad-action`
+- `TOUCHPAD-GESTURES/src/four_finger_tap.c`
+- `TOUCHPAD-GESTURES/bin/four-finger-tap`
+- `YOUTUBE-DOWNLOADER/bin/ytd`
+- `BATTERY-CONTROL/bin/bat`
+- `BATTERY-CONTROL/systemd/yesko-battery-auto-switch*`
+- `ZUGEER-ALIGN/bin/zugeer-align`
+- `DNS-NETWORK-CONTROL/bin/dnsctl`
+- `WALLPAPER-CONTROL/bin/caelestia-reapply-wallpaper-loop`
+- `SYSTEM-DOCTOR/bin/doc`
+- `YESKO-RUNTIME/bin/yesko-hypr-ipc`
+- `YESKO-RUNTIME/lib/hyprland-session.sh`
+
+`TOUCHPAD-GESTURES/` owns a compatibility action command and a small C reader
+for the three-finger swipes plus stationary four-finger Enter tap. The reader uses
+raw multi-touch events, blocks while idle, does no polling, and leaves the
+four-finger horizontal workspace swipe unchanged. Its runtime marker remains
+in the project; the external Hyprland integration is only a `dofile(...)` or
+`source = ...` line that records the `tpg` state. The external systemd user
+unit starts the project-local reader.
+
+`YESKO-RUNTIME/` owns the shared on-demand Hyprland session resolver used by
+the terminal hotkey and touchpad action helpers. The resolver supplies
+`XDG_RUNTIME_DIR`, `HYPRLAND_INSTANCE_SIGNATURE`, and `WAYLAND_DISPLAY` to a
+one-shot process when its inherited environment is incomplete. It exits with
+that process and adds no daemon, timer, watcher, or polling loop.
+
+Hyprland's session-start event writes those values plus the config-provider type
+atomically beneath `$XDG_RUNTIME_DIR/yesko/`. Normal actions validate the cached
+IPC socket without running discovery commands or the heavy `systeminfo` query.
+The native IPC client uses 100 ms send/receive
+timeouts; the touchpad reader links it directly, while the hotkey invokes the
+small one-shot client. A stale socket can cause one safe refresh and retry only
+before an action request is sent. Once the complete request is sent, it is never
+retried and there is no second fallback dispatch, even if the acknowledgement
+misses its deadline.
+
+`ZUGEER-ALIGN/` owns the PNG-frame alignment command and its image-tool dependency check.
+`BATTERY-CONTROL/` owns independent manual 95%/100% and safe 75%/80% limits.
+Its separate `100% → 80% auto` mode is the only mode that arms the small
+root-owned system timer. The timer wakes once per minute; at 100% it shows a
+notification and returns the hardware threshold to 75%/80%.
+`DNS-NETWORK-CONTROL/` owns `dnsctl`, the policy template, and rollback state. Its only
+external surface is the deliberate `/etc/systemd/resolved.conf.d/70-nextdns-primary.conf`
+drop-in managed by `dnsctl` with `sudo`. `CAELESTIA-CONTROL/` owns the Media
+`Lyrics` tear-off, same-surface floating panel, exact 1:1 drag rules, and its
+small JSON state. The panel reuses stock `LyricList.qml` and adds its exact input
+region to the existing drawers surface instead of creating a top-layer window.
+Pointer and panel movement stay 1:1. Release position and visibility are saved
+atomically without a polling process.
+`WALLPAPER-CONTROL/` rebuilds a user-local Caelestia tree from
+the currently installed package source, applies the wallpaper and floating-
+lyrics patches only after compatibility succeeds, and stores rollback
+snapshots under `/mnt/work/ARCHIVE/projects/active/TERMINAL-DASHBOARD/WALLPAPER-CONTROL/rollback-snapshots/`.
+`SYSTEM-DOCTOR/` owns the diagnostic
+command.
+`DASHBOARD/` creates no background process. Hyprland recognizes left/right/up/down
+swipes, and invokes the one-shot helper only after a completed gesture.

@@ -3,37 +3,64 @@
 
 from __future__ import annotations
 
+import contextlib
 import os
-import shutil
+import json
+import fcntl
+import pty
+import select
+import subprocess
 import sys
+import termios
+import tempfile
+import time
+import struct
+import tty
+from dataclasses import dataclass
 from pathlib import Path
 
 
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
 WORKSPACE_ROOT = PROJECT_ROOT.parent
-DASHBOARD_PROJECT = WORKSPACE_ROOT / "DASHBOARD"
-TERMINAL_HOTKEYS_PROJECT = WORKSPACE_ROOT / "TERMINAL-HOTKEYS"
+DASHBOARD_PROJECT = WORKSPACE_ROOT / "CLI"
+TERMINAL_HOTKEYS_PROJECT = WORKSPACE_ROOT / "HOTKEY-TO-TEXT"
 TOUCHPAD_PROJECT = WORKSPACE_ROOT / "TOUCHPAD-GESTURES"
 YOUTUBE_DOWNLOADER_PROJECT = WORKSPACE_ROOT / "YOUTUBE-DOWNLOADER"
 BATTERY_PROJECT = WORKSPACE_ROOT / "BATTERY-CONTROL"
-CANVAS_TREE_UPDATER_PROJECT = WORKSPACE_ROOT / "CANVAS-TREE-UPDATER"
-SYNCTHING_PROJECT = WORKSPACE_ROOT / "SYNCTHING-MANAGER"
+ZUGEER_ALIGN_PROJECT = WORKSPACE_ROOT / "ZUGEER-ALIGN"
+DNS_NETWORK_PROJECT = WORKSPACE_ROOT / "DNS-NETWORK-CONTROL"
+CAELESTIA_CONTROL_PROJECT = WORKSPACE_ROOT / "CAELESTIA-CONTROL"
+WALLPAPER_CONTROL_PROJECT = WORKSPACE_ROOT / "WALLPAPER-CONTROL"
+SUDO_SESSION_PROJECT = WORKSPACE_ROOT / "SUDO-SESSION-CONTROL"
+YESKO_RUNTIME_PROJECT = WORKSPACE_ROOT / "YESKO-RUNTIME"
 
 HOTKEY_MODULE = TERMINAL_HOTKEYS_PROJECT / "lib" / "yesko" / "hotkey.py"
+HOTKEY_TOOL = TERMINAL_HOTKEYS_PROJECT / "bin" / "thk"
+TEXT_HOTKEY_RUNNER = TERMINAL_HOTKEYS_PROJECT / "bin" / "text-hotkey"
+TEXT_HOTKEY_SNIPPETS = TERMINAL_HOTKEYS_PROJECT / "config" / "runtime" / "snippets"
+HOTKEY_LUA = TERMINAL_HOTKEYS_PROJECT / "hypr" / "text-hotkeys.lua"
+CLIPHIST_FILTER = TERMINAL_HOTKEYS_PROJECT / "bin" / "cliphist-store-filter"
 TOUCHPAD_TOOL = TOUCHPAD_PROJECT / "bin" / "tpg"
 TOUCHPAD_ACTION = TOUCHPAD_PROJECT / "bin" / "touchpad-action"
+FOUR_FINGER_TOOL = TOUCHPAD_PROJECT / "bin" / "four-finger-tap"
+HYPRLAND_IPC_TOOL = YESKO_RUNTIME_PROJECT / "bin" / "yesko-hypr-ipc"
 YTD_TOOL = YOUTUBE_DOWNLOADER_PROJECT / "bin" / "ytd"
 BATTERY_TOOL = BATTERY_PROJECT / "bin" / "bat"
-CANVAS_TOOL = CANVAS_TREE_UPDATER_PROJECT / "ctu"
-SYNC_TOOL = SYNCTHING_PROJECT / "bin" / "syn"
+BATTERY_AUTO_SWITCH_TIMER = "yesko-battery-auto-switch.timer"
+ZUGEER_ALIGN_TOOL = ZUGEER_ALIGN_PROJECT / "bin" / "zugeer-align"
+DNS_TOOL = DNS_NETWORK_PROJECT / "bin" / "dnsctl"
+WALLPAPER_TOOL = WALLPAPER_CONTROL_PROJECT / "bin" / "caelestia-reapply-wallpaper-loop"
+FLOATING_LYRICS_STATE = CAELESTIA_CONTROL_PROJECT / "config" / "floating-lyrics.json"
+FLOATING_LYRICS_PATCH = CAELESTIA_CONTROL_PROJECT / "patches" / "caelestia-floating-lyrics.patch"
+SUDO_SESSION_TOOL = SUDO_SESSION_PROJECT / "bin" / "sudo-session"
+DASHBOARD_TOOL = DASHBOARD_PROJECT / "bin" / "yesko"
 DASHBOARD_BRANDING = DASHBOARD_PROJECT / "src" / "yesko_dashboard" / "branding.py"
 PET_POSES_DIR = DASHBOARD_PROJECT / "assets" / "pet" / "poses"
 TOUCHPAD_CONFIG = TOUCHPAD_PROJECT / "config" / "runtime" / "touchpad-gestures.conf"
 TOUCHPAD_PARENT_CONFIG = Path.home() / ".config" / "hypr" / "hyprland" / "gestures.conf"
 TOUCHPAD_SOURCE_LINE = f"source = {TOUCHPAD_CONFIG}"
-YT_CONFIG = Path.home() / ".config" / "yt-downloader" / "folders.txt"
-BATTERY_CONFIG = Path.home() / ".config" / "charge-100" / "state.env"
-CANVAS_PATH = Path("/mnt/work/obsidian/YESKO File Map.canvas")
+EXPECTED_HOTKEYS = {str(index) for index in range(1, 10)}
+YTD_PROBE_URL = "https://www.youtube.com/watch?v=dQw4w9WgXcQ"
 
 CSI = "\x1b["
 RESET = f"{CSI}0m"
@@ -43,93 +70,807 @@ CYAN = f"{CSI}36m"
 RED = f"{CSI}31m"
 GREEN = f"{CSI}32m"
 YELLOW = f"{CSI}33m"
+BLUE = f"{CSI}34m"
 
 
-def command_exists(name: str) -> bool:
-    return shutil.which(name) is not None
+@dataclass(frozen=True)
+class Check:
+    section: str
+    level: str
+    label: str
+    detail: str
 
 
-def doctor() -> int:
+@dataclass(frozen=True)
+class CommandResult:
+    returncode: int
+    output: str
+    error: str = ""
+
+
+def run_command(command: list[str], timeout: float = 8.0) -> CommandResult:
+    """Run a read-only health probe without raising into the Doctor UI."""
     try:
-        touchpad_source = TOUCHPAD_PARENT_CONFIG.read_text(encoding="utf-8")
-    except OSError:
-        touchpad_source = ""
+        result = subprocess.run(
+            command,
+            check=False,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.STDOUT,
+            text=True,
+            timeout=timeout,
+        )
+    except FileNotFoundError:
+        return CommandResult(127, "", f"command not found: {command[0]}")
+    except subprocess.TimeoutExpired:
+        return CommandResult(124, "", f"timed out after {timeout:g}s")
+    except OSError as error:
+        return CommandResult(126, "", str(error))
+    return CommandResult(result.returncode, result.stdout.strip())
 
-    checks: list[tuple[str, bool, str]] = [
-        ("Terminal hotkeys", HOTKEY_MODULE.is_file(), str(HOTKEY_MODULE)),
-        ("Dashboard branding", DASHBOARD_BRANDING.is_file(), str(DASHBOARD_BRANDING)),
-        (
-            "Dashboard pet poses",
-            len(tuple(PET_POSES_DIR.glob("*.png"))) == 10,
-            str(PET_POSES_DIR),
-        ),
-        ("Touchpad manager", os.access(TOUCHPAD_TOOL, os.X_OK), str(TOUCHPAD_TOOL)),
-        ("YouTube downloader", os.access(YTD_TOOL, os.X_OK), str(YTD_TOOL)),
-        ("Battery controller", os.access(BATTERY_TOOL, os.X_OK), str(BATTERY_TOOL)),
-        ("Canvas tree updater", os.access(CANVAS_TOOL, os.X_OK), str(CANVAS_TOOL)),
-        ("Syncthing manager", os.access(SYNC_TOOL, os.X_OK), str(SYNC_TOOL)),
-        ("Touchpad action helper", os.access(TOUCHPAD_ACTION, os.X_OK), str(TOUCHPAD_ACTION)),
-        ("Touchpad gesture state", TOUCHPAD_CONFIG.is_file(), str(TOUCHPAD_CONFIG)),
-        (
-            "Hyprland gesture source",
-            TOUCHPAD_SOURCE_LINE in touchpad_source.splitlines(),
-            str(TOUCHPAD_PARENT_CONFIG),
-        ),
-        ("Python", command_exists("python3"), shutil.which("python3") or "missing"),
-        ("hyprctl", command_exists("hyprctl"), shutil.which("hyprctl") or "missing"),
-        ("jq", command_exists("jq"), shutil.which("jq") or "missing"),
-        ("yt-dlp", command_exists("yt-dlp"), shutil.which("yt-dlp") or "missing"),
-        ("ffmpeg", command_exists("ffmpeg"), shutil.which("ffmpeg") or "missing"),
-        ("ffprobe", command_exists("ffprobe"), shutil.which("ffprobe") or "missing"),
-        ("Kitty image helper", command_exists("kitten"), shutil.which("kitten") or "missing"),
-        ("Syncthing CLI", command_exists("syncthing"), shutil.which("syncthing") or "missing"),
-        ("Codex launcher", command_exists("codex"), shutil.which("codex") or "missing"),
-        ("Codex 1 launcher", command_exists("codex1"), shutil.which("codex1") or "missing"),
-        ("Gemini launcher", command_exists("gemini"), shutil.which("gemini") or "missing"),
-        ("Hermes launcher", command_exists("hermes"), shutil.which("hermes") or "missing"),
+
+def output_summary(output: str, limit: int = 100) -> str:
+    lines = [" ".join(line.split()) for line in output.splitlines() if line.strip()]
+    summary = " | ".join(lines[-2:]) if lines else "completed"
+    return summary if len(summary) <= limit else summary[: limit - 3] + "..."
+
+
+def failed_detail(result: CommandResult) -> str:
+    detail = result.error or output_summary(result.output)
+    return f"exit {result.returncode}: {detail}"
+
+
+def command_check(
+    section: str,
+    label: str,
+    command: list[str],
+    *,
+    timeout: float = 8.0,
+    expected: str = "",
+) -> Check:
+    result = run_command(command, timeout)
+    if result.returncode:
+        return Check(section, "FAIL", label, failed_detail(result))
+    if expected and expected not in result.output:
+        return Check(section, "FAIL", label, f"expected '{expected}' was not returned")
+    return Check(section, "PASS", label, output_summary(result.output))
+
+
+def path_check(section: str, label: str, path: Path, *, executable: bool = False) -> Check:
+    passed = os.access(path, os.X_OK) if executable else path.is_file()
+    state = "PASS" if passed else "FAIL"
+    return Check(section, state, label, str(path))
+
+
+def interactive_ui_check(
+    label: str,
+    command: list[str],
+    expected: str,
+    *,
+    timeout: float = 5.0,
+    exit_input: bytes = b"\x1b",
+) -> Check:
+    """Launch a UI in a disposable PTY, wait for its title, then close it."""
+    section = "END-TO-END UI"
+    master, slave = pty.openpty()
+    output = bytearray()
+    process: subprocess.Popen[bytes] | None = None
+    try:
+        fcntl.ioctl(slave, termios.TIOCSWINSZ, struct.pack("HHHH", 42, 120, 0, 0))
+        env = os.environ.copy()
+        env.update(
+            {
+                "TERM": "xterm-256color",
+                "YESKO_STANDALONE_CHILD": "1",
+                "YESKO_DASHBOARD_CHILD": "1",
+                "YESKO_PET_DISABLE": "1",
+                "YESKO_AUDIO_DISABLE": "1",
+                "PYTHONDONTWRITEBYTECODE": "1",
+                "TERMINAL_DASHBOARD": "1",
+            }
+        )
+        process = subprocess.Popen(
+            command,
+            stdin=slave,
+            stdout=slave,
+            stderr=slave,
+            env=env,
+            start_new_session=True,
+        )
+        deadline = time.monotonic() + timeout
+        expected_bytes = expected.encode()
+        while time.monotonic() < deadline and expected_bytes not in output:
+            readable, _, _ = select.select([master], [], [], 0.1)
+            if readable:
+                try:
+                    output.extend(os.read(master, 65536))
+                except OSError:
+                    break
+            if process.poll() is not None:
+                break
+
+        if expected_bytes not in output:
+            text = output.decode(errors="replace")
+            return Check(section, "FAIL", label, f"UI title '{expected}' not rendered: {output_summary(text)}")
+
+        os.write(master, exit_input)
+        try:
+            returncode = process.wait(timeout=2.0)
+        except subprocess.TimeoutExpired:
+            return Check(section, "FAIL", label, "UI opened but did not close after Esc")
+        if returncode not in {0, 129, 130}:
+            return Check(section, "FAIL", label, f"UI exited unexpectedly with {returncode}")
+        return Check(section, "PASS", label, "opened its real UI and closed cleanly")
+    except OSError as error:
+        return Check(section, "FAIL", label, str(error))
+    finally:
+        if process is not None and process.poll() is None:
+            process.terminate()
+            try:
+                process.wait(timeout=1.0)
+            except subprocess.TimeoutExpired:
+                process.kill()
+                process.wait(timeout=1.0)
+        os.close(master)
+        os.close(slave)
+
+
+def end_to_end_ui_checks() -> list[Check]:
+    return [
+        interactive_ui_check("Dashboard UI", [str(DASHBOARD_TOOL)], "TERMINAL-DASHBOARD"),
+        interactive_ui_check("Hotkey UI", [str(HOTKEY_TOOL)], "HOTKEY-TO-TEXT"),
+        interactive_ui_check("Touchpad UI", [str(TOUCHPAD_TOOL)], "TOUCHPAD-GESTURES"),
+        interactive_ui_check("YouTube UI", [str(YTD_TOOL)], "URL:"),
     ]
+
+
+def youtube_metadata_check() -> Check:
+    result = run_command([str(YTD_TOOL), "--probe", YTD_PROBE_URL], timeout=55.0)
+    if result.returncode == 0 and "metadata:" in result.output:
+        return Check(
+            "END-TO-END REMOTE",
+            "PASS",
+            "YouTube metadata",
+            "live metadata read; no media or files written",
+        )
+    return Check(
+        "END-TO-END REMOTE",
+        "WARN",
+        "YouTube metadata",
+        "remote probe unavailable: " + failed_detail(result),
+    )
+
+
+def manual_action_checks() -> list[Check]:
+    section = "MANUAL ACTIONS"
+    return [
+        Check(
+            section,
+            "MANUAL",
+            "Physical touchpad gestures",
+            "raw reader and mappings are checked above; run 'doc --touchpad-test' for real 3- and 4-finger input",
+        ),
+        Check(
+            section,
+            "MANUAL",
+            "Alt text hotkey injection",
+            "live bindings/runner are checked above; run 'doc --hotkey-test' to paste into this terminal only",
+        ),
+        Check(
+            section,
+            "MANUAL",
+            "Physical wallpaper scroll",
+            "automated checks verify patch/runtime state; manually test wheel, touchpad scroll and first/last wrap",
+        ),
+        Check(
+            section,
+            "MANUAL",
+            "Floating lyrics drag/drop",
+            "runtime and exact 1:1 logic are checked above; drag the Lyrics heading and verify the release position",
+        ),
+        Check(
+            section,
+            "MANUAL",
+            "Phone file transfer",
+            "requires a connected phone and a chosen folder; inactive/offline sync is reported above",
+        ),
+    ]
+
+
+def touchpad_action_routing_check() -> Check:
+    """Check every configured gesture action without injecting into a real app."""
+    expected = {
+        "back": "ALT,Left",
+        "forward": "ALT,Right",
+        "copy": "CTRL SHIFT,C",
+        "paste": "CTRL SHIFT,V",
+        "enter": ",Return",
+    }
+    for action, output in expected.items():
+        try:
+            result = subprocess.run(
+                [str(TOUCHPAD_ACTION), action],
+                check=False,
+                stdout=subprocess.PIPE,
+                stderr=subprocess.STDOUT,
+                text=True,
+                timeout=5,
+                env={
+                    **os.environ,
+                    "TOUCHPAD_DRY_RUN": "1",
+                    "TOUCHPAD_ACTIVE_CLASS": "kitty",
+                },
+            )
+        except (OSError, subprocess.TimeoutExpired) as error:
+            return Check("FULL ACTIONS", "FAIL", "Touchpad action routing", str(error))
+        if result.returncode or result.stdout.strip() != output:
+            detail = output_summary(result.stdout) or f"exit {result.returncode}"
+            return Check(
+                "FULL ACTIONS",
+                "FAIL",
+                "Touchpad action routing",
+                f"{action} expected {output}, got {detail}",
+            )
+    return Check(
+        "FULL ACTIONS",
+        "PASS",
+        "Touchpad action routing",
+        "all 5 actions resolve to the live terminal/browser shortcuts",
+    )
+
+
+def temporary_youtube_download_check() -> Check:
+    """Download a small audio test into a disposable project-local directory."""
+    try:
+        with tempfile.TemporaryDirectory(prefix="doctor-ytd-", dir=PROJECT_ROOT) as directory:
+            destination = Path(directory) / "media"
+            result = run_command(
+                [
+                    str(YTD_TOOL),
+                    "--audio",
+                    "--yes",
+                    "--output",
+                    str(destination),
+                    YTD_PROBE_URL,
+                ],
+                timeout=180.0,
+            )
+            files = [
+                path
+                for path in destination.rglob("*")
+                if path.is_file() and path.suffix not in {".part", ".ytdl"}
+            ] if destination.exists() else []
+            size = sum(path.stat().st_size for path in files)
+            if result.returncode:
+                return Check(
+                    "FULL ACTIONS",
+                    "WARN",
+                    "YouTube media download",
+                    "remote download unavailable: " + failed_detail(result),
+                )
+            if not files or size < 1024:
+                return Check(
+                    "FULL ACTIONS",
+                    "FAIL",
+                    "YouTube media download",
+                    "downloader returned success but no usable media file was created",
+                )
+    except OSError as error:
+        return Check("FULL ACTIONS", "FAIL", "YouTube media download", str(error))
+    return Check(
+        "FULL ACTIONS",
+        "PASS",
+        "YouTube media download",
+        f"downloaded {size / 1024:.1f} KiB into a temporary folder and removed it",
+    )
+
+
+def full_action_checks() -> list[Check]:
+    return [
+        touchpad_action_routing_check(),
+        temporary_youtube_download_check(),
+    ]
+
+
+@contextlib.contextmanager
+def raw_terminal_input():
+    """Temporarily capture actual key data sent to this terminal window."""
+    fd = sys.stdin.fileno()
+    original = termios.tcgetattr(fd)
+    try:
+        tty.setraw(fd)
+        yield fd
+    finally:
+        termios.tcsetattr(fd, termios.TCSADRAIN, original)
+
+
+def wait_for_terminal_input(
+    fd: int,
+    label: str,
+    expected: tuple[bytes, ...],
+    *,
+    timeout: float = 15.0,
+) -> tuple[bool, str]:
+    termios.tcflush(fd, termios.TCIFLUSH)
+    print(f"\n{label}")
+    print("  Одоо gesture хийнэ үү. Цуцлах: Ctrl+C")
+    captured = bytearray()
+    deadline = time.monotonic() + timeout
+    while time.monotonic() < deadline:
+        readable, _, _ = select.select([fd], [], [], 0.15)
+        if not readable:
+            continue
+        chunk = os.read(fd, 1024)
+        if b"\x03" in chunk:
+            raise KeyboardInterrupt
+        captured.extend(chunk)
+        if any(sequence in captured for sequence in expected):
+            return True, "physical gesture reached this terminal"
+    seen = captured.hex(" ") or "no input"
+    return False, f"no expected input within {timeout:.0f}s (captured: {seen})"
+
+
+def clipboard_text() -> str | None:
+    result = run_command(["wl-paste", "--no-newline", "--type", "text"], timeout=3.0)
+    return result.output if result.returncode == 0 else None
+
+
+def restore_clipboard(value: str | None) -> None:
+    if value is None:
+        subprocess.run(["wl-copy", "--clear"], check=False, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        return
+    subprocess.run(
+        ["wl-copy", "--type", "text/plain;charset=utf-8"],
+        check=False,
+        input=value,
+        text=True,
+        stdout=subprocess.DEVNULL,
+        stderr=subprocess.DEVNULL,
+    )
+
+
+def wait_for_clipboard_text(expected: str, *, timeout: float = 15.0) -> tuple[bool, str]:
+    deadline = time.monotonic() + timeout
+    while time.monotonic() < deadline:
+        current = clipboard_text()
+        if current is not None and expected in current:
+            return True, "physical copy reached the Wayland clipboard"
+        time.sleep(0.2)
+    return False, f"expected text was not copied within {timeout:.0f}s"
+
+
+def touchpad_test() -> int:
+    """Guided physical gesture test in the terminal currently focused by the user."""
+    if not (sys.stdin.isatty() and sys.stdout.isatty()):
+        print("doc --touchpad-test must run in the terminal you will gesture on.", file=sys.stderr)
+        return 2
+
+    before_clipboard = clipboard_text()
+    copy_token = f"YESKO-COPY-TEST-{int(time.time())}"
+    paste_token = f"YESKO-PASTE-TEST-{int(time.time())}"
+    results: list[Check] = []
+    print()
+    print(f"{BOLD}{CYAN}TOUCHPAD PHYSICAL TEST{RESET}")
+    print(f"{DIM}This checks gestures in the currently focused terminal. Clipboard is restored at the end.{RESET}")
+
+    try:
+        with raw_terminal_input() as fd:
+            for label, expected, title in (
+                ("3 хуруу зүүн swipe: Forward", (b"\x1b[1;3C", b"\x1bf"), "3-finger Forward"),
+                ("3 хуруу баруун swipe: Back", (b"\x1b[1;3D", b"\x1bb"), "3-finger Back"),
+            ):
+                passed, detail = wait_for_terminal_input(fd, label, expected)
+                results.append(Check("PHYSICAL TOUCHPAD", "PASS" if passed else "FAIL", title, detail))
+
+            print(f"\n3 хуруу дээш swipe: Copy")
+            print(f"  ЭНЭ МӨРИЙГ mouse-оор сонгоод, дараа нь gesture хийнэ үү: {copy_token}")
+            print("  Цуцлах: Ctrl+C")
+            passed, detail = wait_for_clipboard_text(copy_token)
+            results.append(Check("PHYSICAL TOUCHPAD", "PASS" if passed else "FAIL", "3-finger Copy", detail))
+
+            subprocess.run(
+                ["wl-copy", "--type", "text/plain;charset=utf-8"],
+                check=False,
+                input=paste_token,
+                text=True,
+                stdout=subprocess.DEVNULL,
+                stderr=subprocess.DEVNULL,
+            )
+            passed, detail = wait_for_terminal_input(
+                fd,
+                "3 хуруу доош swipe: Paste",
+                (paste_token.encode(),),
+            )
+            results.append(Check("PHYSICAL TOUCHPAD", "PASS" if passed else "FAIL", "3-finger Paste", detail))
+
+            passed, detail = wait_for_terminal_input(
+                fd,
+                "4 хуруу хөдөлгөөнгүй tap: Enter",
+                (b"\r", b"\n"),
+            )
+            results.append(Check("PHYSICAL TOUCHPAD", "PASS" if passed else "FAIL", "4-finger Enter", detail))
+    except KeyboardInterrupt:
+        print("\nЦуцлагдлаа.")
+        return 130
+    finally:
+        restore_clipboard(before_clipboard)
+
+    print()
+    for result in results:
+        color = GREEN if result.level == "PASS" else RED
+        print(f"  [{color}{result.level}{RESET}] {result.label:<22} {result.detail}")
+    failed = sum(result.level == "FAIL" for result in results)
+    print(f"\nResult: {len(results) - failed} passed, {failed} failed")
+    return 0 if failed == 0 else 1
+
+
+def hotkey_test() -> int:
+    """Exercise the real Alt+2 clipboard-history paste inside this terminal."""
+    if not (sys.stdin.isatty() and sys.stdout.isatty()):
+        print("doc --hotkey-test must run in the terminal used for the test.", file=sys.stderr)
+        return 2
+
+    history = run_command(["cliphist", "list"])
+    if history.returncode:
+        print("cliphist history is unavailable; Alt+2 cannot be tested.", file=sys.stderr)
+        return 1
+    text_entries = [line for line in history.output.splitlines() if "[[ binary data" not in line]
+    if len(text_entries) < 2:
+        print("At least two text clipboard-history entries are required for Alt+2.", file=sys.stderr)
+        return 1
+    decoded = subprocess.run(
+        ["cliphist", "decode"],
+        input=(text_entries[1] + "\n").encode(),
+        stdout=subprocess.PIPE,
+        stderr=subprocess.PIPE,
+        check=False,
+    )
+    if decoded.returncode or not decoded.stdout:
+        print("The second text clipboard-history entry could not be decoded.", file=sys.stderr)
+        return 1
+    expected = decoded.stdout
+    received = bytearray()
+    process: subprocess.Popen[bytes] | None = None
+    print()
+    print(f"{BOLD}{CYAN}HOTKEY PHYSICAL TEST{RESET}")
+    print(f"{DIM}The real Alt+2 history hotkey will paste only into this focused terminal.{RESET}")
+
+    try:
+        with raw_terminal_input() as fd:
+            termios.tcflush(fd, termios.TCIFLUSH)
+            process = subprocess.Popen(
+                [str(TEXT_HOTKEY_RUNNER), "history-2"],
+                stdout=subprocess.DEVNULL,
+                stderr=subprocess.PIPE,
+            )
+            deadline = time.monotonic() + 8.0
+            while time.monotonic() < deadline:
+                readable, _, _ = select.select([fd], [], [], 0.15)
+                if readable:
+                    received.extend(os.read(fd, 4096))
+                    normalized = bytes(received).replace(b"\r\n", b"\n").replace(b"\r", b"\n")
+                    if expected in normalized:
+                        break
+                if process.poll() is not None and not readable:
+                    break
+            stderr = process.communicate(timeout=2.0)[1].decode(errors="replace")
+    except (KeyboardInterrupt, subprocess.TimeoutExpired):
+        if process is not None and process.poll() is None:
+            process.terminate()
+            process.wait(timeout=2.0)
+        print("\nЦуцлагдлаа.")
+        return 130
+
+    normalized = bytes(received).replace(b"\r\n", b"\n").replace(b"\r", b"\n")
+    if process.returncode == 0 and expected in normalized:
+        print(f"\n[{GREEN}PASS{RESET}] Alt+2 clipboard history бодитоор энэ terminal-д paste хийгдэв.")
+        return 0
+    detail = output_summary(stderr) or "clipboard-history text did not arrive in the focused terminal"
+    print(f"\n[{RED}FAIL{RESET}] Alt+2 injection failed: {detail}")
+    return 1
+
+
+def hyprland_checks() -> list[Check]:
+    section = "LIVE HYPRLAND"
+    config = run_command(["hyprctl", "configerrors"])
+    if config.returncode:
+        config_check = Check(section, "FAIL", "Hyprland config", failed_detail(config))
+    elif config.output:
+        config_check = Check(section, "FAIL", "Hyprland config", output_summary(config.output))
+    else:
+        config_check = Check(section, "PASS", "Hyprland config", "no live config errors")
+
+    binds = run_command(["hyprctl", "-j", "binds"])
+    if binds.returncode:
+        bind_check = Check(section, "FAIL", "Alt text hotkeys", failed_detail(binds))
+    else:
+        try:
+            active = {
+                str(item.get("key", "")).upper()
+                for item in json.loads(binds.output)
+                if item.get("modmask") == 8 and item.get("dispatcher") == "__lua"
+            }
+        except (json.JSONDecodeError, AttributeError, TypeError):
+            bind_check = Check(section, "FAIL", "Alt text hotkeys", "Hyprland returned invalid bind data")
+        else:
+            missing = sorted(EXPECTED_HOTKEYS - active)
+            bind_check = (
+                Check(section, "PASS", "Alt text hotkeys", "9 active Alt clipboard-history bindings")
+                if not missing
+                else Check(section, "FAIL", "Alt text hotkeys", "missing: " + ", ".join(missing))
+            )
+
+    linked_runner = Path.home() / ".local" / "bin" / "text-hotkey"
+    linked_snippets = Path.home() / ".config" / "text-hotkeys" / "snippets"
+    runner_ok = linked_runner.exists() and linked_runner.resolve() == TEXT_HOTKEY_RUNNER
+    snippets_ok = linked_snippets.exists() and linked_snippets.resolve() == TEXT_HOTKEY_SNIPPETS
+    integration = Check(
+        section,
+        "PASS" if runner_ok and snippets_ok and HOTKEY_LUA.is_file() else "FAIL",
+        "Hotkey runtime path",
+        "project runtime is linked into Hyprland" if runner_ok and snippets_ok and HOTKEY_LUA.is_file() else "runner, snippets, or Lua bind is not linked",
+    )
+    return [config_check, bind_check, integration]
+
+
+def clipboard_history_checks() -> list[Check]:
+    section = "LIVE HOTKEY HISTORY"
+    history = run_command(["cliphist", "list"])
+    if history.returncode:
+        return [Check(section, "FAIL", "Clipboard history slots", failed_detail(history))]
+
+    entries = [line for line in history.output.splitlines() if line]
+    capacity = Check(
+        section,
+        "PASS" if len(entries) >= 9 else "WARN",
+        "Clipboard history slots",
+        f"{len(entries)} mixed text/image entries; Alt+1…9 needs 9",
+    )
+
+    watchers = run_command(["ps", "-C", "wl-paste", "-o", "args="])
+    watcher_lines = watchers.output.splitlines()
+    text_filter_active = any(
+        "--type text" in line and str(CLIPHIST_FILTER) in line for line in watcher_lines
+    )
+    image_filter_active = any(
+        "--type image" in line and str(CLIPHIST_FILTER) in line for line in watcher_lines
+    )
+    filter_active = text_filter_active and image_filter_active
+    watcher = Check(
+        section,
+        "PASS" if filter_active else "WARN",
+        "History transaction filter",
+        "text/image filter watchers are active"
+        if filter_active
+        else "temporary text/image history swaps may reorder entries",
+    )
+    return [capacity, watcher]
+
+
+def touchpad_checks() -> list[Check]:
+    section = "LIVE TOUCHPAD"
+    state = run_command([str(TOUCHPAD_TOOL), "--list"])
+    if state.returncode:
+        gesture = Check(section, "FAIL", "Gesture state", failed_detail(state))
+    else:
+        try:
+            payload = json.loads(state.output)
+        except json.JSONDecodeError:
+            gesture = Check(section, "FAIL", "Gesture state", "manager returned invalid JSON")
+        else:
+            enabled = payload.get("state") == "enabled"
+            expected_mappings = {
+                "three_finger_swipe_left": "forward",
+                "three_finger_swipe_right": "back",
+                "three_finger_swipe_up": "copy",
+                "three_finger_swipe_down": "paste",
+                "four_finger_stationary_tap": "enter",
+            }
+            configured = (
+                payload.get("backend") == "raw touchpad event reader"
+                and payload.get("gestures") == expected_mappings
+            )
+            gesture = Check(
+                section,
+                "PASS" if enabled and configured else "WARN" if not enabled else "FAIL",
+                "Raw gesture mapping",
+                "3-finger actions and 4-finger Enter are enabled"
+                if enabled and configured
+                else "intentionally disabled or service inactive"
+                if not enabled
+                else "unexpected raw reader backend or gesture mapping",
+            )
+
+    service = run_command(["systemctl", "--user", "is-active", "touchpad-four-finger-tap.service"])
+    service_check = Check(
+        section,
+        "PASS" if service.returncode == 0 and service.output == "active" else "FAIL",
+        "Raw touchpad reader service",
+        "active" if service.returncode == 0 and service.output == "active" else failed_detail(service),
+    )
+
+    # The reader is a systemd user service, so it does not inherit the shell's
+    # Hyprland socket variables. Probe that exact condition without injecting
+    # a shortcut into the active application.
+    bridge_env = os.environ.copy()
+    bridge_env.pop("HYPRLAND_INSTANCE_SIGNATURE", None)
+    bridge_env.pop("WAYLAND_DISPLAY", None)
+    bridge_env["TOUCHPAD_DRY_RUN"] = "1"
+    try:
+        bridge = subprocess.run(
+            [str(TOUCHPAD_ACTION), "copy"],
+            check=False,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.STDOUT,
+            text=True,
+            timeout=5,
+            env=bridge_env,
+        )
+    except (OSError, subprocess.TimeoutExpired) as error:
+        bridge_check = Check(section, "FAIL", "Gesture to Hyprland bridge", str(error))
+    else:
+        bridge_check = Check(
+            section,
+            "PASS" if bridge.returncode == 0 else "FAIL",
+            "Gesture to Hyprland bridge",
+            "native action resolved the current Hyprland IPC session without dispatching"
+            if bridge.returncode == 0
+            else failed_detail(CommandResult(bridge.returncode, bridge.stdout)),
+        )
+    return [gesture, service_check, bridge_check]
+
+
+def battery_auto_switch_checks() -> list[Check]:
+    section = "LIVE BATTERY"
+    timer = run_command(["systemctl", "is-active", BATTERY_AUTO_SWITCH_TIMER])
+    active = timer.returncode == 0 and timer.output == "active"
+    return [
+        Check(
+            section,
+            "PASS" if active else "FAIL",
+            "100% to 80% auto-switch timer",
+            "active; checks once per minute and notifies before enabling 80% protection"
+            if active
+            else failed_detail(timer),
+        )
+    ]
+
+
+def syncthing_checks() -> list[Check]:
+    section = "LIVE SYNC"
+    result = run_command(["systemctl", "--user", "is-active", "syncthing.service"])
+    active = result.returncode == 0 and result.output.strip() == "active"
+    detail = "service active · Web GUI portal available" if active else "service inactive · Web GUI unavailable"
+    return [Check(section, "PASS" if active else "WARN", "Syncthing service", detail)]
+
+
+def portal_checks() -> list[Check]:
+    section = "AI PORTAL"
+    return [
+        command_check(section, "Codex", ["codex", "--version"], timeout=5),
+        command_check(section, "Codex 1", ["codex1", "--version"], timeout=5),
+        command_check(section, "Gemini", ["gemini", "--version"], timeout=5),
+        command_check(section, "Hermes", ["hermes", "--version"], timeout=5),
+    ]
+
+
+def doctor_checks(*, full: bool = False) -> list[Check]:
+    checks = [
+        path_check("RUNTIME", "Dashboard launcher", DASHBOARD_TOOL, executable=True),
+        path_check("RUNTIME", "Hotkey launcher", HOTKEY_TOOL, executable=True),
+        path_check("RUNTIME", "Touchpad launcher", TOUCHPAD_TOOL, executable=True),
+        path_check("RUNTIME", "YouTube launcher", YTD_TOOL, executable=True),
+        path_check("RUNTIME", "Battery launcher", BATTERY_TOOL, executable=True),
+        path_check("RUNTIME", "ZUGEER-ALIGN launcher", ZUGEER_ALIGN_TOOL, executable=True),
+        path_check("RUNTIME", "DNS control launcher", DNS_TOOL, executable=True),
+        path_check("RUNTIME", "Wallpaper control launcher", WALLPAPER_TOOL, executable=True),
+        path_check("RUNTIME", "Floating lyrics state", FLOATING_LYRICS_STATE),
+        path_check("RUNTIME", "Floating lyrics patch", FLOATING_LYRICS_PATCH),
+        path_check("RUNTIME", "Sudo session launcher", SUDO_SESSION_TOOL, executable=True),
+        path_check("RUNTIME", "Native Hyprland IPC", HYPRLAND_IPC_TOOL, executable=True),
+        path_check("RUNTIME", "YESKO branding", DASHBOARD_BRANDING),
+        Check(
+            "RUNTIME",
+            "PASS" if len(tuple(PET_POSES_DIR.glob("*.png"))) == 10 else "FAIL",
+            "Pet assets",
+            f"{len(tuple(PET_POSES_DIR.glob('*.png')))} of 10 poses",
+        ),
+        *hyprland_checks(),
+        *clipboard_history_checks(),
+        *touchpad_checks(),
+        command_check("TOOL PROBES", "Dashboard self-test", [str(DASHBOARD_TOOL), "--self-test"]),
+        command_check("TOOL PROBES", "Hotkey self-test", [str(HOTKEY_TOOL), "--self-test"]),
+        command_check("TOOL PROBES", "Hotkey runtime probe", [str(HOTKEY_TOOL), "--probe"], expected="PASS"),
+        command_check("TOOL PROBES", "Hotkey history dependencies", [str(TEXT_HOTKEY_RUNNER), "--self-test"]),
+        command_check("TOOL PROBES", "Native Hyprland IPC self-test", [str(HYPRLAND_IPC_TOOL), "--self-test"]),
+        command_check("TOOL PROBES", "Native Hyprland IPC probe", [str(HYPRLAND_IPC_TOOL), "probe"], expected="PASS"),
+        command_check("TOOL PROBES", "Native Hyprland IPC latency", [str(HYPRLAND_IPC_TOOL), "latency-probe"], expected="PASS"),
+        command_check("TOOL PROBES", "Touchpad self-test", [str(TOUCHPAD_TOOL), "--self-test"]),
+        command_check("TOOL PROBES", "Raw touchpad reader self-test", [str(FOUR_FINGER_TOOL), "--self-test"]),
+        command_check("TOOL PROBES", "YouTube self-test", [str(YTD_TOOL), "--self-test"], expected="PASS"),
+        command_check("TOOL PROBES", "YouTube dependencies", [str(YTD_TOOL), "--check"], expected="dependencies: ok"),
+        command_check("TOOL PROBES", "Battery hardware read", [str(BATTERY_TOOL), "status"], expected="thresholds:"),
+        *battery_auto_switch_checks(),
+        command_check("TOOL PROBES", "ZUGEER-ALIGN self-test", [str(ZUGEER_ALIGN_TOOL), "--self-test"], expected="PASS"),
+        command_check("TOOL PROBES", "DNS control self-test", [str(DNS_TOOL), "--self-test"], expected="PASS"),
+        command_check("TOOL PROBES", "Sudo session self-test", [str(SUDO_SESSION_TOOL), "--self-test"], expected="PASS"),
+        command_check("TOOL PROBES", "DNS control status", [str(DNS_TOOL), "status"], expected="DNS NETWORK STATUS"),
+        command_check(
+            "TOOL PROBES",
+            "Wallpaper control self-test",
+            [str(WALLPAPER_TOOL), "--self-test"],
+            expected="PASS",
+        ),
+        command_check(
+            "TOOL PROBES",
+            "Caelestia patch compatibility",
+            [str(WALLPAPER_TOOL), "--check"],
+            expected="COMPATIBLE",
+        ),
+        command_check(
+            "TOOL PROBES",
+            "Caelestia patch status",
+            [str(WALLPAPER_TOOL), "--status"],
+            expected="STATUS: PASS",
+        ),
+        *end_to_end_ui_checks(),
+        youtube_metadata_check(),
+        *syncthing_checks(),
+        *portal_checks(),
+        *manual_action_checks(),
+    ]
+    if full:
+        checks.extend(full_action_checks())
+    return checks
+
+
+def doctor(*, full: bool = False) -> int:
+    checks = doctor_checks(full=full)
+    colors = {"PASS": GREEN, "WARN": YELLOW, "FAIL": RED, "MANUAL": BLUE}
+    totals = {"PASS": 0, "WARN": 0, "FAIL": 0, "MANUAL": 0}
 
     print()
     print(f"{BOLD}{CYAN}SYSTEM-DOCTOR{RESET}")
-    print()
+    print(f"  {DIM}Read-only live health checks. Nothing is changed.{RESET}")
+    if full:
+        print(
+            f"  {DIM}Full mode also uses temporary project-local files for a real YouTube test.{RESET}"
+        )
 
-    failures = 0
-    for label, passed, detail in checks:
-        if passed:
-            marker = f"{GREEN}PASS{RESET}"
-        else:
-            marker = f"{RED}FAIL{RESET}"
-            failures += 1
-        print(f"  [{marker}] {label:<28} {detail}")
-
-    print()
-    print(f"  {DIM}Config files{RESET}")
-    print(f"  YouTube  : {YT_CONFIG}")
-    print(f"  Battery  : {BATTERY_CONFIG}")
-    print(f"  Canvas   : {CANVAS_PATH}")
-    print(f"  Touchpad : {TOUCHPAD_CONFIG}")
+    current_section = ""
+    for check in checks:
+        if check.section != current_section:
+            current_section = check.section
+            print()
+            print(f"  {BOLD}{CYAN}{current_section}{RESET}")
+        totals[check.level] += 1
+        marker = f"{colors[check.level]}{check.level}{RESET}"
+        print(f"  [{marker}] {check.label:<28} {check.detail}")
 
     print()
-    if command_exists("wl-paste"):
-        print(f"  [{GREEN}PASS{RESET}] Optional wl-paste")
-    else:
-        print(f"  [{YELLOW}INFO{RESET}] Optional wl-paste not found")
-
-    print()
-    print(f"Result: {len(checks) - failures} passed, {failures} failed")
-    return 0 if failures == 0 else 1
+    print(
+        f"Result: {totals['PASS']} passed, {totals['WARN']} warning, "
+        f"{totals['MANUAL']} manual, {totals['FAIL']} failed"
+    )
+    return 0 if totals["FAIL"] == 0 else 1
 
 
 def self_test() -> int:
     assert PROJECT_ROOT.name == "SYSTEM-DOCTOR"
     assert YTD_TOOL.name == "ytd"
     assert BATTERY_TOOL.name == "bat"
-    assert CANVAS_TOOL.name == "ctu"
-    assert SYNC_TOOL.name == "syn"
+    assert ZUGEER_ALIGN_TOOL.name == "zugeer-align"
+    assert DNS_TOOL.name == "dnsctl"
+    assert WALLPAPER_TOOL.name == "caelestia-reapply-wallpaper-loop"
+    assert FLOATING_LYRICS_STATE.name == "floating-lyrics.json"
+    assert SUDO_SESSION_TOOL.name == "sudo-session"
     assert TOUCHPAD_TOOL.name == "tpg"
     assert TOUCHPAD_ACTION.name == "touchpad-action"
+    assert FOUR_FINGER_TOOL.name == "four-finger-tap"
+    assert TEXT_HOTKEY_RUNNER.name == "text-hotkey"
     assert DASHBOARD_BRANDING.name == "branding.py"
     assert PET_POSES_DIR.name == "poses"
+    assert output_summary("one\n two\n") == "one | two"
+    assert run_command([sys.executable, "-c", "print('ok')"]).returncode == 0
     print("PASS: SYSTEM-DOCTOR self-test")
     return 0
 
@@ -138,6 +879,12 @@ def main() -> int:
     args = sys.argv[1:]
     if args == ["--self-test"]:
         return self_test()
+    if args == ["--full"]:
+        return doctor(full=True)
+    if args == ["--touchpad-test"]:
+        return touchpad_test()
+    if args == ["--hotkey-test"]:
+        return hotkey_test()
     if (
         os.environ.get("YESKO_STANDALONE_CHILD") != "1"
         and os.environ.get("YESKO_DASHBOARD_CHILD") != "1"
@@ -162,7 +909,7 @@ def main() -> int:
         )
     if not args:
         return doctor()
-    print("usage: doc [--self-test]", file=sys.stderr)
+    print("usage: doc [--self-test|--full|--touchpad-test|--hotkey-test]", file=sys.stderr)
     return 2
 
 

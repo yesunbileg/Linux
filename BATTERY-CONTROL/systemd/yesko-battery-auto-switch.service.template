@@ -1,0 +1,11 @@
+# TERMINAL-DASHBOARD-MANAGED
+[Unit]
+Description=YESKO Battery automatic 100 percent to 80 percent protection
+ConditionPathExists=/sys/class/power_supply/BAT0/charge_control_end_threshold
+
+[Service]
+Type=oneshot
+Environment=YESKO_BATTERY_USER=@YESKO_BATTERY_USER@
+Environment=YESKO_BATTERY_UID=@YESKO_BATTERY_UID@
+Environment=YESKO_BATTERY_STATE_FILE=@YESKO_BATTERY_STATE_FILE@
+ExecStart=/usr/local/libexec/yesko-battery-auto-switch

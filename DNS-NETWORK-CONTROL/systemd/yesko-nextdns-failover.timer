@@ -1,0 +1,11 @@
+[Unit]
+Description=Check private NextDNS for YESKO automatic fallback
+
+[Timer]
+OnBootSec=30s
+OnUnitActiveSec=30s
+Unit=yesko-nextdns-failover.service
+Persistent=true
+
+[Install]
+WantedBy=timers.target

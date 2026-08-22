@@ -16,9 +16,10 @@
 #include <string.h>
 #include <sys/types.h>
 #include <sys/ioctl.h>
-#include <sys/wait.h>
 #include <time.h>
 #include <unistd.h>
+
+#include "hyprland_ipc.h"
 
 #define MAX_SLOTS 16
 #define MIN_TAP_NS 30000000LL
@@ -33,11 +34,22 @@ typedef struct {
 
 typedef struct {
     bool active;
-    bool has_start_x;
-    bool has_start_y;
+    bool has_x;
+    bool has_y;
     int start_x;
     int start_y;
+    int current_x;
+    int current_y;
 } Contact;
+
+typedef enum {
+    ACTION_NONE,
+    ACTION_ENTER,
+    ACTION_FORWARD,
+    ACTION_BACK,
+    ACTION_COPY,
+    ACTION_PASTE,
+} GestureAction;
 
 typedef struct {
     int slot;
@@ -58,6 +70,7 @@ typedef struct {
 typedef struct {
     bool completed;
     bool trigger;
+    GestureAction action;
     int max_contacts;
     int64_t elapsed_ns;
     int movement_x;
@@ -202,11 +215,13 @@ static void record_position(Detector *detector, bool is_x, int value) {
         return;
     }
     if (is_x) {
-        if (!contact->has_start_x) {
+        if (!contact->has_x) {
             contact->start_x = value;
-            contact->has_start_x = true;
+            contact->current_x = value;
+            contact->has_x = true;
             return;
         }
+        contact->current_x = value;
         const int distance = abs(value - contact->start_x);
         if (distance > detector->max_distance_x) {
             detector->max_distance_x = distance;
@@ -217,11 +232,13 @@ static void record_position(Detector *detector, bool is_x, int value) {
         return;
     }
 
-    if (!contact->has_start_y) {
+    if (!contact->has_y) {
         contact->start_y = value;
-        contact->has_start_y = true;
+        contact->current_y = value;
+        contact->has_y = true;
         return;
     }
+    contact->current_y = value;
     const int distance = abs(value - contact->start_y);
     if (distance > detector->max_distance_y) {
         detector->max_distance_y = distance;
@@ -229,6 +246,38 @@ static void record_position(Detector *detector, bool is_x, int value) {
     if (distance > detector->movement_y) {
         detector->moved = true;
     }
+}
+
+static GestureAction classify_three_finger_swipe(const Detector *detector) {
+    if (detector->max_contacts != 3) {
+        return ACTION_NONE;
+    }
+
+    int contacts = 0;
+    int total_x = 0;
+    int total_y = 0;
+    for (int slot = 0; slot < MAX_SLOTS; slot++) {
+        const Contact *contact = &detector->contacts[slot];
+        if (!contact->has_x || !contact->has_y) {
+            continue;
+        }
+        total_x += contact->current_x - contact->start_x;
+        total_y += contact->current_y - contact->start_y;
+        contacts++;
+    }
+    if (contacts != 3) {
+        return ACTION_NONE;
+    }
+
+    const int delta_x = total_x / contacts;
+    const int delta_y = total_y / contacts;
+    if (abs(delta_x) < detector->movement_x && abs(delta_y) < detector->movement_y) {
+        return ACTION_NONE;
+    }
+    if (abs(delta_x) >= abs(delta_y)) {
+        return delta_x < 0 ? ACTION_FORWARD : ACTION_BACK;
+    }
+    return delta_y < 0 ? ACTION_COPY : ACTION_PASTE;
 }
 
 static TapResult detector_feed(
@@ -298,6 +347,7 @@ static TapResult detector_feed(
     result.trigger =
         result.completed && !detector->moved && result.elapsed_ns >= MIN_TAP_NS &&
         result.elapsed_ns <= detector->max_tap_ns;
+    result.action = classify_three_finger_swipe(detector);
     detector_reset(detector);
     return result;
 }
@@ -364,33 +414,55 @@ static int touchpad_path(char *output, size_t output_size) {
     return -1;
 }
 
-static int action_path(const char *program, char *output, size_t output_size) {
-    char resolved[PATH_MAX];
-    if (realpath(program, resolved) == NULL) {
-        return -1;
+static const char *action_name(GestureAction action) {
+    switch (action) {
+        case ACTION_ENTER:
+            return "enter";
+        case ACTION_FORWARD:
+            return "forward";
+        case ACTION_BACK:
+            return "back";
+        case ACTION_COPY:
+            return "copy";
+        case ACTION_PASTE:
+            return "paste";
+        case ACTION_NONE:
+            return NULL;
     }
-    char directory[PATH_MAX];
-    if (snprintf(directory, sizeof(directory), "%s", resolved) >= (int)sizeof(directory)) {
-        return -1;
-    }
-    char *bin = dirname(directory);
-    const int written = snprintf(output, output_size, "%s/touchpad-action", bin);
-    return written >= 0 && written < (int)output_size ? 0 : -1;
+    return NULL;
 }
 
-static void send_enter(const char *helper, bool dry_run) {
+static void send_action(
+    YeskoHyprSession *session,
+    GestureAction action,
+    bool dry_run
+) {
+    static int64_t last_error_at = 0;
+    const char *name = action_name(action);
+    if (name == NULL) {
+        return;
+    }
     if (dry_run) {
-        puts("four-finger-tap");
+        puts(name);
         fflush(stdout);
         return;
     }
-    pid_t child = fork();
-    if (child == 0) {
-        execl(helper, helper, "enter", (char *)NULL);
-        _exit(127);
-    }
-    if (child > 0) {
-        (void)waitpid(child, NULL, 0);
+    char error[512] = {0};
+    if (yesko_hypr_action(
+            session,
+            name,
+            NULL,
+            false,
+            NULL,
+            0,
+            error,
+            sizeof(error)
+        ) != 0) {
+        const int64_t now = monotonic_ns();
+        if (last_error_at == 0 || now - last_error_at >= 10000000000LL) {
+            fprintf(stderr, "four-finger-tap: %s\n", error);
+            last_error_at = now;
+        }
     }
 }
 
@@ -400,12 +472,6 @@ static int run(const char *program, bool dry_run, bool capture) {
         fprintf(stderr, "four-finger-tap: No touchpad event device was found.\n");
         return 1;
     }
-    char helper[PATH_MAX] = {0};
-    if (!capture && action_path(program, helper, sizeof(helper)) != 0) {
-        fprintf(stderr, "four-finger-tap: Could not resolve touchpad-action.\n");
-        return 1;
-    }
-
     const int fd = open(device, O_RDONLY | O_CLOEXEC);
     if (fd < 0) {
         fprintf(stderr, "four-finger-tap: Could not open %s: %s\n", device, strerror(errno));
@@ -430,6 +496,8 @@ static int run(const char *program, bool dry_run, bool capture) {
         movement_limit(&axis_y, settings.movement_percent),
         (int64_t)settings.max_tap_ms * 1000000LL
     );
+    YeskoHyprSession hyprland_session = {0};
+    const bool debug = getenv("TOUCHPAD_DEBUG") != NULL;
     struct pollfd poller = {.fd = fd, .events = POLLIN, .revents = 0};
     struct input_event events[64];
     while (!stop_requested) {
@@ -479,8 +547,24 @@ static int run(const char *program, bool dry_run, bool capture) {
                 close(fd);
                 return 0;
             }
+            if (debug && result.max_contacts > 0) {
+                const char *name = action_name(result.action);
+                fprintf(
+                    stderr,
+                    "touchpad session: contacts=%d duration_ms=%lld movement=%d,%d enter=%s action=%s\n",
+                    result.max_contacts,
+                    (long long)(result.elapsed_ns / 1000000LL),
+                    result.movement_x,
+                    result.movement_y,
+                    result.trigger ? "yes" : "no",
+                    name == NULL ? "none" : name
+                );
+            }
             if (!capture && result.trigger) {
-                send_enter(helper, dry_run);
+                send_action(&hyprland_session, ACTION_ENTER, dry_run);
+            }
+            if (!capture && result.action != ACTION_NONE) {
+                send_action(&hyprland_session, result.action, dry_run);
             }
         }
     }
@@ -496,6 +580,32 @@ static TapResult test_event(
     int64_t now
 ) {
     return detector_feed(detector, type, code, value, now);
+}
+
+static GestureAction test_swipe(int delta_x, int delta_y) {
+    Detector detector;
+    detector_init(&detector, 20, 20, DEFAULT_MAX_TAP_NS);
+    int64_t now = 0;
+    for (int slot = 0; slot < 3; slot++) {
+        test_event(&detector, EV_ABS, ABS_MT_SLOT, slot, now);
+        test_event(&detector, EV_ABS, ABS_MT_TRACKING_ID, slot + 1, now);
+        test_event(&detector, EV_ABS, ABS_MT_POSITION_X, 300 + slot, now);
+        test_event(&detector, EV_ABS, ABS_MT_POSITION_Y, 400 + slot, now);
+    }
+    test_event(&detector, EV_SYN, SYN_REPORT, 0, now);
+    now += 80000000LL;
+    for (int slot = 0; slot < 3; slot++) {
+        test_event(&detector, EV_ABS, ABS_MT_SLOT, slot, now);
+        test_event(&detector, EV_ABS, ABS_MT_POSITION_X, 300 + slot + delta_x, now);
+        test_event(&detector, EV_ABS, ABS_MT_POSITION_Y, 400 + slot + delta_y, now);
+    }
+    test_event(&detector, EV_SYN, SYN_REPORT, 0, now);
+    now += 50000000LL;
+    for (int slot = 0; slot < 3; slot++) {
+        test_event(&detector, EV_ABS, ABS_MT_SLOT, slot, now);
+        test_event(&detector, EV_ABS, ABS_MT_TRACKING_ID, -1, now);
+    }
+    return test_event(&detector, EV_SYN, SYN_REPORT, 0, now).action;
 }
 
 static int self_test(void) {
@@ -540,6 +650,14 @@ static int self_test(void) {
     if (!result.completed || result.trigger || result.movement_x != 50) {
         return 1;
     }
+
+    if (test_swipe(-120, 0) != ACTION_FORWARD ||
+        test_swipe(120, 0) != ACTION_BACK ||
+        test_swipe(0, -120) != ACTION_COPY ||
+        test_swipe(0, 120) != ACTION_PASTE ||
+        test_swipe(10, 10) != ACTION_NONE) {
+        return 1;
+    }
     puts("PASS: four-finger tap detector self-test");
     return 0;
 }
@@ -554,8 +672,36 @@ int main(int argc, char **argv) {
         dry_run = true;
     } else if (argc == 2 && strcmp(argv[1], "--capture") == 0) {
         capture = true;
+    } else if (argc == 3 &&
+        (strcmp(argv[1], "--action") == 0 ||
+         strcmp(argv[1], "--dry-run-action") == 0)) {
+        const bool action_dry_run = strcmp(argv[1], "--dry-run-action") == 0;
+        YeskoHyprSession session = {0};
+        char output[64] = {0};
+        char error[512] = {0};
+        if (yesko_hypr_action(
+                &session,
+                argv[2],
+                getenv("TOUCHPAD_ACTIVE_CLASS"),
+                action_dry_run,
+                output,
+                sizeof(output),
+                error,
+                sizeof(error)
+            ) != 0) {
+            fprintf(stderr, "four-finger-tap: %s\n", error);
+            return 69;
+        }
+        if (action_dry_run) {
+            puts(output);
+        }
+        return 0;
     } else if (argc != 1) {
-        fprintf(stderr, "usage: %s [--capture|--dry-run|--self-test]\n", argv[0]);
+        fprintf(
+            stderr,
+            "usage: %s [--capture|--dry-run|--self-test|--action ACTION|--dry-run-action ACTION]\n",
+            argv[0]
+        );
         return 2;
     }
     signal(SIGINT, request_stop);

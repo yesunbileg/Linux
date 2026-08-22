@@ -1,0 +1,7 @@
+[Unit]
+Description=Probe private NextDNS and apply YESKO fallback state
+After=systemd-resolved.service
+
+[Service]
+Type=oneshot
+ExecStart=/mnt/work/PROJECTS/YESKO-CONTROL-CENTER/DNS-NETWORK-CONTROL/bin/dnsctl fallback-probe

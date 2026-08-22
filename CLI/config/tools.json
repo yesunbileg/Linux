@@ -1,0 +1,92 @@
+[
+  {
+    "shortcut": "1",
+    "title": "HOTKEY-TO-TEXT",
+    "command": "thk",
+    "description": "Alt текстийн товчлол",
+    "emoji": "⌨️",
+    "section": "tool",
+    "route": "terminal_hotkeys"
+  },
+  {
+    "shortcut": "2",
+    "title": "TOUCHPAD-GESTURES",
+    "command": "tpg",
+    "description": "Touchpad gesture тохируулга",
+    "emoji": "🖐️",
+    "section": "tool",
+    "route": "touchpad_gestures"
+  },
+  {
+    "shortcut": "3",
+    "title": "YOUTUBE-DOWNLOADER",
+    "command": "ytd",
+    "description": "Видео, дуу татна",
+    "emoji": "📥",
+    "section": "tool",
+    "route": "youtube_downloader"
+  },
+  {
+    "shortcut": "4",
+    "title": "BATTERY-CONTROL",
+    "command": "bat",
+    "description": "Цэнэгийн хязгаар",
+    "emoji": "🔋",
+    "section": "tool",
+    "route": "battery_control"
+  },
+  {
+    "shortcut": "5",
+    "title": "ZUGEER-ALIGN",
+    "command": "zugeer-align",
+    "description": "PNG frame-үүдийг тэгшилнэ",
+    "emoji": "📐",
+    "section": "tool",
+    "route": "zugeer_align"
+  },
+  {
+    "shortcut": "6",
+    "title": "DNS-NETWORK-CONTROL",
+    "command": "dnsctl",
+    "description": "NextDNS DoT + Quad9 төлөв",
+    "emoji": "🌐",
+    "section": "tool",
+    "route": "dns_network_control"
+  },
+  {
+    "shortcut": "7",
+    "title": "CAELESTIA",
+    "command": "folder",
+    "description": "Caelestia хэрэгслүүдийн folder",
+    "emoji": "🖼️",
+    "section": "tool",
+    "route": "caelestia"
+  },
+  {
+    "shortcut": "8",
+    "title": "SUDO-SESSION-CONTROL",
+    "command": "sudo-session",
+    "description": "Sudo cache timeout / lock",
+    "emoji": "🔐",
+    "section": "tool",
+    "route": "sudo_session_control"
+  },
+  {
+    "shortcut": "W",
+    "title": "SYNCTHING",
+    "command": "web",
+    "description": "Syncthing Web GUI нээнэ",
+    "emoji": "🔄",
+    "section": "portal",
+    "route": "syncthing"
+  },
+  {
+    "shortcut": "0",
+    "title": "AI",
+    "command": "portal",
+    "description": "Суулгасан AI CLI-ууд",
+    "emoji": "🤖",
+    "section": "portal",
+    "route": "ai"
+  }
+]

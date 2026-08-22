@@ -1,0 +1,156 @@
+#!/usr/bin/env bash
+# Manage the current user's sudo authentication cache without handling a password.
+
+set -euo pipefail
+
+readonly TOOL_NAME="sudo-session"
+readonly SUDO_BIN="${SUDO_SESSION_SUDO_BIN:-sudo}"
+readonly VISUDO_BIN="${SUDO_SESSION_VISUDO_BIN:-visudo}"
+readonly SUDOERS_FILE="${SUDO_SESSION_SUDOERS_FILE:-/etc/sudoers.d/90-yesko-sudo-session}"
+readonly TARGET_USER="${SUDO_SESSION_USER:-$(id -un)}"
+
+die() {
+  printf '%s: %s\n' "$TOOL_NAME" "$*" >&2
+  exit 1
+}
+
+require_command() {
+  command -v "$1" >/dev/null 2>&1 || die "required command not found: $1"
+}
+
+validate_user() {
+  [[ "$TARGET_USER" =~ ^[a-z_][a-z0-9_-]*$ ]] || die "invalid target user"
+}
+
+validate_minutes() {
+  [[ "$1" =~ ^[0-9]+$ ]] || die "minutes must be an integer from 0 to 120"
+  (( "$1" <= 120 )) || die "minutes must be between 0 and 120"
+}
+
+run_sudo() {
+  "$SUDO_BIN" "$@"
+}
+
+managed_minutes() {
+  local policy
+  policy="$(run_sudo -n cat "$SUDOERS_FILE" 2>/dev/null)" || return 1
+  awk -F= -v user="$TARGET_USER" \
+    '$1 == "Defaults:" user " timestamp_timeout" { print $2; exit }' <<<"$policy"
+}
+
+print_status() {
+  local cache_state configured
+
+  if run_sudo -n true >/dev/null 2>&1; then
+    cache_state="active"
+  else
+    cache_state="locked or expired"
+  fi
+
+  printf 'SUDO SESSION STATUS\n'
+  printf '  User: %s\n' "$TARGET_USER"
+  printf '  Cache: %s\n' "$cache_state"
+
+  if [[ "$cache_state" == "active" ]]; then
+    configured="$(managed_minutes || true)"
+    if [[ -n "$configured" ]]; then
+      printf '  YESKO timeout: %s minute(s)\n' "$configured"
+    else
+      printf '  YESKO timeout: system default (managed policy is not installed)\n'
+    fi
+  else
+    printf '  YESKO timeout: not read without sudo authorization\n'
+  fi
+
+  printf '%s\n' '  Password: never stored by this tool'
+}
+
+set_timeout() {
+  local minutes="$1" temporary
+
+  validate_minutes "$minutes"
+  validate_user
+  require_command "$VISUDO_BIN"
+  require_command install
+  temporary="$(mktemp "${TMPDIR:-/tmp}/yesko-sudo-session.XXXXXX")"
+  trap "rm -f -- '$temporary'" EXIT
+  umask 077
+
+  cat > "$temporary" <<EOF
+# Managed by YESKO SUDO-SESSION-CONTROL. Do not edit manually.
+# This affects only ${TARGET_USER}; no password is stored here.
+Defaults:${TARGET_USER} timestamp_timeout=${minutes}
+EOF
+
+  "$VISUDO_BIN" -cf "$temporary" >/dev/null || die "generated sudoers policy failed validation"
+  run_sudo -v
+  run_sudo install -D -m 0440 "$temporary" "$SUDOERS_FILE"
+  run_sudo "$VISUDO_BIN" -cf "$SUDOERS_FILE" >/dev/null || die "installed sudoers policy failed validation"
+  printf 'PASS: sudo cache timeout set to %s minute(s) for %s\n' "$minutes" "$TARGET_USER"
+  printf '%s\n' 'The authenticated sudo session remains available for the selected timeout.'
+}
+
+lock_now() {
+  run_sudo -k
+  printf '%s\n' 'PASS: current terminal sudo cache locked'
+}
+
+reset_timeout() {
+  validate_user
+  run_sudo -v
+  run_sudo rm -f -- "$SUDOERS_FILE"
+  run_sudo -k
+  printf '%s\n' 'PASS: removed YESKO sudo timeout policy and locked the current cache'
+}
+
+self_test() {
+  validate_user
+  require_command "$SUDO_BIN"
+  require_command "$VISUDO_BIN"
+  require_command awk
+  require_command install
+  require_command mktemp
+  printf '%s\n' 'PASS: sudo-session command and sudoers validation dependencies ready'
+}
+
+usage() {
+  cat <<'EOF'
+Usage: sudo-session [status|set MINUTES|lock|reset|--self-test]
+
+  status         Show the current sudo cache state without prompting.
+  set MINUTES    Set this user's sudo cache timeout (0 to 120 minutes).
+  lock           Immediately invalidate the current terminal's sudo cache.
+  reset          Remove the YESKO timeout policy and use the system default again.
+
+The command never reads, saves, or passes a sudo password. 'set' and 'reset'
+ask sudo to authorize an audited /etc/sudoers.d policy change.
+EOF
+}
+
+case "${1:-status}" in
+  status)
+    print_status
+    ;;
+  set)
+    [[ $# -eq 2 ]] || die "usage: sudo-session set MINUTES"
+    set_timeout "$2"
+    ;;
+  lock)
+    [[ $# -eq 1 ]] || die "usage: sudo-session lock"
+    lock_now
+    ;;
+  reset)
+    [[ $# -eq 1 ]] || die "usage: sudo-session reset"
+    reset_timeout
+    ;;
+  --self-test)
+    self_test
+    ;;
+  -h|--help)
+    usage
+    ;;
+  *)
+    usage >&2
+    exit 2
+    ;;
+esac

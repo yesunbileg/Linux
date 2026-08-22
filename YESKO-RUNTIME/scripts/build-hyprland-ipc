@@ -1,0 +1,17 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+SCRIPT_PATH="$(readlink -f -- "${BASH_SOURCE[0]}")"
+PROJECT_ROOT="$(cd "$(dirname "$SCRIPT_PATH")/.." && pwd)"
+IPC_SOURCE="$PROJECT_ROOT/src/hyprland_ipc.c"
+CLI_SOURCE="$PROJECT_ROOT/src/yesko_hypr_ipc.c"
+BINARY="$PROJECT_ROOT/bin/yesko-hypr-ipc"
+
+if [[ -x "$BINARY" && "$BINARY" -nt "$IPC_SOURCE" && "$BINARY" -nt "$CLI_SOURCE" ]]; then
+  exit 0
+fi
+
+cc -O2 -std=c11 -Wall -Wextra -Werror \
+  -I "$PROJECT_ROOT/src" \
+  "$IPC_SOURCE" "$CLI_SOURCE" \
+  -o "$BINARY"

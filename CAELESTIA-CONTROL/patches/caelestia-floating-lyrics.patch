@@ -1,0 +1,1182 @@
+--- a/modules/dashboard/Media.qml
++++ b/modules/dashboard/Media.qml
+@@ -143,6 +143,7 @@
+                     LyricsAndSelector {
+                         Layout.fillHeight: true
+                         implicitWidth: Tokens.sizes.dashboard.mediaSectionWidth
++                        screenState: root.screenState
+                     }
+                 }
+             }
+--- a/modules/dashboard/media/LyricsAndSelector.qml
++++ b/modules/dashboard/media/LyricsAndSelector.qml
+@@ -8,6 +8,16 @@
+ import qs.services
+ 
+ Item {
++    id: root
++
++    required property ScreenState screenState
++
++    Component.onDestruction: {
++        if (FloatingLyrics.dragging && FloatingLyrics.dragFromDashboard
++                && FloatingLyrics.screenName === root.screenState.modelData.name)
++            FloatingLyrics.cancelDrag();
++    }
++
+     ColumnLayout {
+         id: layout
+ 
+@@ -16,6 +26,8 @@
+         spacing: Tokens.spacing.medium
+ 
+         RowLayout {
++            id: titleRow
++
+             Layout.bottomMargin: -Tokens.spacing.medium
+             spacing: Tokens.spacing.medium
+             z: 1
+@@ -27,9 +39,58 @@
+             }
+ 
+             StyledText {
+-                Layout.fillWidth: true
++                id: lyricsTitle
++
+                 text: qsTr("Lyrics")
+                 font: Tokens.font.title.medium
++
++                TapHandler {
++                    acceptedButtons: Qt.LeftButton
++                    gesturePolicy: TapHandler.DragThreshold
++                    onTapped: libraryMenu.open = !libraryMenu.open
++                }
++
++                DragHandler {
++                    id: tearOffArea
++
++                    target: null
++                    acceptedButtons: Qt.LeftButton
++                    cursorShape: active ? Qt.ClosedHandCursor : Qt.OpenHandCursor
++
++                    onActiveChanged: {
++                        if (active) {
++                            libraryMenu.open = false;
++                            const origin = titleRow.mapToItem(null, 0, 0);
++                            FloatingLyrics.beginDashboardDrag(
++                                root.screenState.modelData.name,
++                                origin.x - lyricsTitle.Tokens.padding.medium,
++                                origin.y - lyricsTitle.Tokens.padding.medium,
++                                centroid.scenePressPosition.x,
++                                centroid.scenePressPosition.y,
++                                centroid.scenePosition.x,
++                                centroid.scenePosition.y,
++                                root.screenState.modelData.width,
++                                root.screenState.modelData.height
++                            );
++                        } else {
++                            Qt.callLater(() => {
++                                if (!FloatingLyrics.dragging || !FloatingLyrics.dragFromDashboard)
++                                    return;
++                                FloatingLyrics.endDrag();
++                                root.screenState.dashboard = false;
++                            });
++                        }
++                    }
++                    onCentroidChanged: {
++                        if (active)
++                            FloatingLyrics.moveDrag(centroid.scenePosition.x, centroid.scenePosition.y);
++                    }
++                    onCanceled: FloatingLyrics.cancelDrag()
++                }
++            }
++
++            Item {
++                Layout.fillWidth: true
+             }
+ 
+             LyricsInfo {}
+@@ -69,6 +130,15 @@
+         }
+     }
+ 
++    LyricsLibraryMenu {
++        id: libraryMenu
++
++        x: root.width - width
++        y: layout.y + titleRow.y + titleRow.height
++        availableHeight: Math.max(0, root.height - y)
++        z: 50
++    }
++
+     component PlayerItem: MenuItem {
+         required property MprisPlayer modelData
+ 
+--- a/modules/drawers/Interactions.qml
++++ b/modules/drawers/Interactions.qml
+@@ -4,6 +4,7 @@
+ import Caelestia.Config
+ import qs.components
+ import qs.components.controls
++import qs.services
+ import qs.modules.bar as Bar
+ import qs.modules.bar.popouts as BarPopouts
+ 
+@@ -72,7 +73,7 @@
+                 root.panels.osd.hovered = false;
+             }
+ 
+-            if (!dashboardShortcutActive)
++            if (!dashboardShortcutActive && !(FloatingLyrics.dragging && FloatingLyrics.dragFromDashboard))
+                 screenState.dashboard = false;
+ 
+             if (!utilitiesShortcutActive)
+@@ -210,8 +211,10 @@
+         // Show dashboard on hover
+         const showDashboard = Config.dashboard.showOnHover && inTopPanel(panels.dashboard, x, y);
+ 
+-        // Always update visibility based on hover if not in shortcut mode
+-        if (!dashboardShortcutActive) {
++        // Keep the dashboard alive until a lyrics tear-off is released.
++        if (FloatingLyrics.dragging && FloatingLyrics.dragFromDashboard) {
++            screenState.dashboard = true;
++        } else if (!dashboardShortcutActive) {
+             screenState.dashboard = showDashboard;
+         } else if (showDashboard) {
+             // If hovering over dashboard area while in shortcut mode, transition to hover control
+--- a/modules/drawers/Panels.qml
++++ b/modules/drawers/Panels.qml
+@@ -33,6 +33,7 @@
+     readonly property alias utilities: utilities
+     readonly property alias toasts: toasts
+     readonly property alias sidebar: sidebar
++    readonly property alias floatingLyrics: floatingLyrics
+ 
+     anchors.fill: parent
+     anchors.margins: borderThickness
+@@ -152,4 +153,20 @@
+         anchors.right: parent.right
+         anchors.topMargin: -notifications.anchors.topMargin
+     }
++
++    Dashboard.FloatingLyricsPanel {
++        id: floatingLyrics
++
++        screen: root.screen
++        screenXOffset: root.bar.implicitWidth
++        screenYOffset: root.borderThickness
++        z: 100
++    }
++
++    Dashboard.FloatingLyricsDragProxy {
++        screen: root.screen
++        screenXOffset: root.bar.implicitWidth
++        screenYOffset: root.borderThickness
++        z: 101
++    }
+ }
+--- a/modules/drawers/Regions.qml
++++ b/modules/drawers/Regions.qml
+@@ -72,6 +72,11 @@
+         width: panel.width * (1 - root.panels.popoutsWrapper.offsetScale)
+     }
+ 
++    Region {
++        item: root.panels.floatingLyrics.acceptsInput ? root.panels.floatingLyrics : null
++        intersection: Intersection.Subtract
++    }
++
+     component R: Region {
+         required property Item panel
+ 
+--- /dev/null
++++ b/services/FloatingLyrics.qml
+@@ -0,0 +1,210 @@
++pragma Singleton
++
++import QtQuick
++import Quickshell
++import Quickshell.Io
++
++Singleton {
++    id: root
++
++    readonly property string stateFilePath: "/mnt/work/PROJECTS/YESKO-CONTROL-CENTER/CAELESTIA-CONTROL/config/floating-lyrics.json"
++    property bool detached
++    property bool dragging
++    property bool dragFromDashboard
++    property bool resizing
++    property bool transparentBackground: true
++    property string screenName: ""
++    property real windowX: 820
++    property real windowY: 96
++    property real windowWidth: 420
++    property real windowHeight: 360
++    property real proxyX: windowX
++    property real proxyY: windowY
++    property real screenWidth: 1920
++    property real screenHeight: 1080
++    property real dragOriginX
++    property real dragOriginY
++    property real dragPressX
++    property real dragPressY
++    property bool dragWasDetached
++    property string dragPreviousScreen: ""
++    property real dragPreviousX
++    property real dragPreviousY
++    property real resizePressX
++    property real resizePressY
++    property real resizeStartWidth
++    property real resizeStartHeight
++
++    function clamp(value: real, minimum: real, maximum: real): real {
++        return Math.max(minimum, Math.min(value, maximum));
++    }
++
++    function finite(value: var, fallback: real, minimum: real, maximum: real): real {
++        const number = Number(value);
++        return Number.isFinite(number) ? clamp(number, minimum, maximum) : fallback;
++    }
++
++    function loadState(): void {
++        const raw = stateFile.text();
++        if (!raw)
++            return;
++
++        try {
++            const state = JSON.parse(raw);
++            detached = state.visible === true;
++            screenName = typeof state.screen === "string" ? state.screen : "";
++            if (typeof state.transparentBackground === "boolean")
++                transparentBackground = state.transparentBackground;
++            windowX = finite(state.x, windowX, 0, 32768);
++            windowY = finite(state.y, windowY, 0, 32768);
++            windowWidth = finite(state.width, windowWidth, 280, 32768);
++            windowHeight = finite(state.height, windowHeight, 220, 32768);
++        } catch (error) {
++            console.warn(`FloatingLyrics: invalid state: ${error}`);
++        }
++    }
++
++    function saveState(): void {
++        stateFile.setText(JSON.stringify({
++            visible: detached,
++            screen: screenName,
++            transparentBackground: transparentBackground,
++            x: Math.round(windowX),
++            y: Math.round(windowY),
++            width: Math.round(windowWidth),
++            height: Math.round(windowHeight)
++        }, null, 2) + "\n");
++    }
++
++    function setTransparentBackground(enabled: bool): void {
++        transparentBackground = enabled;
++        saveState();
++    }
++
++    function rememberDragStart(originX: real, originY: real, pressX: real, pressY: real, width: real, height: real): void {
++        dragWasDetached = detached;
++        dragPreviousScreen = screenName;
++        dragPreviousX = windowX;
++        dragPreviousY = windowY;
++        screenWidth = width;
++        screenHeight = height;
++        dragOriginX = originX;
++        dragOriginY = originY;
++        dragPressX = pressX;
++        dragPressY = pressY;
++        dragging = true;
++    }
++
++    function beginDashboardDrag(name: string, originX: real, originY: real, pressX: real, pressY: real, pointerX: real, pointerY: real, width: real, height: real): void {
++        rememberDragStart(originX, originY, pressX, pressY, width, height);
++        dragFromDashboard = true;
++        screenName = name;
++        moveDrag(pointerX, pointerY);
++    }
++
++    function beginWindowDrag(pressX: real, pressY: real, pointerX: real, pointerY: real, width: real, height: real): void {
++        rememberDragStart(windowX, windowY, pressX, pressY, width, height);
++        dragFromDashboard = false;
++        moveDrag(pointerX, pointerY);
++    }
++
++    function beginResize(pressX: real, pressY: real, width: real, height: real): void {
++        if (dragging)
++            return;
++        screenWidth = width;
++        screenHeight = height;
++        resizePressX = pressX;
++        resizePressY = pressY;
++        resizeStartWidth = windowWidth;
++        resizeStartHeight = windowHeight;
++        resizing = true;
++    }
++
++    function resizeTo(pointerX: real, pointerY: real): void {
++        if (!resizing)
++            return;
++
++        const maxWidth = Math.max(280, screenWidth - windowX);
++        const maxHeight = Math.max(220, screenHeight - windowY);
++        windowWidth = clamp(resizeStartWidth + pointerX - resizePressX, 280, maxWidth);
++        windowHeight = clamp(resizeStartHeight + pointerY - resizePressY, 220, maxHeight);
++    }
++
++    function endResize(): void {
++        if (!resizing)
++            return;
++        resizing = false;
++        saveState();
++    }
++
++    function cancelResize(): void {
++        if (!resizing)
++            return;
++        resizing = false;
++        windowWidth = resizeStartWidth;
++        windowHeight = resizeStartHeight;
++    }
++
++    function moveDrag(pointerX: real, pointerY: real): void {
++        if (!dragging)
++            return;
++
++        const x = dragOriginX + pointerX - dragPressX;
++        const y = dragOriginY + pointerY - dragPressY;
++        if (dragFromDashboard) {
++            proxyX = x;
++            proxyY = y;
++        } else {
++            windowX = x;
++            windowY = y;
++        }
++    }
++
++    function endDrag(): void {
++        if (!dragging)
++            return;
++        if (dragFromDashboard) {
++            windowX = clamp(proxyX, 0, Math.max(0, screenWidth - windowWidth));
++            windowY = clamp(proxyY, 0, Math.max(0, screenHeight - windowHeight));
++        } else {
++            windowX = clamp(windowX, 0, Math.max(0, screenWidth - windowWidth));
++            windowY = clamp(windowY, 0, Math.max(0, screenHeight - windowHeight));
++        }
++        dragging = false;
++        dragFromDashboard = false;
++        detached = true;
++        saveState();
++    }
++
++    function cancelDrag(): void {
++        if (!dragging)
++            return;
++        dragging = false;
++        dragFromDashboard = false;
++        detached = dragWasDetached;
++        screenName = dragPreviousScreen;
++        windowX = dragPreviousX;
++        windowY = dragPreviousY;
++    }
++
++    function hide(): void {
++        dragging = false;
++        dragFromDashboard = false;
++        resizing = false;
++        detached = false;
++        saveState();
++    }
++
++    Component.onCompleted: loadState()
++
++    FileView {
++        id: stateFile
++
++        path: root.stateFilePath
++        blockLoading: true
++        atomicWrites: true
++        watchChanges: true
++        printErrors: false
++        onFileChanged: root.loadState()
++    }
++}
+--- /dev/null
++++ b/services/LocalLyrics.qml
+@@ -0,0 +1,65 @@
++pragma Singleton
++
++import QtQuick
++import Quickshell
++import Quickshell.Io
++import Caelestia.Services
++
++Singleton {
++    id: root
++
++    readonly property string libraryPath: "/mnt/work/media/lyrics"
++    readonly property string helperPath: "/mnt/work/PROJECTS/YESKO-CONTROL-CENTER/CAELESTIA-CONTROL/bin/lyrics-library"
++    readonly property bool busy: actionProcess.running
++    property string actionSource: ""
++    property string actionState: "idle"
++    property string actionMessage: ""
++    property bool refreshAfterExit
++
++    function trackArgs(): list<string> {
++        return [Lyrics.trackArtist || "Unknown Artist", Lyrics.trackTitle || "Unknown Title"];
++    }
++
++    function run(source: string, action: string, args: list<string>, refresh: bool): void {
++        if (busy)
++            return;
++        actionSource = source;
++        actionState = "loading";
++        actionMessage = `${source}: Working…`;
++        refreshAfterExit = refresh;
++        actionProcess.exec([helperPath, action, ...args]);
++    }
++
++    function importFile(): void {
++        run("Local", "import-dialog", trackArgs(), true);
++    }
++
++    function pasteLyrics(): void {
++        run("Local", "paste-dialog", trackArgs(), true);
++    }
++
++    function youtubeCaptions(): void {
++        run("YouTube", "youtube-captions", trackArgs(), true);
++    }
++
++    function saveCurrent(): void {
++        const candidate = Lyrics.selectedCandidate;
++        run("Original", "save-cache", [
++            LyricsBackend.toString(candidate.backend),
++            candidate.id || "",
++            ...trackArgs()
++        ], true);
++    }
++
++    function openLibrary(): void {
++        Quickshell.execDetached([helperPath, "open"]);
++    }
++
++    function refresh(): void {
++        Lyrics.refresh();
++    }
++
++    Process {
++        id: actionProcess
++
++        stdout: StdioCollector {}
++        stderr: StdioCollector {
++            id: errorOutput
++        }
++
++        onExited: exitCode => { // qmllint disable signal-handler-parameters
++            if (exitCode === 0) {
++                root.actionState = "success";
++                root.actionMessage = `${root.actionSource}: Done`;
++            } else if (exitCode === 2) {
++                root.actionState = "idle";
++                root.actionMessage = "";
++            } else {
++                root.actionState = "error";
++                const detail = (errorOutput.text || "").trim().replace(/^ERROR:\s*/, "");
++                root.actionMessage = `${root.actionSource}: ${detail || "Failed"}`;
++            }
++            if (exitCode === 0 && root.refreshAfterExit)
++                Qt.callLater(() => Lyrics.refresh());
++            root.refreshAfterExit = false;
++        }
++    }
++}
+--- /dev/null
++++ b/modules/dashboard/FloatingLyricsPanel.qml
+@@ -0,0 +1,153 @@
++pragma ComponentBehavior: Bound
++
++import QtQuick
++import QtQuick.Layouts
++import Quickshell
++import Caelestia.Config
++import qs.components
++import qs.services
++import "media"
++
++StyledRect {
++    id: root
++
++    required property ShellScreen screen
++    required property real screenXOffset
++    required property real screenYOffset
++
++    readonly property bool onThisScreen: FloatingLyrics.screenName === screen.name
++    readonly property bool acceptsInput: visible && !FloatingLyrics.dragFromDashboard
++
++    visible: onThisScreen && FloatingLyrics.detached && !FloatingLyrics.dragFromDashboard
++    enabled: acceptsInput
++
++    x: FloatingLyrics.windowX - screenXOffset
++    y: FloatingLyrics.windowY - screenYOffset
++    width: Math.min(FloatingLyrics.windowWidth, screen.width)
++    height: Math.min(FloatingLyrics.windowHeight, screen.height)
++
++    color: FloatingLyrics.transparentBackground ? "transparent" : Colours.tPalette.m3surface
++    radius: FloatingLyrics.transparentBackground ? 0 : Tokens.rounding.large
++    border.width: FloatingLyrics.transparentBackground ? 0 : 1
++    border.color: Colours.palette.m3outlineVariant
++    clip: true
++    opacity: 1
++
++    ColumnLayout {
++        anchors.fill: parent
++        anchors.margins: Tokens.padding.medium
++        spacing: Tokens.spacing.small
++
++        RowLayout {
++            id: titleRow
++
++            Layout.fillWidth: true
++            spacing: Tokens.spacing.medium
++
++            MaterialIcon {
++                Layout.topMargin: Math.round(fontInfo.pointSize * 0.12)
++                text: "lyrics"
++                fontStyle: Tokens.font.icon.medium
++            }
++
++            StyledText {
++                id: lyricsTitle
++
++                text: qsTr("Lyrics")
++                font: Tokens.font.title.medium
++
++                DragHandler {
++                    id: moveHandler
++
++                    target: null
++                    acceptedButtons: Qt.LeftButton
++                    cursorShape: active ? Qt.ClosedHandCursor : Qt.OpenHandCursor
++
++                    onActiveChanged: {
++                        if (active) {
++                            FloatingLyrics.beginWindowDrag(
++                                centroid.scenePressPosition.x,
++                                centroid.scenePressPosition.y,
++                                centroid.scenePosition.x,
++                                centroid.scenePosition.y,
++                                root.screen.width,
++                                root.screen.height
++                            );
++                        } else {
++                            Qt.callLater(() => {
++                                if (FloatingLyrics.dragging && !FloatingLyrics.dragFromDashboard)
++                                    FloatingLyrics.endDrag();
++                            });
++                        }
++                    }
++                    onCentroidChanged: {
++                        if (active)
++                            FloatingLyrics.moveDrag(centroid.scenePosition.x, centroid.scenePosition.y);
++                    }
++                    onCanceled: FloatingLyrics.cancelDrag()
++                }
++            }
++
++            Item {
++                Layout.fillWidth: true
++            }
++
++            MaterialIcon {
++                id: closeIcon
++
++                text: "close"
++                color: closeMouse.containsMouse ? Colours.palette.m3onSurface : Colours.palette.m3onSurfaceVariant
++                fontStyle: Tokens.font.icon.small
++
++                MouseArea {
++                    id: closeMouse
++
++                    anchors.fill: parent
++                    anchors.margins: -Tokens.padding.small
++                    hoverEnabled: true
++                    cursorShape: Qt.PointingHandCursor
++                    onClicked: FloatingLyrics.hide()
++                }
++            }
++        }
++
++        Loader {
++            id: lyricLoader
++
++            Layout.fillWidth: true
++            Layout.fillHeight: true
++
++            active: root.visible
++            sourceComponent: LyricList {}
++        }
++
++        Timer {
++            interval: 200
++            repeat: true
++            running: root.visible && lyricLoader.item !== null
++            onTriggered: lyricLoader.item?.syncCurrentLine()
++        }
++    }
++
++    MouseArea {
++        id: resizeHandle
++
++        anchors.right: parent.right
++        anchors.bottom: parent.bottom
++        width: 24
++        height: 24
++        z: 10
++        acceptedButtons: Qt.LeftButton
++        cursorShape: Qt.SizeFDiagCursor
++        preventStealing: true
++        hoverEnabled: true
++
++        onPressed: {
++            const point = resizeHandle.mapToItem(null, mouse.x, mouse.y);
++            FloatingLyrics.beginResize(point.x, point.y, root.screen.width, root.screen.height);
++        }
++        onPositionChanged: {
++            if (!pressed)
++                return;
++            const point = resizeHandle.mapToItem(null, mouse.x, mouse.y);
++            FloatingLyrics.resizeTo(point.x, point.y);
++        }
++        onReleased: FloatingLyrics.endResize()
++        onCanceled: FloatingLyrics.cancelResize()
++    }
++
++    Behavior on color {
++        CAnim {}
++    }
++}
+--- /dev/null
++++ b/modules/dashboard/FloatingLyricsDragProxy.qml
+@@ -0,0 +1,58 @@
++pragma ComponentBehavior: Bound
++
++import QtQuick
++import QtQuick.Layouts
++import Quickshell
++import Caelestia.Config
++import qs.components
++import qs.services
++
++StyledRect {
++    id: root
++
++    required property ShellScreen screen
++    required property real screenXOffset
++    required property real screenYOffset
++
++    visible: FloatingLyrics.dragging && FloatingLyrics.dragFromDashboard && FloatingLyrics.screenName === screen.name
++    x: FloatingLyrics.proxyX - screenXOffset
++    y: FloatingLyrics.proxyY - screenYOffset
++    width: Math.min(260, screen.width)
++    height: titleRow.implicitHeight + Tokens.padding.medium * 2
++
++    color: FloatingLyrics.transparentBackground ? "transparent" : Colours.tPalette.m3surface
++    radius: FloatingLyrics.transparentBackground ? 0 : Tokens.rounding.large
++    border.width: FloatingLyrics.transparentBackground ? 0 : 1
++    border.color: Colours.palette.m3primary
++    opacity: 1
++
++    RowLayout {
++        id: titleRow
++
++        anchors.fill: parent
++        anchors.margins: Tokens.padding.medium
++        spacing: Tokens.spacing.medium
++
++        MaterialIcon {
++            Layout.topMargin: Math.round(fontInfo.pointSize * 0.12)
++            text: "lyrics"
++            color: Colours.palette.m3primary
++            fontStyle: Tokens.font.icon.medium
++        }
++
++        StyledText {
++            text: qsTr("Lyrics")
++            font: Tokens.font.title.medium
++        }
++
++        Item {
++            Layout.fillWidth: true
++        }
++
++        MaterialIcon {
++            text: "drag_indicator"
++            color: Colours.palette.m3onSurfaceVariant
++            fontStyle: Tokens.font.icon.small
++        }
++    }
++}
+--- /dev/null
++++ b/modules/dashboard/media/LyricsLibraryMenu.qml
+@@ -0,0 +1,409 @@
++pragma ComponentBehavior: Bound
++
++import QtQuick
++import QtQuick.Controls as QQC
++import QtQuick.Layouts
++import Caelestia.Config
++import Caelestia.Services
++import qs.components
++import qs.components.controls
++import qs.modules.nexus.common
++import qs.services
++
++Item {
++    id: root
++
++    property bool open
++    property bool sourceOpen
++    property bool timingOpen
++    property real availableHeight: 480
++    readonly property real padding: Tokens.padding.medium
++    readonly property string selectedBackend: LyricsBackend.toString(Lyrics.selectedCandidate.backend)
++
++    implicitWidth: 360
++    implicitHeight: Math.min(root.availableHeight, 480, menuContent.implicitHeight + root.padding * 2)
++    visible: opacity > 0
++    opacity: root.open ? 1 : 0
++    scale: root.open ? 1 : 0.96
++    transformOrigin: Item.TopRight
++    z: open ? 50 : 0
++
++    StyledRect {
++        id: popup
++
++        anchors.fill: parent
++        clip: true
++
++        color: Colours.palette.m3surfaceContainerHighest
++        radius: Tokens.rounding.large
++        border.width: 1
++        border.color: Colours.palette.m3outlineVariant
++
++        Flickable {
++            anchors.fill: parent
++            anchors.margins: root.padding
++            contentWidth: width
++            contentHeight: menuContent.implicitHeight
++            boundsBehavior: Flickable.StopAtBounds
++            clip: true
++
++            QQC.ScrollBar.vertical: QQC.ScrollBar {
++                policy: QQC.ScrollBar.AsNeeded
++            }
++
++            ColumnLayout {
++                id: menuContent
++
++                width: parent.width
++                spacing: Tokens.spacing.extraSmall
++
++                RowLayout {
++                    Layout.fillWidth: true
++                    Layout.bottomMargin: Tokens.spacing.extraSmall
++
++                    StyledText {
++                        Layout.fillWidth: true
++                        text: qsTr("Lyrics library")
++                        font: Tokens.font.title.medium
++                    }
++
++                    StyledText {
++                        text: LocalLyrics.busy ? qsTr("Working…") : root.selectedBackend
++                        color: Colours.palette.m3onSurfaceVariant
++                        font: Tokens.font.body.small
++                    }
++                }
++
++                StyledText {
++                    Layout.fillWidth: true
++                    Layout.bottomMargin: Tokens.spacing.extraSmall
++                    text: Lyrics.trackArtist || Lyrics.trackTitle
++                        ? qsTr("%1 — %2").arg(Lyrics.trackArtist || qsTr("Unknown artist")).arg(Lyrics.trackTitle || qsTr("Unknown title"))
++                        : qsTr("No active track")
++                    color: Colours.palette.m3onSurfaceVariant
++                    elide: Text.ElideRight
++                    font: Tokens.font.body.small
++                }
++
++                StyledText {
++                    Layout.fillWidth: true
++                    visible: LocalLyrics.actionState !== "idle"
++                    text: LocalLyrics.actionMessage
++                    color: LocalLyrics.actionState === "error"
++                        ? Colours.palette.m3error
++                        : LocalLyrics.actionState === "success"
++                            ? Colours.palette.m3primary
++                            : Colours.palette.m3onSurfaceVariant
++                    elide: Text.ElideRight
++                    font: Tokens.font.body.small
++                }
++
++                ActionRow {
++                    Layout.topMargin: Tokens.spacing.extraSmall
++                    icon: FloatingLyrics.transparentBackground ? "toggle_on" : "toggle_off"
++                    text: qsTr("Transparent background")
++                    subtext: FloatingLyrics.transparentBackground ? qsTr("On") : qsTr("Off")
++                    onTriggered: FloatingLyrics.setTransparentBackground(!FloatingLyrics.transparentBackground)
++                }
++
++                SectionHeader {
++                    text: qsTr("Library")
++                }
++
++                RowLayout {
++                    Layout.fillWidth: true
++                    spacing: Tokens.spacing.extraSmall
++
++                    CompactAction {
++                        icon: "library_add"
++                        text: qsTr("Add file")
++                        disabled: LocalLyrics.busy || !Lyrics.trackTitle
++                        onTriggered: LocalLyrics.importFile()
++                    }
++
++                    CompactAction {
++                        icon: "content_paste"
++                        text: qsTr("Paste")
++                        disabled: LocalLyrics.busy || !Lyrics.trackTitle
++                        onTriggered: LocalLyrics.pasteLyrics()
++                    }
++                }
++
++                RowLayout {
++                    Layout.fillWidth: true
++                    spacing: Tokens.spacing.extraSmall
++
++                    CompactAction {
++                        icon: "download"
++                        text: qsTr("Save local")
++                        disabled: LocalLyrics.busy || !Lyrics.selectedCandidate.id
++                            || (root.selectedBackend !== "LRCLIB" && root.selectedBackend !== "NetEase")
++                        onTriggered: LocalLyrics.saveCurrent()
++                    }
++
++                    CompactAction {
++                        icon: "folder_open"
++                        text: qsTr("Folder")
++                        onTriggered: LocalLyrics.openLibrary()
++                    }
++                }
++
++                RowLayout {
++                    Layout.fillWidth: true
++                    spacing: Tokens.spacing.extraSmall
++
++                    CompactAction {
++                        icon: "closed_caption"
++                        text: qsTr("YouTube")
++                        disabled: LocalLyrics.busy || !Lyrics.trackTitle
++                        onTriggered: LocalLyrics.youtubeCaptions()
++                    }
++
++                    CompactAction {
++                        icon: "refresh"
++                        text: qsTr("Refresh")
++                        disabled: LocalLyrics.busy || !Lyrics.trackTitle
++                        onTriggered: LocalLyrics.refresh()
++                    }
++                }
++
++                ActionRow {
++                    icon: root.sourceOpen ? "expand_less" : "expand_more"
++                    text: qsTr("Source")
++                    subtext: qsTr("%1 · %2 versions").arg(root.selectedBackend).arg(Lyrics.lyricCandidates.length)
++                    onTriggered: root.sourceOpen = !root.sourceOpen
++                }
++
++                ColumnLayout {
++                    Layout.fillWidth: true
++                    visible: root.sourceOpen
++                    spacing: Tokens.spacing.extraSmall
++
++                    StyledText {
++                        Layout.fillWidth: true
++                        text: Lyrics.loading ? qsTr("Searching…") : !Lyrics.lyricCandidates.length ? qsTr("No versions found") : qsTr("Choose a version")
++                        color: Colours.palette.m3outline
++                        font: Tokens.font.body.small
++                    }
++
++                    Repeater {
++                        model: Lyrics.lyricCandidates
++
++                        delegate: StyledRect {
++                            id: candidateRow
++
++                            required property var modelData
++                            readonly property bool selected: modelData.id === Lyrics.selectedCandidate.id
++                                && modelData.backend === Lyrics.selectedCandidate.backend
++
++                            Layout.fillWidth: true
++                            implicitWidth: 340
++                            implicitHeight: candidateLayout.implicitHeight + Tokens.padding.small * 2
++                            color: selected ? Colours.palette.m3secondaryContainer
++                                : candidateMouse.containsMouse ? Colours.palette.m3surfaceContainerHigh : "transparent"
++                            radius: Tokens.rounding.medium
++
++                            RowLayout {
++                                id: candidateLayout
++
++                                anchors.left: parent.left
++                                anchors.right: parent.right
++                                anchors.verticalCenter: parent.verticalCenter
++                                anchors.leftMargin: Tokens.padding.small
++                                anchors.rightMargin: Tokens.padding.small
++                                spacing: Tokens.spacing.small
++
++                                MaterialIcon {
++                                    text: candidateRow.selected ? "check" : "music_note"
++                                    color: candidateRow.selected ? Colours.palette.m3onSecondaryContainer : Colours.palette.m3onSurfaceVariant
++                                    fontStyle: Tokens.font.icon.small
++                                }
++
++                                ColumnLayout {
++                                    Layout.fillWidth: true
++                                    spacing: 0
++
++                                    StyledText {
++                                        Layout.fillWidth: true
++                                        text: candidateRow.modelData.title || Lyrics.trackTitle
++                                        elide: Text.ElideRight
++                                        font: Tokens.font.body.medium
++                                    }
++
++                                    StyledText {
++                                        Layout.fillWidth: true
++                                        text: qsTr("%1 · %2").arg(LyricsBackend.toString(candidateRow.modelData.backend)).arg(candidateRow.modelData.artist || Lyrics.trackArtist)
++                                        color: Colours.palette.m3onSurfaceVariant
++                                        elide: Text.ElideRight
++                                        font: Tokens.font.body.small
++                                    }
++                                }
++                            }
++
++                            MouseArea {
++                                id: candidateMouse
++
++                                anchors.fill: parent
++                                hoverEnabled: true
++                                cursorShape: Qt.PointingHandCursor
++                                onClicked: {
++                                    Lyrics.selectedCandidate = candidateRow.modelData;
++                                    root.sourceOpen = false;
++                                }
++                            }
++                        }
++                    }
++                }
++
++                ActionRow {
++                    icon: root.timingOpen ? "expand_less" : "expand_more"
++                    text: qsTr("Timing")
++                    subtext: qsTr("%1 ms offset").arg(Math.round(Lyrics.offset * 1000))
++                    onTriggered: root.timingOpen = !root.timingOpen
++                }
++
++                RowLayout {
++                    Layout.fillWidth: true
++                    visible: root.timingOpen
++                    spacing: Tokens.spacing.extraSmall
++
++                    TextButton {
++                        Layout.fillWidth: true
++                        text: qsTr("−250")
++                        type: TextButton.Tonal
++                        onClicked: Lyrics.offset = Math.round((Lyrics.offset - 0.25) * 1000) / 1000
++                    }
++
++                    TextButton {
++                        Layout.fillWidth: true
++                        text: qsTr("Reset")
++                        type: TextButton.Tonal
++                        onClicked: Lyrics.offset = 0
++                    }
++
++                    TextButton {
++                        Layout.fillWidth: true
++                        text: qsTr("+250")
++                        type: TextButton.Tonal
++                        onClicked: Lyrics.offset = Math.round((Lyrics.offset + 0.25) * 1000) / 1000
++                    }
++                }
++            }
++        }
++
++    }
++
++    Behavior on opacity {
++        Anim {
++            type: Anim.FastEffects
++        }
++    }
++
++    Behavior on scale {
++        Anim {
++            type: Anim.FastSpatial
++        }
++    }
++
++    component ActionRow: StyledRect {
++        id: action
++
++        property alias icon: actionIcon.text
++        property alias text: actionText.text
++        property alias subtext: actionSubtext.text
++        property bool disabled
++        signal triggered
++
++        Layout.fillWidth: true
++        implicitWidth: 340
++        implicitHeight: actionLayout.implicitHeight + Tokens.padding.small * 2
++        color: disabled ? "transparent" : actionMouse.containsMouse ? Colours.palette.m3surfaceContainerHigh : "transparent"
++        radius: Tokens.rounding.medium
++        opacity: disabled ? 0.45 : 1
++
++        RowLayout {
++            id: actionLayout
++
++            anchors.left: parent.left
++            anchors.right: parent.right
++            anchors.verticalCenter: parent.verticalCenter
++            anchors.leftMargin: Tokens.padding.small
++            anchors.rightMargin: Tokens.padding.small
++            spacing: Tokens.spacing.medium
++
++            MaterialIcon {
++                id: actionIcon
++
++                color: Colours.palette.m3primary
++                fontStyle: Tokens.font.icon.small
++            }
++
++            ColumnLayout {
++                Layout.fillWidth: true
++                spacing: 0
++
++                StyledText {
++                    id: actionText
++
++                    Layout.fillWidth: true
++                    font: Tokens.font.body.medium
++                }
++
++                StyledText {
++                    id: actionSubtext
++
++                    Layout.fillWidth: true
++                    color: Colours.palette.m3onSurfaceVariant
++                    elide: Text.ElideMiddle
++                    font: Tokens.font.body.small
++                }
++            }
++        }
++
++        MouseArea {
++            id: actionMouse
++
++            anchors.fill: parent
++            enabled: !action.disabled
++            hoverEnabled: true
++            cursorShape: action.disabled ? Qt.ArrowCursor : Qt.PointingHandCursor
++            onClicked: action.triggered()
++        }
++    }
++
++    component CompactAction: StyledRect {
++        id: compactAction
++
++        property alias icon: compactIcon.text
++        property alias text: compactText.text
++        property bool disabled
++        signal triggered
++
++        Layout.fillWidth: true
++        implicitHeight: compactLayout.implicitHeight + Tokens.padding.small * 2
++        color: disabled ? "transparent" : compactMouse.containsMouse ? Colours.palette.m3surfaceContainerHigh : "transparent"
++        radius: Tokens.rounding.medium
++        opacity: disabled ? 0.45 : 1
++
++        RowLayout {
++            id: compactLayout
++
++            anchors.fill: parent
++            anchors.leftMargin: Tokens.padding.small
++            anchors.rightMargin: Tokens.padding.small
++            spacing: Tokens.spacing.small
++
++            MaterialIcon {
++                id: compactIcon
++
++                color: Colours.palette.m3primary
++                fontStyle: Tokens.font.icon.small
++            }
++
++            StyledText {
++                id: compactText
++
++                Layout.fillWidth: true
++                elide: Text.ElideRight
++                font: Tokens.font.body.small
++            }
++        }
++
++        MouseArea {
++            id: compactMouse
++
++            anchors.fill: parent
++            enabled: !compactAction.disabled
++            hoverEnabled: true
++            cursorShape: compactAction.disabled ? Qt.ArrowCursor : Qt.PointingHandCursor
++            onClicked: compactAction.triggered()
++        }
++    }
++}
+--- a/modules/dashboard/media/LyricList.qml
++++ b/modules/dashboard/media/LyricList.qml
+@@ -27,6 +27,14 @@
+     property bool flag
+     property list<string> lyricList: Lyrics.lyrics
+ 
++    function syncCurrentLine(): void {
++        const nextIndex = Lyrics.indexForTime(Players.active?.position ?? 0);
++        if (lyrics.currentIndex === nextIndex)
++            return;
++        lyrics.currentIndex = nextIndex;
++        lyrics.positionViewAtIndex(nextIndex, ListView.Center);
++    }
++
+     layer.enabled: true
+     layer.effect: Mask {
+         maskSource: mask
+@@ -155,11 +163,20 @@
+     Connections {
+         function onHasLyricsChanged() {
+             root.flag = !root.flag;
++            root.syncCurrentLine();
+         }
+ 
+         target: Lyrics
+     }
+ 
++    Connections {
++        function onPositionChanged() {
++            root.syncCurrentLine();
++        }
++
++        target: Players.active
++    }
++
+     Loader {
+         id: loadingIndicator

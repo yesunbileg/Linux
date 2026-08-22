@@ -1,5 +1,6 @@
+# TERMINAL-DASHBOARD-MANAGED
 [Unit]
-Description=TERMINAL-DASHBOARD four-finger touchpad Enter tap
+Description=TERMINAL-DASHBOARD raw touchpad gesture reader
 After=graphical-session.target
 PartOf=graphical-session.target
 

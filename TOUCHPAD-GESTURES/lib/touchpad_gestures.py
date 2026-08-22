@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Manage native Hyprland swipes and the event-driven four-finger tap service."""
+"""Manage the event-driven raw touchpad gesture reader and its master state."""
 
 from __future__ import annotations
 
@@ -21,10 +21,20 @@ from pathlib import Path
 
 
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
-DASHBOARD_SOURCE = PROJECT_ROOT.parent / "DASHBOARD" / "src"
+DASHBOARD_SOURCE = PROJECT_ROOT.parent / "CLI" / "src"
 if str(DASHBOARD_SOURCE) not in sys.path:
     sys.path.insert(0, str(DASHBOARD_SOURCE))
+
+from yesko_dashboard.ui import (
+    MenuItem,
+    help_lines,
+    menu_detail_lines,
+    menu_lines,
+    nav_footer,
+    page_header,
+)
 CONFIG = PROJECT_ROOT / "config" / "runtime" / "touchpad-gestures.conf"
+LUA_CONFIG = PROJECT_ROOT / "config" / "runtime" / "touchpad-gestures.lua"
 FOUR_FINGER_CONFIG = PROJECT_ROOT / "config" / "runtime" / "four-finger-tap.conf"
 FOUR_FINGER_READER = PROJECT_ROOT / "bin" / "four-finger-tap"
 FOUR_FINGER_BUILD = PROJECT_ROOT / "scripts" / "build-four-finger-tap"
@@ -34,8 +44,16 @@ ENABLED_TEMPLATE = (
 DISABLED_TEMPLATE = (
     PROJECT_ROOT / "config" / "runtime-templates" / "touchpad-disabled.conf"
 )
+LUA_ENABLED_TEMPLATE = (
+    PROJECT_ROOT / "config" / "runtime-templates" / "touchpad-enabled.lua"
+)
+LUA_DISABLED_TEMPLATE = (
+    PROJECT_ROOT / "config" / "runtime-templates" / "touchpad-disabled.lua"
+)
 PARENT_CONFIG = Path.home() / ".config" / "hypr" / "hyprland" / "gestures.conf"
+LUA_PARENT_CONFIG = Path.home() / ".config" / "hypr" / "hyprland" / "gestures.lua"
 SOURCE_LINE = f"source = {CONFIG}"
+LUA_SOURCE_LINE = f'dofile("{LUA_CONFIG}")'
 FOUR_FINGER_SERVICE = "touchpad-four-finger-tap.service"
 FOUR_FINGER_UNIT = (
     Path.home() / ".config" / "systemd" / "user" / FOUR_FINGER_SERVICE
@@ -43,6 +61,7 @@ FOUR_FINGER_UNIT = (
 CALIBRATION_SAMPLES = 5
 DEFAULT_MAX_TAP_MS = 450
 DEFAULT_MOVEMENT_PERCENT = 2.0
+_LUA_CONFIG_PROVIDER: bool | None = None
 
 CSI = "\x1b["
 RESET = f"{CSI}0m"
@@ -203,9 +222,11 @@ def capture_tap_sample() -> TapSample:
 
 
 def gestures_enabled(
-    config_path: Path = CONFIG,
-    enabled_template: Path = ENABLED_TEMPLATE,
+    config_path: Path | None = None,
+    enabled_template: Path | None = None,
 ) -> bool:
+    if config_path is None or enabled_template is None:
+        config_path, _, enabled_template, _, _ = gesture_runtime()
     try:
         return config_path.read_bytes() == enabled_template.read_bytes()
     except OSError:
@@ -224,6 +245,26 @@ def run_hyprctl(*args: str) -> subprocess.CompletedProcess[str]:
         )
     except (OSError, subprocess.TimeoutExpired) as error:
         raise TouchpadError(f"Could not contact Hyprland: {error}") from error
+
+
+def lua_config_provider() -> bool:
+    global _LUA_CONFIG_PROVIDER
+    if _LUA_CONFIG_PROVIDER is None:
+        result = run_hyprctl("systeminfo")
+        _LUA_CONFIG_PROVIDER = result.returncode == 0 and "configProvider: lua" in result.stdout
+    return _LUA_CONFIG_PROVIDER
+
+
+def gesture_runtime() -> tuple[Path, Path, Path, Path, str]:
+    if lua_config_provider():
+        return (
+            LUA_CONFIG,
+            LUA_PARENT_CONFIG,
+            LUA_ENABLED_TEMPLATE,
+            LUA_DISABLED_TEMPLATE,
+            LUA_SOURCE_LINE,
+        )
+    return CONFIG, PARENT_CONFIG, ENABLED_TEMPLATE, DISABLED_TEMPLATE, SOURCE_LINE
 
 
 def run_systemctl(*args: str) -> subprocess.CompletedProcess[str]:
@@ -278,7 +319,7 @@ def stop_four_finger_tap() -> None:
 
 
 def set_all_gestures(enabled: bool) -> None:
-    """Keep the Hyprland swipes and the event-driven tap in one master state."""
+    """Keep the raw swipe and tap reader in one master state."""
     previous_config = gestures_enabled()
     previous_tap = four_finger_tap_active()
     if enabled:
@@ -303,13 +344,25 @@ def set_all_gestures(enabled: bool) -> None:
 def set_gestures(
     enabled: bool,
     *,
-    config_path: Path = CONFIG,
-    parent_config: Path = PARENT_CONFIG,
-    enabled_template: Path = ENABLED_TEMPLATE,
-    disabled_template: Path = DISABLED_TEMPLATE,
-    source_line: str = SOURCE_LINE,
+    config_path: Path | None = None,
+    parent_config: Path | None = None,
+    enabled_template: Path | None = None,
+    disabled_template: Path | None = None,
+    source_line: str | None = None,
     live: bool = True,
 ) -> None:
+    if config_path is None:
+        config_path, parent_config, enabled_template, disabled_template, source_line = gesture_runtime()
+    else:
+        parent_config = parent_config or PARENT_CONFIG
+        enabled_template = enabled_template or ENABLED_TEMPLATE
+        disabled_template = disabled_template or DISABLED_TEMPLATE
+        source_line = source_line or SOURCE_LINE
+
+    assert parent_config is not None
+    assert enabled_template is not None
+    assert disabled_template is not None
+    assert source_line is not None
     template = enabled_template if enabled else disabled_template
     try:
         new_data = template.read_bytes()
@@ -361,7 +414,7 @@ def set_gestures(
 def status_payload() -> dict[str, object]:
     calibration = read_tap_calibration()
     return {
-        "backend": "hyprland + event-reader",
+        "backend": "raw touchpad event reader",
         "state": "enabled"
         if gestures_enabled() and four_finger_tap_active()
         else "disabled",
@@ -372,7 +425,7 @@ def status_payload() -> dict[str, object]:
             "three_finger_swipe_down": "paste",
             "four_finger_stationary_tap": "enter",
         },
-        "requirements": {"minimum_touch_contacts": 4},
+        "requirements": {"minimum_touch_contacts": 3},
         "four_finger_tap": {
             "max_tap_ms": calibration.max_tap_ms,
             "movement_percent": calibration.movement_percent,
@@ -414,6 +467,7 @@ class Terminal:
         *,
         branded: bool = False,
         pet_pose: str = "idle",
+        above_divider_lines: int = 0,
     ) -> None:
         size = shutil.get_terminal_size((90, 28))
         height, width = size.lines, size.columns
@@ -431,17 +485,31 @@ class Terminal:
         )
         if footer_start is not None:
             footer = lines[footer_start:]
-            body = lines[:footer_start][: max(0, height - len(footer) - 1)]
+            before_footer = lines[:footer_start]
+            above_divider = (
+                before_footer[-above_divider_lines:] if above_divider_lines else []
+            )
+            body = (
+                before_footer[:-above_divider_lines]
+                if above_divider_lines
+                else before_footer
+            )
+            body = body[: max(0, height - len(above_divider) - len(footer) - 1)]
             lines = [
                 *body,
-                *("" for _ in range(max(0, height - len(body) - len(footer) - 1))),
+                *(
+                    ""
+                    for _ in range(
+                        max(0, height - len(body) - len(above_divider) - len(footer) - 1)
+                    )
+                ),
+                *above_divider,
                 f"{DIM}{'─' * max(1, width)}{RESET}",
                 *footer,
             ]
         self.write("\x1b[2J\x1b[H" + "\r\n".join(lines[:height]) + RESET)
         if branded and self.pet is not None:
             self.pet.show(pet_pose, height, width)
-            self.write("\x1b[H" + "\r\n".join(lines[:height]) + RESET)
 
     def _read_more(self, timeout: float | None = None) -> bool:
         if timeout is not None:
@@ -483,9 +551,32 @@ class Terminal:
         del self.buffer[0]
         if byte in (0x0D, 0x0A):
             return "enter"
+        if byte == ord("?"):
+            return "help"
         if byte == 0x03:
             raise ExitRequested
         return "other"
+
+
+def show_help(terminal: Terminal) -> None:
+    while True:
+        width = shutil.get_terminal_size((90, 28)).columns
+        terminal.draw(
+            help_lines(
+                [
+                    ("↑ / ↓", "Gesture эсвэл тохируулга сонгоно"),
+                    ("Enter / →", "Gesture-ийг асаах, унтраах эсвэл тохируулна"),
+                    ("←", "Нүүр рүү буцна"),
+                    ("Esc", "YESKO-оос гарна"),
+                ],
+                width,
+            ),
+            branded=True,
+            pet_pose="question",
+        )
+        event = terminal.read_event()
+        if event in {"help", "enter", "right", "left", "escape"}:
+            return
 
 
 def interactive() -> int:
@@ -494,34 +585,56 @@ def interactive() -> int:
     with Terminal() as terminal:
         while True:
             active = gestures_enabled() and four_finger_tap_active()
-            gesture_style = f"{CYAN}{BOLD}" if selected == 0 else DIM
-            calibrate_style = f"{CYAN}{BOLD}" if selected == 1 else DIM
-            pointer_one = ">" if selected == 0 else " "
-            pointer_two = ">" if selected == 1 else " "
-            lines = [
-                f"  {CYAN}{BOLD}TOUCHPAD-GESTURES{RESET}",
-                "",
-                f"  {gesture_style}{pointer_one} 1  Gestures              {'On' if active else 'Off'}{RESET}",
+            width = shutil.get_terminal_size((90, 28)).columns
+            options = [
+                MenuItem(
+                    "Gesture-үүд",
+                    "3-хурууны navigation, copy, paste",
+                    secondary="Асаалттай" if active else "Унтраатай",
+                ),
+                MenuItem(
+                    "4-хурууны Enter тохируулах",
+                    "5 удаагийн товшилтоор босгыг тааруулна",
+                ),
+            ]
+            detail_lines = menu_detail_lines(options, selected, width)
+            lines = (
+                page_header(
+                    "TOUCHPAD-GESTURES",
+                    path=("Нүүр", "Touchpad"),
+                    helper="4-хурууны horizontal swipe нь workspace хэвээр үлдэнэ.",
+                    width=width,
+                )
+                + menu_lines(options, selected, width)
+                + [
+                    "",
                 f"  {DIM}     3-finger left         Forward{RESET}",
                 f"  {DIM}     3-finger right        Back{RESET}",
                 f"  {DIM}     3-finger up           Copy{RESET}",
                 f"  {DIM}     3-finger down         Paste{RESET}",
                 f"  {DIM}     4-finger stationary   Enter{RESET}",
                 f"  {DIM}     4-finger horizontal   Workspace (preserved){RESET}",
-                "",
-                f"  {calibrate_style}{pointer_two} 2  Calibrate           Tune 4-finger Enter{RESET}",
-                "",
-                f"  {DIM}↑/↓ Select   Enter/→ Toggle/Open   ← Back   Esc Exit{RESET}",
-            ]
+                    *detail_lines,
+                    nav_footer(action="Асаах / нээх"),
+                ]
+            )
             if status:
-                lines.extend(["", f"  {CYAN}{status}{RESET}"])
-            terminal.draw(lines, branded=True, pet_pose="sitting")
+                lines.insert(-1, f"  {CYAN}{status}{RESET}")
+            terminal.draw(
+                lines,
+                branded=True,
+                pet_pose="sitting",
+                above_divider_lines=len(detail_lines),
+            )
 
             event = terminal.read_event()
             if event == "left":
                 return 129
             if event == "escape":
                 return 130
+            if event == "help":
+                show_help(terminal)
+                continue
             if event == "up":
                 selected = (selected - 1) % 2
                 continue
@@ -681,6 +794,8 @@ def self_test() -> None:
             live=False,
         )
         assert not gestures_enabled(config_path, enabled_template)
+        assert LUA_CONFIG.name == "touchpad-gestures.lua"
+        assert LUA_SOURCE_LINE.startswith('dofile("')
         calibration = recommended_tap_calibration(
             [
                 TapSample(170, 4, 6, 1000, 1000),

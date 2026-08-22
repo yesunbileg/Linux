@@ -1,0 +1,306 @@
+#!/usr/bin/env bash
+# Manage the systemd-resolved private NextDNS DoT configuration.
+
+set -euo pipefail
+
+SCRIPT_PATH="$(readlink -f -- "${BASH_SOURCE[0]}")"
+PROJECT_ROOT="$(cd "$(dirname "$SCRIPT_PATH")/.." && pwd)"
+
+readonly TOOL_NAME="dnsctl"
+readonly TEMPLATE="$PROJECT_ROOT/systemd/70-nextdns-primary.conf"
+readonly SYSTEM_DROPIN="${DNSCTL_SYSTEM_DROPIN:-/etc/systemd/resolved.conf.d/70-nextdns-primary.conf}"
+readonly STATE_DIR="${DNSCTL_STATE_DIR:-$PROJECT_ROOT/state}"
+readonly BACKUP_FILE="$STATE_DIR/last-dropin.conf"
+readonly BACKUP_STATE="$STATE_DIR/last-dropin.state"
+readonly PRIMARY_DNS="45.90.28.0#2d4d39.dns1.nextdns.io"
+readonly FALLBACK_STATE_DIR="${DNSCTL_FALLBACK_STATE_DIR:-/var/lib/yesko-nextdns-failover}"
+readonly FALLBACK_ENABLED_FILE="$FALLBACK_STATE_DIR/enabled"
+readonly FALLBACK_MODE_FILE="$FALLBACK_STATE_DIR/mode"
+readonly FALLBACK_FAILURE_FILE="$FALLBACK_STATE_DIR/failures"
+readonly FALLBACK_UNIT_DIR="${DNSCTL_UNIT_DIR:-/etc/systemd/system}"
+
+die() {
+  printf '%s: %s\n' "$TOOL_NAME" "$*" >&2
+  exit 1
+}
+
+require_command() {
+  command -v "$1" >/dev/null 2>&1 || die "required command not found: $1"
+}
+
+run_as_root() {
+  if [[ "${DNSCTL_TEST_ROOT:-}" == "1" ]]; then
+    "$@"
+  else
+    sudo "$@"
+  fi
+}
+
+restart_resolved() {
+  if [[ "${DNSCTL_TEST_ROOT:-}" == "1" ]]; then
+    return
+  fi
+  run_as_root systemctl restart systemd-resolved.service
+}
+
+require_privilege() {
+  if [[ "${DNSCTL_TEST_ROOT:-}" != "1" ]]; then
+    sudo -v
+  fi
+}
+
+snapshot_current_dropin() {
+  local temporary_state temporary_file
+
+  mkdir -p "$STATE_DIR"
+  temporary_state="$(mktemp "$STATE_DIR/.last-dropin.state.XXXXXX")"
+
+  if run_as_root test -f "$SYSTEM_DROPIN"; then
+    temporary_file="$(mktemp "$STATE_DIR/.last-dropin.conf.XXXXXX")"
+    run_as_root cat "$SYSTEM_DROPIN" > "$temporary_file"
+    printf 'present\n' > "$temporary_state"
+    mv -f -- "$temporary_file" "$BACKUP_FILE"
+  else
+    rm -f -- "$BACKUP_FILE"
+    printf 'absent\n' > "$temporary_state"
+  fi
+
+  mv -f -- "$temporary_state" "$BACKUP_STATE"
+}
+
+print_status() {
+  local active current_servers
+
+  printf 'DNS NETWORK STATUS\n'
+  printf '  Config: %s\n' "$SYSTEM_DROPIN"
+  if [[ -f "$SYSTEM_DROPIN" ]]; then
+    printf '  Drop-in: enabled\n'
+    if grep -Fqx "DNS=$PRIMARY_DNS" "$SYSTEM_DROPIN" && \
+      grep -Fqx 'DNSOverTLS=yes' "$SYSTEM_DROPIN"; then
+      printf '  Policy: private NextDNS DoT configured\n'
+      printf '  Managed: enabled\n'
+      printf '  Provider: NextDNS\n'
+    else
+      printf '  Policy: custom or incomplete drop-in\n'
+      printf '  Managed: disabled\n'
+    fi
+  else
+    printf '  Drop-in: disabled\n'
+    printf '  Managed: disabled\n'
+  fi
+
+  active="$(systemctl is-active systemd-resolved.service 2>/dev/null || true)"
+  printf '  systemd-resolved: %s\n' "${active:-unknown}"
+  current_servers="$(resolvectl status 2>/dev/null | sed -n '/^Global$/,/^Link /p' | grep -E 'Current DNS Server:|DNS Servers:|Protocols:' || true)"
+  if [[ -n "$current_servers" ]]; then
+    printf '%s\n' "$current_servers" | sed 's/^/  /'
+  else
+    printf '  Resolver status: unavailable\n'
+  fi
+
+  if [[ -f "$FALLBACK_ENABLED_FILE" ]]; then
+    printf '  Auto fallback: enabled\n'
+    printf '  Fallback state: %s\n' "$(cat "$FALLBACK_MODE_FILE" 2>/dev/null || printf 'private')"
+  else
+    printf '  Auto fallback: disabled\n'
+  fi
+}
+
+check_dot_endpoint() {
+  local label="$1"
+  local address="$2"
+  local server_name="$3"
+  local output
+
+  if output="$(timeout 8 openssl s_client -connect "${address}:853" -servername "$server_name" -brief </dev/null 2>&1)" && \
+    grep -Fq 'Verification: OK' <<<"$output"; then
+    printf 'PASS: %s DoT TLS verified\n' "$label"
+    return
+  fi
+
+  printf 'FAIL: %s DoT TLS unreachable or certificate verification failed\n' "$label" >&2
+  printf '%s\n' "$output" | tail -n 4 >&2
+  return 1
+}
+
+check_readiness() {
+  local result=0
+
+  printf 'PRIVATE DNS READINESS\n'
+  if [[ ! -f "$SYSTEM_DROPIN" ]]; then
+    printf 'FAIL: managed drop-in is disabled\n' >&2
+    result=1
+  elif ! grep -Fqx "DNS=$PRIMARY_DNS" "$SYSTEM_DROPIN"; then
+    printf 'FAIL: private NextDNS is not configured in DNS=\n' >&2
+    result=1
+  elif ! grep -Fqx 'DNSOverTLS=yes' "$SYSTEM_DROPIN"; then
+    printf 'FAIL: DNSOverTLS=yes is missing\n' >&2
+    result=1
+  else
+    printf 'PASS: private NextDNS DoT policy is configured\n'
+  fi
+
+  check_dot_endpoint 'NextDNS' '45.90.28.0' '2d4d39.dns1.nextdns.io' || result=1
+  if [[ "$result" -eq 0 ]]; then
+    printf '%s\n' 'PASS: private NextDNS is reachable.'
+  fi
+  return "$result"
+}
+
+enable_policy() {
+  require_privilege
+  snapshot_current_dropin
+  run_as_root install -D -m 0644 "$TEMPLATE" "$SYSTEM_DROPIN"
+  restart_resolved
+  printf 'PASS: private NextDNS DoT policy enabled\n'
+  print_status
+}
+
+disable_policy() {
+  require_privilege
+  snapshot_current_dropin
+  run_as_root rm -f -- "$SYSTEM_DROPIN"
+  rm -f -- "$FALLBACK_ENABLED_FILE" "$FALLBACK_FAILURE_FILE"
+  printf 'standard\n' > "$FALLBACK_MODE_FILE" 2>/dev/null || true
+  systemctl disable --now yesko-nextdns-failover.timer 2>/dev/null || true
+  restart_resolved
+  printf 'PASS: managed DNS policy disabled\n'
+  print_status
+}
+
+rollback_policy() {
+  local previous_state
+
+  [[ -f "$BACKUP_STATE" ]] || die "no rollback snapshot yet; run 'dnsctl on' or 'dnsctl off' first"
+  previous_state="$(<"$BACKUP_STATE")"
+  require_privilege
+
+  case "$previous_state" in
+    present)
+      [[ -f "$BACKUP_FILE" ]] || die "rollback snapshot is incomplete"
+      run_as_root install -D -m 0644 "$BACKUP_FILE" "$SYSTEM_DROPIN"
+      ;;
+    absent)
+      run_as_root rm -f -- "$SYSTEM_DROPIN"
+      ;;
+    *)
+      die "rollback snapshot has an invalid state"
+      ;;
+  esac
+
+  restart_resolved
+  printf 'PASS: restored the DNS state from the last CLI action\n'
+  print_status
+}
+
+self_test() {
+  for dependency in openssl resolvectl sed grep timeout install systemctl; do
+    require_command "$dependency"
+  done
+  grep -Fqx "DNS=$PRIMARY_DNS" "$TEMPLATE" || die "template DNS policy is invalid"
+  grep -Fqx 'DNSOverTLS=yes' "$TEMPLATE" || die "template does not enforce DNS-over-TLS"
+  printf 'PASS: dnsctl local dependencies and policy template ready\n'
+}
+
+install_fallback_units() {
+  mkdir -p "$FALLBACK_STATE_DIR"
+  install -m 0644 "$PROJECT_ROOT/systemd/yesko-nextdns-failover.service" "$FALLBACK_UNIT_DIR/yesko-nextdns-failover.service"
+  install -m 0644 "$PROJECT_ROOT/systemd/yesko-nextdns-failover.timer" "$FALLBACK_UNIT_DIR/yesko-nextdns-failover.timer"
+  systemctl daemon-reload
+  systemctl enable --now yesko-nextdns-failover.timer
+}
+
+fallback_on() {
+  require_privilege
+  install_fallback_units
+  mkdir -p "$FALLBACK_STATE_DIR"
+  printf 'enabled\n' > "$FALLBACK_ENABLED_FILE"
+  printf 'private\n' > "$FALLBACK_MODE_FILE"
+  printf '0\n' > "$FALLBACK_FAILURE_FILE"
+  printf 'PASS: automatic NextDNS fallback enabled\n'
+}
+
+fallback_off() {
+  require_privilege
+  mkdir -p "$FALLBACK_STATE_DIR"
+  rm -f -- "$FALLBACK_ENABLED_FILE" "$FALLBACK_FAILURE_FILE"
+  printf 'private\n' > "$FALLBACK_MODE_FILE"
+  systemctl disable --now yesko-nextdns-failover.timer 2>/dev/null || true
+  printf 'PASS: automatic NextDNS fallback disabled\n'
+}
+
+fallback_probe() {
+  [[ -f "$FALLBACK_ENABLED_FILE" ]] || exit 0
+  mkdir -p "$FALLBACK_STATE_DIR"
+  local failures=0
+  failures="$(cat "$FALLBACK_FAILURE_FILE" 2>/dev/null || printf '0')"
+  if check_dot_endpoint 'NextDNS' '45.90.28.0' '2d4d39.dns1.nextdns.io' >/dev/null 2>&1; then
+    printf '0\n' > "$FALLBACK_FAILURE_FILE"
+    if [[ "$(cat "$FALLBACK_MODE_FILE" 2>/dev/null || printf 'private')" == 'standard' ]]; then
+      run_as_root install -D -m 0644 "$TEMPLATE" "$SYSTEM_DROPIN"
+      restart_resolved
+      printf 'private\n' > "$FALLBACK_MODE_FILE"
+    fi
+  else
+    failures=$((failures + 1))
+    printf '%s\n' "$failures" > "$FALLBACK_FAILURE_FILE"
+    if (( failures >= 2 )) && [[ "$(cat "$FALLBACK_MODE_FILE" 2>/dev/null || printf 'private')" != 'standard' ]]; then
+      snapshot_current_dropin
+      run_as_root rm -f -- "$SYSTEM_DROPIN"
+      restart_resolved
+      printf 'standard\n' > "$FALLBACK_MODE_FILE"
+    fi
+  fi
+}
+
+usage() {
+  cat <<'EOF'
+Usage: dnsctl [status|on|off|check|rollback|fallback-on|fallback-off|fallback-probe|--self-test]
+
+  status       Show systemd-resolved and current private NextDNS policy state.
+  on           Enable the managed DoT policy. Requires sudo and records rollback state.
+  off          Remove the managed drop-in. Requires sudo and records rollback state.
+  check        Read-only TLS readiness check for private NextDNS on port 853.
+  rollback     Restore the state from the last dnsctl on/off action. Requires sudo.
+  fallback-on  Enable the dedicated one-shot automatic fallback timer. Requires sudo.
+  fallback-off Disable the fallback timer. Requires sudo.
+  fallback-probe Run one health probe and apply a state transition when needed.
+EOF
+}
+
+case "${1:-status}" in
+  status)
+    print_status
+    ;;
+  on)
+    enable_policy
+    ;;
+  off)
+    disable_policy
+    ;;
+  check)
+    check_readiness
+    ;;
+  rollback)
+    rollback_policy
+    ;;
+  fallback-on)
+    fallback_on
+    ;;
+  fallback-off)
+    fallback_off
+    ;;
+  fallback-probe)
+    fallback_probe
+    ;;
+  --self-test)
+    self_test
+    ;;
+  -h|--help)
+    usage
+    ;;
+  *)
+    usage >&2
+    exit 2
+    ;;
+esac

@@ -1,0 +1,14 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+SCRIPT_PATH="$(readlink -f -- "${BASH_SOURCE[0]}")"
+MODULE_ROOT="$(cd "$(dirname "$SCRIPT_PATH")/.." && pwd)"
+HOTKEY_SOURCE="$MODULE_ROOT/lib/yesko/hotkey.py"
+
+if [[ ! -f "$HOTKEY_SOURCE" ]]; then
+  printf 'HOTKEY-TO-TEXT source missing: %s\n' "$HOTKEY_SOURCE" >&2
+  exit 66
+fi
+
+export PYTHONDONTWRITEBYTECODE=1
+exec python3 "$HOTKEY_SOURCE" "$@"

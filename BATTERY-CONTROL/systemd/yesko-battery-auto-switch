@@ -1,0 +1,43 @@
+#!/usr/bin/env bash
+# Installed root-owned by `bat install-auto-switch`.
+# It runs once per minute and only changes a fully armed 95%/100% charge mode.
+set -Eeuo pipefail
+
+BATTERY_DIR="${YESKO_BATTERY_DIR:-/sys/class/power_supply/BAT0}"
+START_FILE="$BATTERY_DIR/charge_control_start_threshold"
+END_FILE="$BATTERY_DIR/charge_control_end_threshold"
+CAPACITY_FILE="$BATTERY_DIR/capacity"
+NOTIFY_USER="${YESKO_BATTERY_USER:-home}"
+NOTIFY_UID="${YESKO_BATTERY_UID:-1000}"
+STATE_FILE="${YESKO_BATTERY_STATE_FILE:-}"
+
+read_number() {
+  tr -dc '0-9' < "$1"
+}
+
+[[ -r "$START_FILE" && -r "$END_FILE" && -r "$CAPACITY_FILE" ]] || exit 0
+[[ -r "$STATE_FILE" ]] || exit 0
+auto_switch="$(awk -F= '$1 == "AUTO_SWITCH" { print $2; exit }' "$STATE_FILE")"
+[[ "$auto_switch" == "1" ]] || exit 0
+end_threshold="$(read_number "$END_FILE")"
+capacity="$(read_number "$CAPACITY_FILE")"
+[[ "$end_threshold" =~ ^[0-9]+$ && "$capacity" =~ ^[0-9]+$ ]] || exit 0
+
+# Only the separate 100-to-80 auto mode writes AUTO_SWITCH=1. Manual 100% is untouched.
+(( end_threshold >= 100 && capacity >= 100 )) || exit 0
+
+printf '75\n' > "$START_FILE"
+printf '80\n' > "$END_FILE"
+
+if [[ "${YESKO_BATTERY_AUTO_SWITCH_TEST:-}" == "1" ]]; then
+  printf 'SWITCHED: 100%% reached -> 75%%/80%% protection\n'
+  exit 0
+fi
+
+if [[ "$NOTIFY_UID" =~ ^[0-9]+$ && -S "/run/user/$NOTIFY_UID/bus" ]]; then
+  runuser -u "$NOTIFY_USER" -- env \
+    XDG_RUNTIME_DIR="/run/user/$NOTIFY_UID" \
+    DBUS_SESSION_BUS_ADDRESS="unix:path=/run/user/$NOTIFY_UID/bus" \
+    notify-send --app-name="YESKO Battery" --urgency=normal \
+      "Цэнэг 100% боллоо" "80% хамгаалалт руу автоматаар шилжлээ." || true
+fi

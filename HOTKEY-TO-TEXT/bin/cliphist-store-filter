@@ -1,0 +1,22 @@
+#!/usr/bin/env bash
+set -eu
+
+readonly RUNTIME_DIR="${XDG_RUNTIME_DIR:-/run/user/${UID}}"
+readonly TRANSACTION_DIR="${RUNTIME_DIR}/text-hotkey-clipboard-transaction"
+readonly PID_FILE="${TRANSACTION_DIR}/pid"
+readonly EVENTS_FILE="${TRANSACTION_DIR}/history-events"
+
+owner=""
+if [[ -r "${PID_FILE}" ]]; then
+    IFS= read -r owner < "${PID_FILE}" || true
+fi
+
+if [[ "${owner}" =~ ^[0-9]+$ ]] && kill -0 "${owner}" 2>/dev/null; then
+    # Consume, but never store, the temporary text or image clipboard swap.
+    # Acknowledge it before the runner removes the transaction marker.
+    cat >/dev/null
+    printf 'ignored\n' >> "${EVENTS_FILE}"
+    exit 0
+fi
+
+exec cliphist store

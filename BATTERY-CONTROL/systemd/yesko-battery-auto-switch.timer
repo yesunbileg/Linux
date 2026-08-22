@@ -1,0 +1,12 @@
+# TERMINAL-DASHBOARD-MANAGED
+[Unit]
+Description=Check YESKO 100 percent battery auto-switch once per minute
+
+[Timer]
+OnBootSec=2min
+OnUnitActiveSec=1min
+AccuracySec=15s
+Unit=yesko-battery-auto-switch.service
+
+[Install]
+WantedBy=timers.target

@@ -1,0 +1,2 @@
+-- TERMINAL_DASHBOARD_TOUCHPAD_GESTURES=disabled
+-- Managed by `tpg`. The raw input reader is stopped while disabled.
