@@ -118,9 +118,19 @@ required = (
     caelestia_control / "config" / "floating-lyrics.json",
     caelestia_control / "patches" / "caelestia-floating-lyrics.patch",
     calculator / "README.md",
-    calculator / "qml" / "modules" / "launcher" / "items" / "CalcItem.qml",
-    calculator / "plugin" / "src" / "Caelestia" / "qalculator.hpp",
-    calculator / "plugin" / "src" / "Caelestia" / "qalculator.cpp",
+    calculator / "CMakeLists.txt",
+    calculator / "assets" / "yesko-win-calc.desktop",
+    calculator / "src" / "main.cpp",
+    calculator / "src" / "CalculatorEngine.hpp",
+    calculator / "src" / "CalculatorEngine.cpp",
+    calculator / "src" / "CurrencyConverter.hpp",
+    calculator / "src" / "CurrencyConverter.cpp",
+    calculator / "qml" / "Main.qml",
+    calculator / "qml" / "windows" / "CalculatorWindow.qml",
+    calculator / "qml" / "views" / "StandardView.qml",
+    calculator / "qml" / "components" / "CalcButton.qml",
+    calculator / "tests" / "test_calculator_engine.cpp",
+    calculator / "docs" / "hardware-key-audit.md",
 )
 
 pet_pose_names = (
@@ -144,6 +154,14 @@ required += tuple(
 for path in required:
     if not path.is_file():
         raise SystemExit(f"Missing project file: {path}")
+
+for obsolete in (
+    calculator / "qml" / "modules" / "launcher" / "items" / "CalcItem.qml",
+    calculator / "plugin" / "src" / "Caelestia" / "qalculator.hpp",
+    calculator / "plugin" / "src" / "Caelestia" / "qalculator.cpp",
+):
+    if obsolete.exists():
+        raise SystemExit(f"Obsolete qalc calculator source remains: {obsolete}")
 
 if not hotkey_snippets.is_dir():
     raise SystemExit(f"Missing mutable hotkey snippet directory: {hotkey_snippets}")

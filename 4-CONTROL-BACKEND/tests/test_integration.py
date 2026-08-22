@@ -82,6 +82,8 @@ class IntegrationTests(unittest.TestCase):
         others = (GUI_ROOT / "qml/yesko/pages/OthersPage.qml").read_text(encoding="utf-8")
         self.assertIn('text: "Calculator"', others)
         self.assertIn('text: "15-CALCULATOR"', others)
+        self.assertIn("Keyboard Calculator key opens the native Standard Calculator", others)
+        self.assertIn("dedicated keyboard Calculator key", others)
         self.assertNotIn("StateLayer", others)
         self.assertNotIn("TextButton", others)
         self.assertNotIn("runAction", others)

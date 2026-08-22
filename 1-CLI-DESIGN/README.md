@@ -55,9 +55,10 @@ owns `doc` and the shared runtime checks. Syncthing remains an external Web GUI 
 or direct terminal command. Hyprland only keeps the source line needed to load the project-local
 touchpad state; the small user-service unit is the necessary system integration.
 
-`15-CALCULATOR/` consolidates the currently working Caelestia calculator QML
-item and libqalculate-backed plugin source. It is a source ownership folder;
-the GUI `Others` page only documents its presence and does not launch it.
+`15-CALCULATOR/` owns the complete native Qt/QML Standard Calculator app that
+opens from the physical `KEY_CALC` / `XF86Calculator` key, including its
+engine, UI, converter, tests, desktop entry, and Hyprland audit. The GUI
+`Others` page only documents its presence and does not duplicate or launch it.
 
 `7-YESKO-RUNTIME/` owns the UI-independent Hyprland session cache and native IPC
 shared by hotkey and touchpad actions. Session variables are captured once at

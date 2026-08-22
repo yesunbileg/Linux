@@ -1,20 +1,87 @@
-# CALCULATOR
+# 15-CALCULATOR — YESKO Windows Calculator
 
-This feature folder keeps the working Caelestia calculator implementation
-inside the YESKO Control Center checkout.
+This folder owns the native Qt 6/QML Standard Calculator that opens from the
+keyboard's dedicated `KEY_CALC` / `XF86Calculator` button. It is the calculator
+shown by the active `yesko-win-calc` app, not the old `qalc` launcher backend.
 
-## Contents
+The complete application source, tests, desktop entry, converter, and
+Hyprland-key audit live here so the calculator is part of the YESKO Control
+Center source tree.
 
-- `qml/modules/launcher/items/CalcItem.qml` — launcher result item for the
-  `calc ` action prefix.
-- `plugin/src/Caelestia/qalculator.hpp` and `qalculator.cpp` — the QML
-  singleton and libqalculate-backed evaluation service.
+## Build
 
-The implementation is a source consolidation of the currently working
-Caelestia calculator. Its live shell/plugin build remains owned by the
-Caelestia source tree so moving this copy does not interrupt the existing
-calculator. Required runtime dependencies are Qt Concurrent, libqalculate,
-and `wl-copy` for copying a result.
+The current machine already provides Qt 6.11.1, CMake, Ninja, GMP and MPFR.
 
-The YESKO GUI `Others` page only documents that this feature exists. It does
-not expose a calculator action, button, or execution control.
+```bash
+cmake -S . -B build -G Ninja -DBUILD_TESTING=ON
+cmake --build build
+ctest --test-dir build --output-on-failure
+```
+
+Optional local installation (including the desktop entry):
+
+```bash
+cmake --install build --prefix "$HOME/.local"
+```
+
+Run the native application:
+
+```bash
+./build/yesko-win-calc
+```
+
+## Current status
+
+The first milestone includes a frameless Wayland window, custom title bar,
+dark calibration tokens, Standard layout, mouse and keyboard input, immediate
+evaluation, high-precision rational arithmetic, memory controls, a lightweight
+menu shell, single-instance activation, and a Money Converter opened from the
+memory-row chevron.
+
+The physical Calculator key toggles the existing window: hidden/closed starts
+or shows it, and a second press hides it without terminating the process. The
+custom titlebar intentionally has no minimize, maximize, or close controls.
+
+Visual values are source-informed starting values and are **calibration-ready**;
+they are not claimed to be reference-calibrated until real Windows captures are
+available.
+
+## Font behavior
+
+Segoe UI Variable / Segoe UI is requested by QML where available and falls back
+to the system sans-serif family. Microsoft font files are not bundled.
+
+## Hyprland integration
+
+The executable identity is `yesko-win-calc`. The build itself changes no
+system configuration. After auditing the active Lua-based Hyprland setup, a
+minimal class-scoped float/size/right-top rule was added to the user override
+with a dated backup. The physical key was then observed as `KEY_CALC (140)` /
+`XF86Calculator`, and the minimal bind was added to the same user override.
+
+The applied, class-scoped Lua rule is documented in
+`docs/hyprland-snippet.lua`. Its size and margins are logical starting values
+and remain calibration-pending for the 1.25-scaled monitor.
+
+The exact read-only hardware audit is documented in
+`docs/hardware-key-audit.md`.
+
+## Reference calibration
+
+Reference files belong under `reference/`. Once captures are supplied, run:
+
+```bash
+python tools/compare_reference.py reference/windows.png reference/arch.png --out reference/diff
+```
+
+See `docs/STATUS.md` for the exact implementation and verification state.
+
+The source-level decisions and current port boundaries are recorded in
+`docs/SOURCE-AUDIT.md`.
+
+The converter design and data-provider audit are recorded in
+`docs/CURRENCY-CONVERTER-AUDIT.md`.
+
+The GUI Control Center's `Others` page is intentionally informational only; it
+does not duplicate the calculator UI or add a second launch button. The
+keyboard Calculator key remains the direct entry point.

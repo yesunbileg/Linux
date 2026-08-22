@@ -20,7 +20,7 @@ YESKO-CONTROL-CENTER/
 ├── 12-DNS-NETWORK-CONTROL/   DNS policy and failover backend
 ├── 13-CAELESTIA-CONTROL/     lyrics and Caelestia integration backend
 ├── 14-WALLPAPER-CONTROL/     wallpaper patch and restore backend
-└── 15-CALCULATOR/            Caelestia calculator source consolidation
+└── 15-CALCULATOR/            native keyboard Calculator app and source
 ```
 
 The backend folders are intentionally siblings of the two presentation

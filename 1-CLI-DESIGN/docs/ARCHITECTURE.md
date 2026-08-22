@@ -26,8 +26,10 @@ Project-owned commands:
 - `12-DNS-NETWORK-CONTROL/bin/dnsctl`
 - `14-WALLPAPER-CONTROL/bin/caelestia-reapply-wallpaper-loop`
 - `11-SYSTEM-DOCTOR/bin/doc`
-- `15-CALCULATOR/qml/modules/launcher/items/CalcItem.qml`
-- `15-CALCULATOR/plugin/src/Caelestia/qalculator.cpp`
+- `15-CALCULATOR/src/CalculatorEngine.cpp`
+- `15-CALCULATOR/qml/windows/CalculatorWindow.qml`
+- `15-CALCULATOR/qml/views/StandardView.qml`
+- `15-CALCULATOR/docs/hardware-key-audit.md`
 - `7-YESKO-RUNTIME/bin/yesko-hypr-ipc`
 - `7-YESKO-RUNTIME/lib/hyprland-session.sh`
 
@@ -73,7 +75,8 @@ lyrics patches only after compatibility succeeds, and stores rollback
 snapshots under `/mnt/work/ARCHIVE/projects/active/TERMINAL-DASHBOARD/14-WALLPAPER-CONTROL/rollback-snapshots/`.
 `11-SYSTEM-DOCTOR/` owns the diagnostic
 command.
-`15-CALCULATOR/` owns the consolidated calculator source snapshot; it does
-not add a new executable or GUI action route.
+`15-CALCULATOR/` owns the native calculator executable source and its
+keyboard-key integration. The GUI `Others` page is an informational index
+card only; it does not add a second calculator action route.
 `DASHBOARD/` creates no background process. Hyprland recognizes left/right/up/down
 swipes, and invokes the one-shot helper only after a completed gesture.

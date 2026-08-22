@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Calculator
+GenericName=Calculator
+Comment=Windows-style Standard Calculator for Arch Linux
+Exec=yesko-win-calc
+Terminal=false
+Categories=Utility;Calculator;
+StartupWMClass=yesko-win-calc
