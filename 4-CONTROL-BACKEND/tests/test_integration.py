@@ -60,7 +60,7 @@ class IntegrationTests(unittest.TestCase):
 
     def test_user_navigation_and_safety_contract(self) -> None:
         registry = (GUI_ROOT / "qml/yesko/PageRegistry.qml").read_text(encoding="utf-8")
-        self.assertEqual(registry.count("category:"), 9)
+        self.assertEqual(registry.count("category:"), 8)
         self.assertNotIn('label: "Home"', registry)
         self.assertIn('label: "Media"', registry)
         self.assertIn('label: "Input"', registry)
@@ -73,17 +73,18 @@ class IntegrationTests(unittest.TestCase):
         self.assertIn('label: "Others", icon: "apps", description: "Additional YCC feature sources", category: "others"', registry)
         self.assertIn('label: "Commits"', registry)
         self.assertIn('label: "Hotkeys"', registry)
-        self.assertIn('label: "Screen to Text"', registry)
         page_definitions = registry.split("readonly property list<var> commands", 1)[0]
-        self.assertLess(page_definitions.index('label: "Screen to Text"'), page_definitions.index('label: "Commits"'))
         components = (GUI_ROOT / "qml/yesko/PageCompRegistry.qml").read_text(encoding="utf-8")
-        self.assertLess(components.index("ScreenToTextPage"), components.index("RepositoryPage"))
+        self.assertNotIn("ScreenToTextPage", components)
         self.assertIn("OthersPage", components)
         others = (GUI_ROOT / "qml/yesko/pages/OthersPage.qml").read_text(encoding="utf-8")
         self.assertIn('text: "Calculator"', others)
         self.assertIn('text: "15-CALCULATOR"', others)
         self.assertIn("Keyboard Calculator key opens the native Standard Calculator", others)
         self.assertIn("dedicated keyboard Calculator key", others)
+        self.assertIn('text: "Screen to Text"', others)
+        self.assertIn('text: "3-SCREEN-TO-TEXT"', others)
+        self.assertIn("OCR capture remains available from Input and the dedicated keyboard shortcut", others)
         self.assertNotIn("StateLayer", others)
         self.assertNotIn("TextButton", others)
         self.assertNotIn("runAction", others)
@@ -284,10 +285,7 @@ class IntegrationTests(unittest.TestCase):
         self.assertNotIn("focus: true", toggle)
         self.assertIn('label: "Screen to Text"', input_page)
         self.assertIn('runAction("tools", "screen_to_text", {})', input_page)
-        screen_page = (GUI_ROOT / "qml/yesko/pages/ScreenToTextPage.qml").read_text(encoding="utf-8")
-        self.assertIn('text: "OCR languages"', screen_page)
-        self.assertIn('text: "Install"', screen_page)
-        self.assertIn('install_screen_text_language', screen_page)
+        self.assertFalse((GUI_ROOT / "qml/yesko/pages/ScreenToTextPage.qml").exists())
 
     def test_hotkey_save_validation_and_draft_preservation(self) -> None:
         page = (GUI_ROOT / "qml/yesko/pages/HotkeyDetailPage.qml").read_text(encoding="utf-8")
@@ -360,7 +358,7 @@ class IntegrationTests(unittest.TestCase):
     def test_pagebase_root_children_follow_single_visual_host_contract(self) -> None:
         registry = (GUI_ROOT / "qml/yesko/PageCompRegistry.qml").read_text(encoding="utf-8")
         page_names = re.findall(r"^        Component\s*\{\s*([A-Za-z0-9_]+)\s*\{", registry, re.M)
-        self.assertEqual(len(page_names), 9)
+        self.assertEqual(len(page_names), 8)
         invalid = {"Timer", "Connections", "FolderDialog", "Component", "QtObject", "Instantiator",
                    "ListModel", "Action", "Shortcut", "Process", "FileDialog"}
         for page_name in page_names:
