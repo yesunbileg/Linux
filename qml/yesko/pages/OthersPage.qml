@@ -55,7 +55,7 @@ PageBase {
 
                         StyledText {
                             Layout.fillWidth: true
-                            text: "Working calculator source consolidated in YCC"
+                            text: "Keyboard Calculator key opens the native Standard Calculator"
                             color: Colours.palette.m3onSurfaceVariant
                             font: Tokens.font.label.medium
                             wrapMode: Text.Wrap
@@ -71,7 +71,7 @@ PageBase {
 
                 StyledText {
                     Layout.fillWidth: true
-                    text: "This feature is documented here for visibility. It has no GUI launch button or execution control."
+                    text: "This feature is documented here for visibility. Press the dedicated keyboard Calculator key to open it; this card has no GUI launch button or execution control."
                     color: Colours.palette.m3onSurfaceVariant
                     font: Tokens.font.body.small
                     wrapMode: Text.Wrap
