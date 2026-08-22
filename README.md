@@ -19,8 +19,8 @@ The `Others` page includes non-interactive Calculator and Screen to Text
 information cards. The native keyboard Calculator app and all of its source
 are owned by the suite root's `15-CALCULATOR/` folder, while OCR remains owned
 by `3-SCREEN-TO-TEXT/`. These cards intentionally have no launch button or
-execution control; the full Screen to Text controls remain on its dedicated
-page.
+execution control; OCR capture remains available from Input and the dedicated
+keyboard shortcut.
 
 Run the validators from the suite backend with
 `make -C ../4-CONTROL-BACKEND validate`, or invoke the two scripts in `tools/`

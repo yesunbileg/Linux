@@ -129,7 +129,7 @@ PageBase {
 
                 StyledText {
                     Layout.fillWidth: true
-                    text: "This feature is documented here for visibility. Its OCR controls and capture action remain on the Screen to Text page."
+                    text: "This feature is documented here for visibility. OCR capture remains available from Input and the dedicated keyboard shortcut."
                     color: Colours.palette.m3onSurfaceVariant
                     font: Tokens.font.body.small
                     wrapMode: Text.Wrap

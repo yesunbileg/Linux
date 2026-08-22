@@ -18,7 +18,6 @@ QtObject {
         Component { PowerPage {} },
         Component { DnsPage {} },
         Component { SyncthingPage {} },
-        Component { ScreenToTextPage {} },
         Component { RepositoryPage {} },
         Component { OthersPage {} },
     ]
