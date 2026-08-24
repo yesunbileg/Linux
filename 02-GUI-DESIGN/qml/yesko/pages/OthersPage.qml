@@ -60,12 +60,11 @@ PageBase {
             id: sectionLoader
             Layout.fillWidth: true
             Layout.preferredHeight: item ? item.implicitHeight : 0
-            sourceComponent: root.sectionIndex === 0 ? featureSection : hotkeysSection
+            sourceComponent: root.sectionIndex === 0 ? root.featureSection : root.hotkeysSection
         }
     }
 
-    Component {
-        id: featureSection
+    property Component featureSection: Component {
 
         ColumnLayout {
             width: sectionLoader.width
@@ -191,8 +190,7 @@ PageBase {
         }
     }
 
-    Component {
-        id: hotkeysSection
+    property Component hotkeysSection: Component {
 
         HotkeysSection {
             width: sectionLoader.width
