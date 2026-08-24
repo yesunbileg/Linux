@@ -24,5 +24,6 @@ keyboard shortcut.
 
 Run the validators from the suite backend with
 `make -C ../4-CONTROL-BACKEND validate`, or invoke the two scripts in `tools/`
-directly. The GUI repository remains a nested Git repository so its design
-history is independent from the suite backend history.
+directly. This folder is tracked as the numbered GUI-design sibling inside the
+single YESKO-CONTROL-CENTER repository; its imported history remains available
+through the parent repository's subtree history.

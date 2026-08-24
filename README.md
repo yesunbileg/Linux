@@ -7,7 +7,7 @@ folder at this level.
 ```text
 YESKO-CONTROL-CENTER/
 ├── 1-CLI-DESIGN/                    terminal menu, routing, and CLI presentation
-├── 2-GUI-DESIGN/                    Quickshell/QML presentation (separate GUI repo)
+├── 2-GUI-DESIGN/                    Quickshell/QML presentation (tracked in this repo)
 ├── 3-SCREEN-TO-TEXT/         OCR capture backend
 ├── 4-CONTROL-BACKEND/        Python actions, manifest, updater, native broker
 ├── 5-HOTKEY-TO-TEXT/         text hotkey backend and generated bindings
