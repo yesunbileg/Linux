@@ -190,8 +190,8 @@ class BackendContractTests(unittest.TestCase):
             status_payload = json.loads(status.stdout)
             self.assertTrue(status_payload["dirty"])
             self.assertTrue(status_payload["branch"])
-            self.assertEqual(status_payload["excluded_local_files"], ["data/hotkey-notes.json"])
-            self.assertNotIn("data/hotkey-notes.json", [entry["path"] for entry in status_payload["changes"]])
+            self.assertEqual(status_payload["excluded_local_files"], [])
+            self.assertIn("data/hotkey-notes.json", [entry["path"] for entry in status_payload["changes"]])
             self.assertIn("data/README.md", [entry["path"] for entry in status_payload["changes"]])
             commit = self.run_cli("action", "repository", "commit", "--param", "message=Update lyrics UI",
                                   "--param", "push=false", "--json", env={"YESKO_CONTROL_MANIFEST": str(manifest_path)})
@@ -208,7 +208,7 @@ class BackendContractTests(unittest.TestCase):
             self.assertIn("data/README.md", committed_files)
             remaining = subprocess.run(["git", "-C", str(repository), "status", "--porcelain"], text=True,
                                        stdout=subprocess.PIPE, check=True).stdout
-            self.assertEqual(remaining, "?? data/hotkey-notes.json\n")
+            self.assertEqual(remaining, "")
             history = json.loads(self.run_cli("status", "repository", "--json",
                                               env={"YESKO_CONTROL_MANIFEST": str(manifest_path)}).stdout)
             self.assertEqual(history["commits"][0]["message"], "Update lyrics UI")

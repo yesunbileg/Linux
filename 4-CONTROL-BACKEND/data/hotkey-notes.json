@@ -1,0 +1,25 @@
+{
+  "version": 1,
+  "notes": [
+    {
+      "shortcut": "super w",
+      "note": "brave"
+    },
+    {
+      "shortcut": "super i",
+      "note": "settings"
+    },
+    {
+      "shortcut": "super shift s",
+      "note": "screen short and copy"
+    },
+    {
+      "shortcut": "super shift r",
+      "note": "screen record"
+    },
+    {
+      "shortcut": "super shift e",
+      "note": "screen shot and opne edit tool open"
+    }
+  ]
+}

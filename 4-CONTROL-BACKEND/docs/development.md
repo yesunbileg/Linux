@@ -27,7 +27,7 @@ qmllint -v -I ~/.config/quickshell/caelestia \
 ## Release content
 
 Create archives from tracked files (`git archive`), never from the working
-directory. Local `data/*.json`, caches, compiled brokers, screenshots and test
-artifacts must not be included. A release must not be tagged while tests,
+directory. Tracked custom data is included by design; caches, compiled brokers,
+screenshots and test artifacts are not. A release must not be tagged while tests,
 static QML validation, qmllint, reapply/idempotence, reload, or recovery checks
 are failing.

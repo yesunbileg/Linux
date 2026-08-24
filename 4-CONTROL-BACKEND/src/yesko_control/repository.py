@@ -19,6 +19,7 @@ COMMITTABLE_UNTRACKED_PREFIXES = (
     "src/",
     "tests/",
     "tools/",
+    "data/",
 )
 COMMITTABLE_UNTRACKED_FILES = {
     ".editorconfig",
@@ -29,11 +30,6 @@ COMMITTABLE_UNTRACKED_FILES = {
     "data/README.md",
     "manifest.json",
 }
-
-
-def _is_local_data(path: str) -> bool:
-    """Keep runtime data out of Git without hiding its tracked documentation."""
-    return path.startswith("data/") and path.endswith((".json", ".json.backup"))
 
 
 def _git_status_entries(root: Path) -> list[dict[str, str]]:
@@ -74,8 +70,6 @@ def _git_history(root: Path, limit: int = 30) -> list[dict[str, str]]:
 def repository_status() -> dict[str, Any]:
     root = repository_root()
     all_entries = _git_status_entries(root)
-    excluded_entries = [entry for entry in all_entries if _is_local_data(entry["path"])]
-    status_entries = [entry for entry in all_entries if not _is_local_data(entry["path"])]
     branch_result = run_command(["git", "-C", str(root), "branch", "--show-current"], timeout=10)
     head_result = run_command(["git", "-C", str(root), "rev-parse", "--short", "HEAD"], timeout=10)
     remote_result = run_command(["git", "-C", str(root), "remote", "get-url", "origin"], timeout=10)
@@ -98,9 +92,9 @@ def repository_status() -> dict[str, Any]:
         "branch": branch_result.stdout.strip() or "detached",
         "head": head_result.stdout.strip(),
         "remote": remote_result.stdout.strip(),
-        "changes": status_entries,
-        "excluded_local_files": [entry["path"] for entry in excluded_entries],
-        "dirty": bool(status_entries),
+        "changes": all_entries,
+        "excluded_local_files": [],
+        "dirty": bool(all_entries),
         "ahead": ahead,
         "behind": behind,
         "commits": _git_history(root),
@@ -118,18 +112,11 @@ def commit_changes(message: str, *, push: bool) -> dict[str, Any]:
     staged = run_command(
         [
             "git", "-C", str(root), "add", "-u", "--", ".",
-            ":(exclude,glob)data/*.json",
-            ":(exclude,glob)data/*.json.backup",
         ],
         timeout=30,
     )
     if not staged.ok:
         raise ControlError(staged.output or "Git could not stage tracked changes")
-    data_readme = root / "data" / "README.md"
-    if data_readme.is_file():
-        documented = run_command(["git", "-C", str(root), "add", "--", "data/README.md"], timeout=30)
-        if not documented.ok:
-            raise ControlError(documented.output or "Git could not stage data/README.md")
     for entry in _git_status_entries(root):
         if not entry["code"].startswith("??"):
             continue

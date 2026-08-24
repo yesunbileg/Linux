@@ -1,8 +1,9 @@
 # Local user data
 
-This directory holds YESKO data that belongs to this checkout but must never be
-committed or included in a release. The current files are `hotkey-notes.json`
-and optional local recovery copies such as `hotkey-notes.backup.json`.
+This directory holds YESKO custom data that belongs to this checkout and is
+tracked with the source. The current files are `hotkey-notes.json` and its
+local recovery copy `hotkey-notes.backup.json`.
 
 `yesko-control update reapply` restricts this directory to the current user.
-The JSON files remain ignored by Git.
+Generated caches, secrets, and OS runtime state remain outside the tracked
+custom data set.

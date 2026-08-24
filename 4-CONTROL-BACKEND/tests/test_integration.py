@@ -132,7 +132,7 @@ class IntegrationTests(unittest.TestCase):
         tracked = subprocess.run(["git", "-C", str(ROOT), "ls-files"], text=True,
                                  stdout=subprocess.PIPE, check=True).stdout.splitlines()
         self.assertFalse(any("__pycache__" in path or path.endswith((".pyc", ".pyo")) for path in tracked))
-        self.assertFalse(any(path.startswith("data/") and path.endswith(".json") for path in tracked))
+        self.assertIn("data/hotkey-notes.json", tracked)
         launcher = (ROOT / "bin/yesko-control").read_text(encoding="utf-8")
         self.assertIn('sys.pycache_prefix = str(CACHE_HOME / "yesko-control" / "python")', launcher)
         self.assertFalse(any("/mnt/work/" in path.read_text(encoding="utf-8")

@@ -14,10 +14,10 @@ boundary and requires a security review.
 
 ## Local data
 
-The `data/` directory is user-owned runtime data and is excluded from Git and
-release archives. Reapply restricts the directory to mode `0700` and existing
-JSON files to `0600`. Do not add credentials or authentication tokens to QML
-preferences, the manifest, command arguments, logs, or repository files.
+The `data/` directory contains tracked custom data owned by the user. Reapply
+restricts the directory to mode `0700` and existing JSON files to `0600`. Do
+not add credentials or authentication tokens to QML preferences, the manifest,
+command arguments, logs, or repository files.
 
 ## Reporting
 
