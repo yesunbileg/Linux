@@ -1,0 +1,24 @@
+import QtQuick
+import Quickshell
+import Quickshell.Io
+import qs.components.misc
+import qs.modules.yesko.components
+
+Scope {
+    LyricsOverlayHost {}
+
+    CustomShortcut {
+        name: "yesko"
+        description: "Toggle YESKO Control Center"
+        onPressed: WindowFactory.toggle()
+    }
+
+    IpcHandler {
+        target: "yesko"
+        function toggle(): void { WindowFactory.toggle(); }
+        function open(): void { WindowFactory.open(); }
+        function close(): void { WindowFactory.close(); }
+        function isOpen(): string { return WindowFactory.isOpen ? "1" : "0"; }
+        function page(index: string): void { WindowFactory.openPage(Number(index)); }
+    }
+}
