@@ -1,1 +1,1 @@
-codex --yolo resume
+codex --dangerously-bypass-approvals-and-sandbox resume

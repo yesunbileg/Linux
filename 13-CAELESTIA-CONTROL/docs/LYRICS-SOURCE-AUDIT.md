@@ -46,7 +46,7 @@ The `YouTube` action in the Lyrics menu invokes the owned
 first five yt-dlp results, scores artist/title similarity, penalizes karaoke,
 cover, and instrumental results, and refuses a weak match. It prefers authored
 captions, falls back to auto-captions, converts VTT cues to timestamped LRC,
-and atomically saves `Artist - Title.lrc` into `/mnt/work/media/lyrics/`.
+and atomically saves `Artist - Title.lrc` into `/mnt/work/MEDIA/LYRICS/`.
 
 This path deliberately becomes a local file after import. That keeps the
 stock Caelestia backend ABI unchanged, makes the result available offline, and

@@ -37,7 +37,7 @@ Runtime state:
 
 Synced local lyrics-ийн update-safe сан:
 
-    /mnt/work/media/lyrics/
+    /mnt/work/MEDIA/LYRICS/
 
 Caelestia config дахь `paths.lyricsDir` энэ замыг заана. Media tab-ийн `⋮`
 цэснээс:

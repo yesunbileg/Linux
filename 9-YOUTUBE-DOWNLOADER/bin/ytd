@@ -369,7 +369,7 @@ def default_download_dir() -> Path:
 
 def default_folders() -> list[Path]:
     folders = [default_download_dir(), Path.home() / "Downloads", Path.cwd()]
-    media = Path("/mnt/work/media")
+    media = Path("/mnt/work/MEDIA")
     if media.exists():
         folders.insert(1, media)
     return unique_paths(folders)

@@ -20,7 +20,7 @@ from yt_dlp.utils import DownloadError, sanitize_filename
 
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
 DEFAULT_URLS_FILE = PROJECT_ROOT / "data" / "lyrics-urls-2026-07-17.txt"
-DEFAULT_OUTPUT_DIR = Path("/mnt/work/media/lyrics")
+DEFAULT_OUTPUT_DIR = Path("/mnt/work/MEDIA/LYRICS")
 MANIFEST_NAME = "manifest.tsv"
 URL_RE = re.compile(r"^https?://(?:www\.)?youtube\.com/watch\?v=([\w-]{11})(?:&.*)?$", re.IGNORECASE)
 TIMING_RE = re.compile(r"^\s*\d{1,2}:\d{2}(?::\d{2})?[.,]\d{3}\s+-->\s+")

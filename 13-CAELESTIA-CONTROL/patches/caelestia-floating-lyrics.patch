@@ -415,7 +415,7 @@
 +Singleton {
 +    id: root
 +
-+    readonly property string libraryPath: "/mnt/work/media/lyrics"
++    readonly property string libraryPath: "/mnt/work/MEDIA/LYRICS"
 +    readonly property string helperPath: "/mnt/work/PROJECTS/YESKO-CONTROL-CENTER/13-CAELESTIA-CONTROL/bin/lyrics-library"
 +    readonly property bool busy: actionProcess.running
 +    property string actionSource: ""
