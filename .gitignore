@@ -11,7 +11,3 @@ dist/
 *.swp
 *~
 .DS_Store
-
-# User-owned data stays with the checkout but never enters Git or releases.
-data/*
-!data/README.md
