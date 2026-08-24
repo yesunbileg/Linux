@@ -147,7 +147,7 @@ def report_payload(checks: list[Check], *, full: bool = False) -> dict[str, obje
         "mode": "full" if full else "standard",
         "execution": "on-demand",
         "doctor_idle_processes": 0,
-        "background_service": False,
+        "doctor_background_service": False,
         "summary": summary,
         "checks": serialized,
     }
