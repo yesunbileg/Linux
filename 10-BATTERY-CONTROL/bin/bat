@@ -9,7 +9,7 @@ if [[ -t 0 && -t 1 && "${YESKO_STANDALONE_CHILD:-}" != "1" && "${YESKO_DASHBOARD
     help|--help|-h) ;;
     *)
       workspace_root="$(cd -- "$PROJECT_ROOT/.." && pwd)"
-      exec python3 "$workspace_root/1-CLI-DESIGN/src/yesko_dashboard/standalone.py" \
+      exec python3 "$workspace_root/01-CLI-DESIGN/src/yesko_dashboard/standalone.py" \
         "BATTERY-CONTROL" "wave" -- "$SCRIPT_PATH" "$@"
       ;;
   esac

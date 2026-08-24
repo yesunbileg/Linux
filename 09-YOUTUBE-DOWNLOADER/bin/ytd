@@ -1,0 +1,2389 @@
+#!/usr/bin/env python3
+"""YOUTUBE-DOWNLOADER terminal client powered by yt-dlp."""
+
+from __future__ import annotations
+
+import argparse
+import dataclasses
+import json
+import os
+import queue
+import re
+import select
+import shlex
+import shutil
+import signal
+import subprocess
+import sys
+import termios
+import threading
+import time
+import tty
+import unicodedata
+from pathlib import Path
+
+
+CSI = "\x1b["
+RESET = f"{CSI}0m"
+BOLD = f"{CSI}1m"
+DIM = f"{CSI}2m"
+CYAN = f"{CSI}36m"
+GREEN = f"{CSI}32m"
+YELLOW = f"{CSI}33m"
+RED = f"{CSI}31m"
+CLEAR = f"{CSI}2J{CSI}H"
+URL_RE = re.compile(r"^https?://\S+$", re.IGNORECASE)
+PLAYLIST_ITEM_RE = re.compile(r"Downloading item (\d+) of (\d+)", re.IGNORECASE)
+ANSI_RE = re.compile(r"\x1b\[[0-?]*[ -/]*[@-~]")
+OUTPUT_TEMPLATE = "%(title).180B [%(id)s].%(ext)s"
+OTHER_FORMATS = "other-formats"
+CONFIG_DIR = Path(os.environ.get("XDG_CONFIG_HOME", Path.home() / ".config")) / "yt-downloader"
+FOLDERS_FILE = CONFIG_DIR / "folders.txt"
+PROJECT_ROOT = Path(__file__).resolve().parents[1]
+DASHBOARD_SOURCE = PROJECT_ROOT.parent / "01-CLI-DESIGN" / "src"
+if str(DASHBOARD_SOURCE) not in sys.path:
+    sys.path.insert(0, str(DASHBOARD_SOURCE))
+
+from yesko_dashboard.branding import PET_COLUMNS, PET_LEFT, KittyPet, branded_page
+from yesko_dashboard.ui import (
+    MenuItem as UiMenuItem,
+    menu_detail_lines as ui_menu_detail_lines,
+    menu_lines as ui_menu_lines,
+    nav_footer,
+    page_header,
+)
+
+DASHBOARD_PET = KittyPet()
+PROGRESS_PREFIX = "__YESKO_PROGRESS__|"
+POSTPROCESS_PREFIX = "__YESKO_POSTPROCESS__|"
+# The local bgutil PO-token provider authenticates direct stream requests.
+# mweb then exposes the native DASH formats, including original Opus audio.
+YOUTUBE_EXTRACTOR_ARGS = "youtube:player_client=mweb"
+
+
+def clear_dashboard_pet() -> None:
+    DASHBOARD_PET.clear()
+
+
+def compact_layout(height: int, width: int) -> bool:
+    return height < 23 or width < PET_LEFT + PET_COLUMNS + 12
+
+
+def ytd_entry_lines(lines: list[str], height: int, width: int) -> list[str]:
+    if compact_layout(height, width):
+        return ["", *lines]
+    return branded_page(lines)
+
+
+def with_footer_divider(
+    lines: list[str],
+    height: int,
+    width: int,
+    *,
+    above_divider_lines: int = 0,
+) -> list[str]:
+    footer_start = next(
+        (
+            index
+            for index in range(len(lines) - 1, -1, -1)
+            if "Esc" in ANSI_RE.sub("", lines[index]) or "←" in ANSI_RE.sub("", lines[index])
+        ),
+        None,
+    )
+    if footer_start is None:
+        return lines[:height]
+    footer = lines[footer_start:]
+    before_footer = lines[:footer_start]
+    above_divider = (
+        before_footer[-above_divider_lines:] if above_divider_lines else []
+    )
+    body = (
+        before_footer[:-above_divider_lines]
+        if above_divider_lines
+        else before_footer
+    )
+    body = body[: max(0, height - len(above_divider) - len(footer) - 1)]
+    return [
+        *body,
+        *(
+            ""
+            for _ in range(
+                max(0, height - len(body) - len(above_divider) - len(footer) - 1)
+            )
+        ),
+        *above_divider,
+        f"{DIM}{'─' * max(1, width)}{RESET}",
+        *footer,
+    ]
+
+
+def write_footer_divider(width: int) -> None:
+    sys.stdout.write(f"{DIM}{'─' * max(1, width)}{RESET}\n")
+
+
+def draw_ytd_entry(
+    lines: list[str],
+    pose: str,
+    *,
+    above_divider_lines: int = 0,
+) -> list[str]:
+    clear_dashboard_pet()
+    size = shutil.get_terminal_size((90, 28))
+    rendered = with_footer_divider(
+        ytd_entry_lines(lines, size.lines, size.columns),
+        size.lines,
+        size.columns,
+        above_divider_lines=above_divider_lines,
+    )
+
+    # The YTD entry owns this render pass; graphics never redraw another UI.
+    sys.stdout.write(CLEAR + "\n".join(rendered) + RESET + "\n")
+    sys.stdout.write(f"\x1b[{len(rendered) + 1};1H\x1b7")
+    sys.stdout.flush()
+
+    if not compact_layout(size.lines, size.columns):
+        DASHBOARD_PET.show(pose, size.lines, size.columns)
+
+    sys.stdout.write("\x1b8")
+    sys.stdout.flush()
+    return rendered
+
+
+class YTError(RuntimeError):
+    pass
+
+
+class ExitRequested(RuntimeError):
+    pass
+
+
+class BackRequested(RuntimeError):
+    pass
+
+
+@dataclasses.dataclass(frozen=True)
+class Mode:
+    key: str
+    label: str
+    detail: str
+    args: tuple[str, ...]
+    playlist: bool = False
+    audio: bool = False
+
+
+@dataclasses.dataclass(frozen=True)
+class Extras:
+    key: str
+    label: str
+    detail: str
+    args: tuple[str, ...]
+
+
+@dataclasses.dataclass(frozen=True)
+class MenuItem:
+    label: str
+    detail: str = ""
+    value: object | None = None
+
+
+@dataclasses.dataclass
+class VideoInfoProbe:
+    url: str
+    process: subprocess.Popen[str] | None = None
+    info: dict[str, object] | None = None
+    error: str | None = None
+    done: bool = False
+    cancelled: bool = False
+    thread: threading.Thread | None = None
+
+
+@dataclasses.dataclass
+class DownloadProgress:
+    stage: str = "PREPARING"
+    percent: float | None = None
+    transferred: str = "--"
+    total: str = "--"
+    speed: str = "--"
+    eta: str = "--"
+    detail: str = "Starting yt-dlp..."
+    playlist_index: int | None = None
+    playlist_total: int | None = None
+
+
+MODES = (
+    Mode(
+        key="video-1080",
+        label="Video 1080p",
+        detail="mp4 priority, safe default",
+        args=(
+            "-f",
+            "bv*[height<=1080][ext=mp4]+ba[ext=m4a]/b[height<=1080][ext=mp4]/bv*[height<=1080]+ba/b[height<=1080]",
+            "--merge-output-format",
+            "mp4",
+        ),
+    ),
+    Mode(
+        key="video-720",
+        label="Video 720p",
+        detail="smaller mp4 priority",
+        args=(
+            "-f",
+            "bv*[height<=720][ext=mp4]+ba[ext=m4a]/b[height<=720][ext=mp4]/bv*[height<=720]+ba/b[height<=720]",
+            "--merge-output-format",
+            "mp4",
+        ),
+    ),
+    Mode(
+        key="video-best",
+        label="Video best",
+        detail="best native quality",
+        args=("-f", "bv*+ba/b"),
+    ),
+    Mode(
+        key="audio-m4a",
+        label="Audio m4a",
+        detail="light audio extract",
+        args=("-f", "ba[ext=m4a]/ba", "-x", "--audio-format", "m4a", "--audio-quality", "0"),
+        audio=True,
+    ),
+    Mode(
+        key="audio-opus",
+        label="Audio original Opus",
+        detail="best native YouTube audio",
+        args=("-f", "ba[acodec=opus]/ba"),
+        audio=True,
+    ),
+    Mode(
+        key="audio-mp3",
+        label="Audio mp3",
+        detail="compatible, converts with ffmpeg",
+        args=("-f", "ba", "-x", "--audio-format", "mp3", "--audio-quality", "0"),
+        audio=True,
+    ),
+    Mode(
+        key="playlist",
+        label="Playlist video",
+        detail="downloads full playlist",
+        args=("-f", "bv*[height<=720][ext=mp4]+ba[ext=m4a]/b[height<=720][ext=mp4]/bv*[height<=720]+ba/b[height<=720]", "--merge-output-format", "mp4"),
+        playlist=True,
+    ),
+)
+
+
+NO_EXTRAS = Extras("none", "No extras", "smallest download", ())
+THUMBNAIL = Extras(
+    "thumbnail",
+    "Thumbnail image",
+    "save jpg next to file",
+    ("--write-thumbnail", "--convert-thumbnails", "jpg"),
+)
+SUBTITLES = Extras(
+    "subs",
+    "CC subtitles",
+    "manual+auto captions, embed if possible",
+    ("--write-subs", "--write-auto-subs", "--sub-langs", "all,-live_chat", "--embed-subs"),
+)
+THUMBNAIL_SUBTITLES = Extras(
+    "thumbnail-subs",
+    "Thumbnail + CC",
+    "image file + embedded captions",
+    (*THUMBNAIL.args, *SUBTITLES.args),
+)
+COVER = Extras(
+    "cover",
+    "Cover art",
+    "embed thumbnail into audio",
+    ("--embed-thumbnail", "--embed-metadata", "--convert-thumbnails", "jpg"),
+)
+COVER_THUMBNAIL = Extras(
+    "cover-thumbnail",
+    "Cover + image file",
+    "embed cover and save jpg",
+    ("--write-thumbnail", *COVER.args),
+)
+EXTRAS = (
+    NO_EXTRAS,
+    THUMBNAIL,
+    SUBTITLES,
+    THUMBNAIL_SUBTITLES,
+    COVER,
+    COVER_THUMBNAIL,
+)
+
+
+def text_width(text: str) -> int:
+    width = 0
+    for char in ANSI_RE.sub("", text):
+        if unicodedata.combining(char):
+            continue
+        width += 2 if unicodedata.east_asian_width(char) in {"W", "F"} else 1
+    return width
+
+
+def truncate(text: str, width: int) -> str:
+    if width <= 0:
+        return ""
+    if text_width(text) <= width:
+        return text
+    if width <= 3:
+        return "." * width
+    styled = ANSI_RE.search(text) is not None
+    out: list[str] = []
+    used = 0
+    index = 0
+    while index < len(text):
+        ansi = ANSI_RE.match(text, index)
+        if ansi:
+            out.append(ansi.group(0))
+            index = ansi.end()
+            continue
+        char = text[index]
+        char_width = 0 if unicodedata.combining(char) else (
+            2 if unicodedata.east_asian_width(char) in {"W", "F"} else 1
+        )
+        if used + char_width > width - 3:
+            break
+        out.append(char)
+        used += char_width
+        index += 1
+    return "".join(out) + "..." + (RESET if styled else "")
+
+
+def one_line(text: str) -> str:
+    return re.sub(r"\s+", " ", text).strip()
+
+
+def mb(value: int | float | None) -> str:
+    if not value:
+        return "? MB"
+    return f"{value / 1_000_000:.1f} MB"
+
+
+def is_url(value: str) -> bool:
+    return bool(URL_RE.fullmatch(value.strip()))
+
+
+def default_download_dir() -> Path:
+    return Path(os.environ.get("XDG_DOWNLOAD_DIR", Path.home() / "Downloads")) / "YouTube"
+
+
+def default_folders() -> list[Path]:
+    folders = [default_download_dir(), Path.home() / "Downloads", Path.cwd()]
+    media = Path("/mnt/work/MEDIA")
+    if media.exists():
+        folders.insert(1, media)
+    return unique_paths(folders)
+
+
+def unique_paths(paths: list[Path]) -> list[Path]:
+    seen: set[str] = set()
+    result: list[Path] = []
+    for path in paths:
+        normalized = str(path.expanduser())
+        if normalized in seen:
+            continue
+        seen.add(normalized)
+        result.append(Path(normalized))
+    return result
+
+
+def load_saved_folders() -> list[Path]:
+    folders = default_folders()
+    hidden_defaults: set[str] = set()
+    custom: list[Path] = []
+    if FOLDERS_FILE.exists():
+        for line in FOLDERS_FILE.read_text(encoding="utf-8").splitlines():
+            line = line.strip()
+            if not line or line.startswith("#"):
+                continue
+            if line.startswith("!"):
+                hidden_defaults.add(str(Path(line[1:]).expanduser()))
+                continue
+            custom.append(Path(line).expanduser())
+    visible_defaults = [path for path in folders if str(path) not in hidden_defaults]
+    return unique_paths([*visible_defaults, *custom])
+
+
+def save_custom_folders(paths: list[Path]) -> None:
+    CONFIG_DIR.mkdir(parents=True, exist_ok=True)
+    defaults = default_folders()
+    visible = unique_paths(paths)
+    visible_set = {str(path) for path in visible}
+    hidden_defaults = [path for path in defaults if str(path) not in visible_set]
+    default_set = {str(path) for path in defaults}
+    custom = [path for path in visible if str(path) not in default_set]
+    lines = [f"!{path}" for path in hidden_defaults]
+    lines.extend(str(path) for path in custom)
+    data = "\n".join(lines)
+    FOLDERS_FILE.write_text((data + "\n") if data else "", encoding="utf-8")
+
+
+def add_saved_folder(path: Path) -> None:
+    folders = load_saved_folders()
+    folders.append(path.expanduser())
+    save_custom_folders(folders)
+
+
+def find_mode(key: str) -> Mode:
+    for mode in MODES:
+        if mode.key == key:
+            return mode
+    raise YTError(f"Unknown mode: {key}")
+
+
+def find_extras(key: str) -> Extras:
+    for extras in EXTRAS:
+        if extras.key == key:
+            return extras
+    raise YTError(f"Unknown extras: {key}")
+
+
+def format_size(info: dict[str, object]) -> int | None:
+    for key in ("filesize", "filesize_approx"):
+        value = info.get(key)
+        if isinstance(value, (int, float)) and value > 0:
+            return int(value)
+    return None
+
+
+def media_duration(info: dict[str, object]) -> float | None:
+    value = info.get("duration")
+    if isinstance(value, (int, float)) and value > 0:
+        return float(value)
+    return None
+
+
+def estimate_mp3_size(info: dict[str, object]) -> int | None:
+    duration = media_duration(info)
+    if duration is None:
+        return None
+    # yt uses ffmpeg's best VBR setting for --audio-format mp3 --audio-quality 0.
+    # The final file is variable bitrate, so use a high-quality 320 kbps ceiling-style estimate.
+    bitrate_kbps = 320
+    return int(duration * bitrate_kbps * 1000 / 8)
+
+
+def format_id(info: dict[str, object]) -> str:
+    value = info.get("format_id")
+    if not isinstance(value, str) or not value:
+        raise YTError("yt-dlp returned a format without format_id.")
+    return value
+
+
+def format_ext(info: dict[str, object]) -> str:
+    value = info.get("ext")
+    return value if isinstance(value, str) and value else "?"
+
+
+def format_height(info: dict[str, object]) -> int:
+    value = info.get("height")
+    return int(value) if isinstance(value, (int, float)) and value > 0 else 0
+
+
+def format_fps(info: dict[str, object]) -> int:
+    value = info.get("fps")
+    return int(value) if isinstance(value, (int, float)) and value > 0 else 0
+
+
+def format_tbr(info: dict[str, object]) -> float:
+    value = info.get("tbr")
+    return float(value) if isinstance(value, (int, float)) and value > 0 else 0.0
+
+
+def has_video(info: dict[str, object]) -> bool:
+    return info.get("vcodec") not in (None, "none")
+
+
+def has_audio(info: dict[str, object]) -> bool:
+    return info.get("acodec") not in (None, "none")
+
+
+def audio_rank(info: dict[str, object]) -> tuple[int, float, int]:
+    ext = format_ext(info)
+    preferred = 2 if ext in {"m4a", "mp4"} else 1 if ext in {"webm", "opus"} else 0
+    abr = info.get("abr")
+    bitrate = float(abr) if isinstance(abr, (int, float)) else format_tbr(info)
+    return (preferred, bitrate, format_size(info) or 0)
+
+
+def video_rank(info: dict[str, object]) -> tuple[int, int, float, int]:
+    return (format_height(info), format_fps(info), format_tbr(info), format_size(info) or 0)
+
+
+def parse_video_info(stdout: str, stderr: str = "") -> dict[str, object]:
+    try:
+        data = json.loads(stdout)
+    except json.JSONDecodeError as error:
+        message = one_line(stderr or stdout)
+        if message:
+            raise YTError(f"yt-dlp returned invalid JSON: {message}") from error
+        raise YTError("yt-dlp returned invalid JSON while reading formats.") from error
+    if not isinstance(data, dict):
+        raise YTError("yt-dlp returned unexpected format data.")
+    return data
+
+
+def read_video_info(url: str) -> dict[str, object]:
+    sys.stdout.write(CLEAR)
+    sys.stdout.write(f"{CYAN}{BOLD}Reading formats...{RESET}\n")
+    sys.stdout.write(f"{DIM}yt-dlp is checking available resolutions and sizes.{RESET}\n")
+    sys.stdout.flush()
+    try:
+        result = subprocess.run(
+            ["yt-dlp", "--ignore-config", "--extractor-args", YOUTUBE_EXTRACTOR_ARGS, "-J", "--no-playlist", "--no-warnings", url],
+            check=False,
+            text=True,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.PIPE,
+            timeout=45,
+        )
+    except subprocess.TimeoutExpired as error:
+        raise YTError("Format analysis timed out.") from error
+    except OSError as error:
+        raise YTError(f"Could not run yt-dlp: {error}") from error
+    if result.returncode:
+        message = one_line(result.stderr or result.stdout)
+        raise YTError(f"Could not read formats: {message}")
+    return parse_video_info(result.stdout, result.stderr)
+
+
+def start_video_info_probe(url: str) -> VideoInfoProbe | None:
+    if shutil.which("yt-dlp") is None:
+        return None
+    probe = VideoInfoProbe(url=url)
+
+    def worker() -> None:
+        try:
+            probe.process = subprocess.Popen(
+                ["yt-dlp", "--ignore-config", "--extractor-args", YOUTUBE_EXTRACTOR_ARGS, "-J", "--no-playlist", "--no-warnings", url],
+                text=True,
+                stdout=subprocess.PIPE,
+                stderr=subprocess.PIPE,
+            )
+            stdout, stderr = probe.process.communicate(timeout=45)
+            if probe.cancelled:
+                return
+            if probe.process.returncode:
+                message = one_line(stderr or stdout)
+                probe.error = f"Could not read formats: {message}"
+                return
+            probe.info = parse_video_info(stdout, stderr)
+        except subprocess.TimeoutExpired:
+            probe.error = "Format analysis timed out."
+            if probe.process is not None and probe.process.poll() is None:
+                probe.process.kill()
+        except (OSError, YTError) as error:
+            probe.error = str(error)
+        finally:
+            probe.done = True
+
+    probe.thread = threading.Thread(target=worker, name="yt-format-probe", daemon=True)
+    probe.thread.start()
+    return probe
+
+
+def finish_video_info_probe(probe: VideoInfoProbe, timeout: float = 0.0) -> dict[str, object]:
+    if probe.thread is not None:
+        probe.thread.join(timeout=timeout)
+    if not probe.done:
+        raise YTError("Format analysis timed out.")
+    if probe.error:
+        raise YTError(probe.error)
+    if probe.info is None:
+        raise YTError("Could not read formats.")
+    return probe.info
+
+
+def stop_video_info_probe(probe: VideoInfoProbe | None) -> None:
+    if probe is None or probe.done:
+        return
+    probe.cancelled = True
+    process = probe.process
+    if process is None or process.poll() is not None:
+        return
+    process.terminate()
+    try:
+        process.wait(timeout=1)
+    except subprocess.TimeoutExpired:
+        process.kill()
+        process.wait(timeout=1)
+
+
+def formats_from_info(info: dict[str, object]) -> list[dict[str, object]]:
+    raw_formats = info.get("formats")
+    if not isinstance(raw_formats, list):
+        raise YTError("No formats found.")
+    return [item for item in raw_formats if isinstance(item, dict) and item.get("format_id")]
+
+
+def quick_size_map(info: dict[str, object]) -> dict[str, str]:
+    formats = formats_from_info(info)
+    audio_formats = [item for item in formats if has_audio(item) and not has_video(item)]
+    videos = [item for item in formats if has_video(item) and format_height(item)]
+    video_only = [item for item in videos if not has_audio(item)]
+    progressive = [item for item in videos if has_audio(item)]
+    best_audio = max(audio_formats, key=audio_rank, default=None)
+
+    def best_video(max_height: int | None = None) -> dict[str, object] | None:
+        candidates = video_only or progressive
+        if max_height is not None:
+            candidates = [item for item in candidates if format_height(item) <= max_height]
+        return max(candidates, key=video_rank, default=None)
+
+    def combined_size(video: dict[str, object] | None) -> str:
+        if video is None:
+            return "? MB"
+        size = format_size(video)
+        if has_audio(video):
+            return mb(size)
+        audio_size = format_size(best_audio) if best_audio else None
+        if size and audio_size:
+            return mb(size + audio_size)
+        return mb(size)
+
+    best_m4a = max(
+        [item for item in audio_formats if format_ext(item) in {"m4a", "mp4"}],
+        key=audio_rank,
+        default=None,
+    )
+    best_any_audio = max(audio_formats, key=audio_rank, default=None)
+    audio_source = best_m4a or best_any_audio
+    mp3_estimate = estimate_mp3_size(info)
+
+    return {
+        "video-1080": combined_size(best_video(1080)),
+        "video-720": combined_size(best_video(720)),
+        "video-best": combined_size(best_video(None)),
+        "audio-m4a": mb(format_size(audio_source)) if audio_source else "? MB",
+        "audio-mp3": ("~" + mb(mp3_estimate)) if mp3_estimate else "? MB",
+        "playlist": "?",
+    }
+
+
+def build_other_modes(info: dict[str, object]) -> list[Mode]:
+    formats = formats_from_info(info)
+    audio_formats = [item for item in formats if has_audio(item) and not has_video(item)]
+    video_only = [item for item in formats if has_video(item) and not has_audio(item) and format_height(item)]
+    progressive = [item for item in formats if has_video(item) and has_audio(item) and format_height(item)]
+    best_audio = max(audio_formats, key=audio_rank, default=None)
+
+    modes: list[Mode] = []
+    seen: set[tuple[object, ...]] = set()
+
+    def add(mode: Mode, key: tuple[object, ...]) -> None:
+        if key in seen:
+            return
+        seen.add(key)
+        modes.append(mode)
+
+    by_group: dict[tuple[int, int, str], dict[str, object]] = {}
+    for item in video_only:
+        by_group[(format_height(item), format_fps(item), format_ext(item), format_id(item))] = item
+
+    for item in sorted(by_group.values(), key=video_rank, reverse=True):
+        height = format_height(item)
+        fps = format_fps(item)
+        ext = format_ext(item)
+        size = format_size(item)
+        total_size = size + (format_size(best_audio) or 0) if size and best_audio else None
+        fps_text = f"{fps}fps " if fps and fps > 30 else ""
+        audio_text = " + audio" if best_audio else " video-only"
+        merge_args: tuple[str, ...] = ()
+        if ext in {"mp4", "m4v"} and best_audio and format_ext(best_audio) in {"m4a", "mp4"}:
+            merge_args = ("--merge-output-format", "mp4")
+        elif best_audio:
+            merge_args = ("--merge-output-format", "mkv")
+        selector = (
+            f"{format_id(item)}+{format_id(best_audio)}/{format_id(item)}+ba/b"
+            if best_audio
+            else format_id(item)
+        )
+        add(
+            Mode(
+                key=f"other-{format_id(item)}",
+                label=f"Video {height}p {fps_text}{ext} #{format_id(item)}",
+                detail=f"{mb(total_size or size)}{audio_text}",
+                args=("-f", selector, *merge_args),
+            ),
+            ("video", format_id(item)),
+        )
+
+    for item in sorted(progressive, key=video_rank, reverse=True):
+        height = format_height(item)
+        fps = format_fps(item)
+        ext = format_ext(item)
+        fps_text = f"{fps}fps " if fps and fps > 30 else ""
+        add(
+            Mode(
+                key=f"other-{format_id(item)}",
+                label=f"Video {height}p {fps_text}{ext} #{format_id(item)}",
+                detail=f"{mb(format_size(item))} audio included",
+                args=("-f", format_id(item)),
+            ),
+            ("progressive", format_id(item)),
+        )
+
+    for item in sorted(audio_formats, key=audio_rank, reverse=True):
+        ext = format_ext(item)
+        abr = item.get("abr")
+        abr_text = f"{int(abr)}k " if isinstance(abr, (int, float)) and abr > 0 else ""
+        target = "m4a" if ext in {"m4a", "mp4"} else "mp3"
+        add(
+            Mode(
+                key=f"other-audio-{format_id(item)}",
+                label=f"Audio {abr_text}{ext} #{format_id(item)}",
+                detail=f"{mb(format_size(item))} source → {target}",
+                args=("-f", format_id(item), "-x", "--audio-format", target, "--audio-quality", "0"),
+                audio=True,
+            ),
+            ("audio", format_id(item)),
+        )
+
+    if not modes:
+        raise YTError("No usable formats found.")
+    return modes
+
+
+def check_dependencies() -> list[str]:
+    missing = []
+    for command in ("yt-dlp", "ffmpeg"):
+        if shutil.which(command) is None:
+            missing.append(command)
+    return missing
+
+
+def command_version(command: str) -> str:
+    if shutil.which(command) is None:
+        return "missing"
+    result = subprocess.run(
+        [command, "-version"] if command == "ffmpeg" else [command, "--version"],
+        check=False,
+        text=True,
+        stdout=subprocess.PIPE,
+        stderr=subprocess.STDOUT,
+    )
+    first = result.stdout.strip().splitlines()[0] if result.stdout.strip() else "unknown"
+    return first
+
+
+def clipboard_url() -> str | None:
+    if shutil.which("wl-paste") is None:
+        return None
+    commands = (
+        ["wl-paste", "-n", "--type", "text/plain"],
+        ["wl-paste", "-n"],
+    )
+    for command in commands:
+        try:
+            result = subprocess.run(
+                command,
+                check=False,
+                stdout=subprocess.PIPE,
+                stderr=subprocess.DEVNULL,
+                timeout=0.35,
+            )
+        except (OSError, subprocess.TimeoutExpired):
+            continue
+        if result.returncode != 0:
+            continue
+        try:
+            value = result.stdout.decode("utf-8").strip()
+        except UnicodeDecodeError:
+            continue
+        if is_url(value):
+            return value
+    return None
+
+
+class Terminal:
+    def __init__(self) -> None:
+        self.fd = sys.stdin.fileno()
+        self.old: list[int] | None = None
+
+    def __enter__(self) -> "Terminal":
+        self.old = termios.tcgetattr(self.fd)
+        tty.setcbreak(self.fd)
+        return self
+
+    def __exit__(self, exc_type, exc, tb) -> None:  # type: ignore[no-untyped-def]
+        if self.old is not None:
+            termios.tcsetattr(self.fd, termios.TCSADRAIN, self.old)
+        sys.stdout.write(RESET)
+        sys.stdout.flush()
+
+    def read_event(self, timeout: float | None = None) -> str | None:
+        if timeout is not None:
+            ready, _, _ = select.select([self.fd], [], [], timeout)
+            if not ready:
+                return None
+        char = os.read(self.fd, 1)
+        if char in (b"\r", b"\n"):
+            return "enter"
+        if char in (b"\x03", b"\x04"):
+            raise KeyboardInterrupt
+        if char in (b"q", b"Q"):
+            return "quit"
+        if char in (b"k", b"K"):
+            return "up"
+        if char in (b"j", b"J"):
+            return "down"
+        if char != b"\x1b":
+            return char.decode(errors="ignore")
+
+        sequence = bytearray(char)
+        deadline = time.monotonic() + 0.04
+        while time.monotonic() < deadline:
+            try:
+                ready, _, _ = select.select([self.fd], [], [], max(0, deadline - time.monotonic()))
+            except OSError:
+                break
+            if not ready:
+                break
+            sequence.extend(os.read(self.fd, 1))
+            if len(sequence) >= 2 and sequence[-1:] in b"ABCD~u":
+                break
+
+        seq = bytes(sequence)
+        if seq in (b"\x1b", b"\x1b[27u", b"\x1b[27;1:3u"):
+            raise ExitRequested
+        if seq.endswith(b"A"):
+            return "up"
+        if seq.endswith(b"B"):
+            return "down"
+        if seq.endswith(b"C"):
+            return "right"
+        if seq.endswith(b"D"):
+            return "left"
+        raise ExitRequested
+
+
+def read_line_navigation(
+    prompt: str,
+    *,
+    row: int | None = None,
+    column: int = 1,
+) -> str | None:
+    if not sys.stdin.isatty():
+        return input(prompt)
+
+    fd = sys.stdin.fileno()
+    original = termios.tcgetattr(fd)
+    characters: list[str] = []
+    cursor = 0
+
+    def redraw() -> None:
+        text = "".join(characters)
+        if row is None:
+            sys.stdout.write("\r\x1b[2K")
+        else:
+            sys.stdout.write(f"\x1b[{row};{column}H\x1b[2K")
+        sys.stdout.write(prompt + text)
+
+        tail = len(characters) - cursor
+        if tail > 0:
+            sys.stdout.write(f"\x1b[{tail}D")
+
+        sys.stdout.flush()
+
+    def read_character(first: bytes) -> str:
+        first_value = first[0]
+
+        if first_value < 0x80:
+            return first.decode(
+                "utf-8",
+                errors="ignore",
+            )
+
+        if first_value & 0xE0 == 0xC0:
+            needed = 2
+        elif first_value & 0xF0 == 0xE0:
+            needed = 3
+        elif first_value & 0xF8 == 0xF0:
+            needed = 4
+        else:
+            return ""
+
+        data = bytearray(first)
+
+        while len(data) < needed:
+            data.extend(os.read(fd, needed - len(data)))
+
+        return bytes(data).decode(
+            "utf-8",
+            errors="ignore",
+        )
+
+    try:
+        tty.setraw(fd)
+        redraw()
+
+        while True:
+            byte = os.read(fd, 1)
+
+            if byte in {b"\r", b"\n"}:
+                sys.stdout.write("\n")
+                sys.stdout.flush()
+                return "".join(characters)
+
+            if byte in {b"\x03", b"\x04"}:
+                raise KeyboardInterrupt
+
+            if byte in {b"\x7f", b"\x08"}:
+                if cursor > 0:
+                    del characters[cursor - 1]
+                    cursor -= 1
+                    redraw()
+                continue
+
+            if byte != b"\x1b":
+                character = read_character(byte)
+
+                if character and character.isprintable():
+                    characters.insert(cursor, character)
+                    cursor += 1
+                    redraw()
+
+                continue
+
+            sequence = bytearray(byte)
+            deadline = time.monotonic() + 0.05
+
+            while time.monotonic() < deadline:
+                ready, _, _ = select.select(
+                    [fd],
+                    [],
+                    [],
+                    max(
+                        0.0,
+                        deadline - time.monotonic(),
+                    ),
+                )
+
+                if not ready:
+                    break
+
+                sequence.extend(os.read(fd, 1))
+
+                if (
+                    len(sequence) >= 2
+                    and sequence[-1:] in b"ABCDHF~u"
+                ):
+                    break
+
+            seq = bytes(sequence)
+
+            if seq in (
+                b"\x1b",
+                b"\x1b[27u",
+                b"\x1b[27;1:3u",
+            ):
+                raise ExitRequested
+
+            if seq.endswith(b"D"):
+                if cursor > 0:
+                    cursor -= 1
+                    redraw()
+                elif not characters:
+                    sys.stdout.write("\n")
+                    sys.stdout.flush()
+                    return None
+                continue
+
+            if seq.endswith(b"C"):
+                if cursor < len(characters):
+                    cursor += 1
+                    redraw()
+                continue
+
+            if seq.endswith(b"H"):
+                cursor = 0
+                redraw()
+                continue
+
+            if seq.endswith(b"F"):
+                cursor = len(characters)
+                redraw()
+                continue
+
+            if seq.endswith(b"3~"):
+                if cursor < len(characters):
+                    del characters[cursor]
+                    redraw()
+                continue
+    finally:
+        termios.tcsetattr(
+            fd,
+            termios.TCSADRAIN,
+            original,
+        )
+
+
+def draw_menu(title: str, items: list[MenuItem], selected: int, subtitle: str = "") -> None:
+    size = shutil.get_terminal_size((88, 24))
+    columns = size.columns
+    rows = size.lines
+    left_width = min(24, max(16, columns // 3))
+    detail_width = max(12, columns - left_width - 7)
+    max_items = max(4, rows - (6 if subtitle else 5))
+    if len(items) > max_items:
+        start = min(max(0, selected - max_items // 2), len(items) - max_items)
+        end = start + max_items
+    else:
+        start = 0
+        end = len(items)
+    page = f"    {start + 1}-{end}/{len(items)}" if len(items) > max_items else ""
+    visible_items = [
+        UiMenuItem(item.label, item.detail)
+        for item in items[start:end]
+    ]
+    detail_lines = ui_menu_detail_lines(visible_items, selected - start, columns)
+    lines = (
+        page_header(
+            title,
+            path=("Нүүр", "YouTube"),
+            helper=subtitle or "Сумны товчоор сонгоод Enter дарна.",
+            width=columns,
+        )
+        + ui_menu_lines(visible_items, selected - start, columns)
+        + [*detail_lines, nav_footer(action="Сонгох", extra=(page.strip(), "q Буцах"), help=False)]
+    )
+    draw_ytd_entry(lines, "wave", above_divider_lines=len(detail_lines))
+
+
+def choose(title: str, items: list[MenuItem], subtitle: str = "", start: int = 0) -> MenuItem | None:
+    if not items:
+        return None
+    selected = max(0, min(start, len(items) - 1))
+    with Terminal() as terminal:
+        while True:
+            draw_menu(title, items, selected, subtitle)
+            event = terminal.read_event()
+            if event == "up":
+                selected = (selected - 1) % len(items)
+            elif event == "down":
+                selected = (selected + 1) % len(items)
+            elif event in {"enter", "right"}:
+                sys.stdout.write(CLEAR)
+                sys.stdout.flush()
+                return items[selected]
+            elif event in {"quit", "left"}:
+                sys.stdout.write(CLEAR)
+                sys.stdout.flush()
+                return None
+
+
+def wait_navigation(prompt: str) -> str:
+    write_footer_divider(shutil.get_terminal_size((88, 24)).columns)
+    sys.stdout.write(prompt)
+    sys.stdout.flush()
+
+    with Terminal() as terminal:
+        while True:
+            event = terminal.read_event()
+
+            if event in {"enter", "right"}:
+                sys.stdout.write("\n")
+                sys.stdout.flush()
+                return "continue"
+
+            if event in {"quit", "left"}:
+                sys.stdout.write("\n")
+                sys.stdout.flush()
+                return "back"
+
+
+def prompt_url() -> str | None:
+    clip = clipboard_url()
+
+    while True:
+        width = shutil.get_terminal_size((90, 28)).columns
+        lines = page_header(
+            "YOUTUBE-DOWNLOADER",
+            path=("Нүүр", "YouTube"),
+            helper="YouTube link-ээ clipboard-оос эсвэл гараар оруулна.",
+            width=width,
+        ) + [" ", ""]
+
+        if clip:
+            lines.append(
+                f"  {DIM}Clipboard: "
+                f"{truncate(clip, 72)}{RESET}"
+            )
+            lines.append("")
+
+        lines.append(nav_footer(action="Илгээх", help=False))
+
+        rendered = draw_ytd_entry(lines, "wave")
+
+        url_prompt = "  URL: "
+        url_row = rendered.index(" ") + 1
+        raw = read_line_navigation(url_prompt, row=url_row)
+
+        if raw is None:
+            raise BackRequested
+
+        raw = raw.strip()
+        url = clip if not raw and clip else raw
+
+        if not url:
+            raise BackRequested
+
+        if is_url(url):
+            clear_dashboard_pet()
+            return url
+
+        print(
+            f"{RED}Invalid URL. "
+            f"Use http:// or https://{RESET}"
+        )
+
+        action = wait_navigation(
+            f"{DIM}Enter/→ Retry   "
+            f"←/q Back   Esc Exit{RESET}"
+        )
+
+        if action == "back":
+            raise BackRequested
+
+
+def choose_other_mode_from_info(info: dict[str, object]) -> Mode | None:
+    title = info.get("title")
+    subtitle = one_line(title) if isinstance(title, str) else "All usable formats."
+    modes = build_other_modes(info)
+    item = choose(
+        "Other formats",
+        [MenuItem(mode.label, mode.detail, mode) for mode in modes],
+        subtitle,
+    )
+    return item.value if item else None  # type: ignore[return-value]
+
+
+def choose_other_mode(url: str, info: dict[str, object] | None = None) -> Mode | None:
+    return choose_other_mode_from_info(info or read_video_info(url))
+
+
+def draw_download_type_menu(
+    items: list[MenuItem],
+    selected: int,
+    sizes: dict[str, str],
+    status: str,
+) -> None:
+    terminal_size = shutil.get_terminal_size((96, 24))
+    columns = terminal_size.columns
+    rows = terminal_size.lines
+    max_items = max(4, rows - 7)
+    if len(items) > max_items:
+        start = min(max(0, selected - max_items // 2), len(items) - max_items)
+        end = start + max_items
+    else:
+        start = 0
+        end = len(items)
+    visible_items: list[UiMenuItem] = []
+    for item in items[start:end]:
+        key = item.value.key if isinstance(item.value, Mode) else str(item.value)
+        size_text = sizes.get(key, "")
+        detail = f"{item.detail} · {size_text}" if size_text else item.detail
+        visible_items.append(UiMenuItem(item.label, detail))
+    detail_lines = ui_menu_detail_lines(visible_items, selected - start, columns)
+    page = f"    {start + 1}-{end}/{len(items)}" if len(items) > max_items else ""
+    lines = (
+        page_header(
+            "YOUTUBE-DOWNLOADER",
+            path=("Нүүр", "YouTube", "Формат сонгох"),
+            helper=truncate(status, columns),
+            width=columns,
+        )
+        + ui_menu_lines(visible_items, selected - start, columns)
+        + [*detail_lines, nav_footer(action="Сонгох", extra=(page.strip(), "q Буцах"), help=False)]
+    )
+    draw_ytd_entry(lines, "wave", above_divider_lines=len(detail_lines))
+
+
+def choose_mode(url: str) -> Mode | None:
+    items = [MenuItem(mode.label, mode.detail, mode) for mode in MODES]
+    items.append(MenuItem("Other formats", "open every available format", OTHER_FORMATS))
+    sizes = {mode.key: "reading..." for mode in MODES}
+    sizes[OTHER_FORMATS] = "open"
+    status = "Size column is reading in-place; you can select immediately."
+    probe = start_video_info_probe(url)
+    info: dict[str, object] | None = None
+    probe_error: str | None = None
+    selected = 0
+    selected_item: MenuItem | None = None
+    dirty = True
+    probe_consumed = False
+
+    with Terminal() as terminal:
+        while True:
+            if probe is not None and probe.done and not probe_consumed:
+                try:
+                    info = finish_video_info_probe(probe)
+                    sizes.update(quick_size_map(info))
+                    status = "Sizes loaded. Other formats opens the full list."
+                except YTError as error:
+                    probe_error = str(error)
+                    for mode in MODES:
+                        sizes[mode.key] = "? MB"
+                    status = "Could not read sizes; downloads still work."
+                probe_consumed = True
+                dirty = True
+
+            if dirty:
+                draw_download_type_menu(items, selected, sizes, status)
+                dirty = False
+            event = terminal.read_event(0.12 if probe is not None and not probe_consumed else None)
+            if event is None:
+                continue
+            if event == "up":
+                selected = (selected - 1) % len(items)
+                dirty = True
+            elif event == "down":
+                selected = (selected + 1) % len(items)
+                dirty = True
+            elif event in {"enter", "right"}:
+                selected_item = items[selected]
+                sys.stdout.write(CLEAR)
+                sys.stdout.flush()
+                break
+            elif event in {"quit", "left"}:
+                sys.stdout.write(CLEAR)
+                sys.stdout.flush()
+                stop_video_info_probe(probe)
+                return None
+
+    if selected_item is None:
+        stop_video_info_probe(probe)
+        return None
+    if selected_item.value == OTHER_FORMATS:
+        while True:
+            if info is None and probe is not None and not probe_consumed:
+                sys.stdout.write(CLEAR)
+                sys.stdout.write(f"{CYAN}{BOLD}Reading all formats...{RESET}\n")
+                sys.stdout.write(f"{DIM}Waiting for yt-dlp format metadata.{RESET}\n")
+                sys.stdout.flush()
+                try:
+                    info = finish_video_info_probe(probe, timeout=45)
+                except YTError:
+                    info = None
+                probe = None
+                probe_consumed = True
+            if info is None:
+                if probe_error:
+                    status = probe_error
+                info = read_video_info(url)
+            other_mode = choose_other_mode_from_info(info)
+            if other_mode is not None:
+                return other_mode
+            selected_item = None
+            dirty = True
+            with Terminal() as terminal:
+                while True:
+                    if dirty:
+                        draw_download_type_menu(items, selected, sizes, status)
+                        dirty = False
+                    event = terminal.read_event()
+                    if event == "up":
+                        selected = (selected - 1) % len(items)
+                        dirty = True
+                    elif event == "down":
+                        selected = (selected + 1) % len(items)
+                        dirty = True
+                    elif event in {"enter", "right"}:
+                        selected_item = items[selected]
+                        sys.stdout.write(CLEAR)
+                        sys.stdout.flush()
+                        break
+                    elif event in {"quit", "left"}:
+                        sys.stdout.write(CLEAR)
+                        sys.stdout.flush()
+                        return None
+            if selected_item is None:
+                return None
+            if selected_item.value != OTHER_FORMATS:
+                return selected_item.value  # type: ignore[return-value]
+    stop_video_info_probe(probe)
+    return selected_item.value  # type: ignore[return-value]
+
+
+def choose_extras(mode: Mode) -> Extras | None:
+    if mode.audio:
+        choices = [NO_EXTRAS, COVER, COVER_THUMBNAIL]
+        subtitle = "For audio, cover art is embedded into the mp3/m4a."
+    else:
+        choices = [NO_EXTRAS, THUMBNAIL, SUBTITLES, THUMBNAIL_SUBTITLES]
+        subtitle = "CC is not hard-burned; players can show/hide captions."
+    item = choose(
+        "Extras",
+        [MenuItem(extra.label, extra.detail, extra) for extra in choices],
+        subtitle,
+    )
+    return item.value if item else None  # type: ignore[return-value]
+
+
+def input_folder_path(
+    prompt: str = "Folder path",
+) -> Path | None:
+    write_footer_divider(shutil.get_terminal_size((88, 24)).columns)
+    sys.stdout.write(
+        f"{DIM}Enter Submit   "
+        f"← Back when empty   "
+        f"Esc Exit{RESET}\n"
+    )
+    sys.stdout.flush()
+
+    raw = read_line_navigation(f"{prompt}: ")
+
+    if raw is None:
+        return None
+
+    raw = raw.strip()
+
+    if not raw:
+        return None
+
+    return Path(raw).expanduser()
+
+
+def folder_label(path: Path) -> str:
+    name = path.name
+    return name if name else str(path)
+
+
+def draw_save_location_menu(folders: list[Path], selected: int) -> None:
+    size = shutil.get_terminal_size((96, 24))
+    columns = size.columns
+    rows = size.lines
+    items_count = len(folders) + 1
+    label_width = min(28, max(16, columns // 3))
+    detail_width = max(12, columns - label_width - 7)
+    max_items = max(4, rows - 7)
+    if items_count > max_items:
+        start = min(max(0, selected - max_items // 2), items_count - max_items)
+        end = start + max_items
+    else:
+        start = 0
+        end = items_count
+
+    sys.stdout.write(CLEAR)
+    sys.stdout.write(f"{CYAN}{BOLD}Save location{RESET}\n")
+    sys.stdout.write(f"{DIM}Saved folders are remembered for next time.{RESET}\n\n")
+    for index in range(start, end):
+        cursor = ">" if index == selected else " "
+        style = f"{RESET}{CYAN}{BOLD}" if index == selected else f"{RESET}{DIM}"
+        if index < len(folders):
+            label = truncate(folder_label(folders[index]), label_width)
+            detail = truncate(str(folders[index]), detail_width)
+        else:
+            label = truncate("Add folder", label_width)
+            detail = truncate("type path and save", detail_width)
+        sys.stdout.write(f"{style}{cursor} {label:<{label_width}}  {detail}{RESET}\n")
+    page = f"    {start + 1}-{end}/{items_count}" if items_count > max_items else ""
+    sys.stdout.write("\n")
+    write_footer_divider(columns)
+    sys.stdout.write(
+        f"{DIM}↑/↓ or j/k Select    Enter/→ OK    q/← Back    "
+        f"n new location    d delete from saved list    Esc Exit{page}{RESET}\n"
+    )
+    sys.stdout.flush()
+
+
+def draw_delete_folder_confirm(folder: Path) -> None:
+    columns = shutil.get_terminal_size((88, 24)).columns
+    sys.stdout.write(CLEAR)
+    sys.stdout.write(f"{YELLOW}{BOLD}Delete saved folder?{RESET}\n")
+    sys.stdout.write(f"{truncate(str(folder), columns)}\n\n")
+    write_footer_divider(columns)
+    sys.stdout.write(f"{DIM}Enter/→ Delete    q/← Back    Esc Exit{RESET}\n")
+    sys.stdout.flush()
+
+
+def choose_folder() -> Path | None:
+    folders = load_saved_folders()
+    selected = 0
+    confirm_delete: Path | None = None
+    with Terminal() as terminal:
+        while True:
+            max_selected = len(folders)
+            selected = max(0, min(selected, max_selected))
+
+            if confirm_delete is not None:
+                draw_delete_folder_confirm(confirm_delete)
+                event = terminal.read_event()
+                if event in {"enter", "right"}:
+                    folders = [folder for folder in folders if folder != confirm_delete]
+                    save_custom_folders(folders)
+                    selected = min(selected, len(folders))
+                    confirm_delete = None
+                elif event in {"quit", "left"}:
+                    confirm_delete = None
+                continue
+
+            draw_save_location_menu(folders, selected)
+            event = terminal.read_event()
+            if event == "up":
+                selected = (selected - 1) % (len(folders) + 1)
+            elif event == "down":
+                selected = (selected + 1) % (len(folders) + 1)
+            elif event in {"enter", "right"}:
+                if selected < len(folders):
+                    sys.stdout.write(CLEAR)
+                    sys.stdout.flush()
+                    return folders[selected]
+                sys.stdout.write(CLEAR)
+                sys.stdout.flush()
+                terminal.__exit__(None, None, None)
+                path = input_folder_path("Add folder")
+                terminal.__enter__()
+                if path is not None:
+                    folders.append(path)
+                    folders = unique_paths(folders)
+                    save_custom_folders(folders)
+                    selected = folders.index(path)
+            elif event == "n":
+                sys.stdout.write(CLEAR)
+                sys.stdout.flush()
+                terminal.__exit__(None, None, None)
+                path = input_folder_path("Add folder")
+                terminal.__enter__()
+                if path is not None:
+                    folders.append(path)
+                    folders = unique_paths(folders)
+                    save_custom_folders(folders)
+                    selected = folders.index(path)
+            elif event == "d" and selected < len(folders):
+                confirm_delete = folders[selected]
+            elif event in {"quit", "left"}:
+                sys.stdout.write(CLEAR)
+                sys.stdout.flush()
+                return None
+
+
+def build_command(url: str, mode: Mode, extras: Extras, dest: Path) -> list[str]:
+    playlist_flag = "--yes-playlist" if mode.playlist else "--no-playlist"
+    return [
+        "yt-dlp",
+        "--ignore-config",
+        "--extractor-args",
+        YOUTUBE_EXTRACTOR_ARGS,
+        "--progress",
+        "--newline",
+        "--progress-delta",
+        "0.5",
+        "--progress-template",
+        (
+            "download:__YESKO_PROGRESS__|%(progress.status)s|"
+            "%(progress._percent_str)s|%(progress._downloaded_bytes_str)s|"
+            "%(progress._total_bytes_str)s|%(progress._speed_str)s|"
+            "%(progress._eta_str)s"
+        ),
+        "--progress-template",
+        "postprocess:__YESKO_POSTPROCESS__|%(progress.status)s|%(progress.postprocessor)s",
+        "--no-mtime",
+        "--windows-filenames",
+        "--trim-filenames",
+        "180",
+        "--retries",
+        "10",
+        "--fragment-retries",
+        "10",
+        "--concurrent-fragments",
+        "2",
+        playlist_flag,
+        "-P",
+        str(dest),
+        "-o",
+        OUTPUT_TEMPLATE,
+        *mode.args,
+        *extras.args,
+        url,
+    ]
+
+
+def progress_field(value: str, fallback: str = "--") -> str:
+    cleaned = one_line(ANSI_RE.sub("", value))
+    return fallback if (
+        cleaned in {"", "NA", "None", "Unknown"}
+        or cleaned.lower().startswith("unknown")
+    ) else cleaned
+
+
+def parse_percent(value: str) -> float | None:
+    match = re.search(r"\d+(?:\.\d+)?", value)
+    if match is None:
+        return None
+    return min(100.0, max(0.0, float(match.group(0))))
+
+
+def update_download_progress(progress: DownloadProgress, output: str) -> bool:
+    line = one_line(ANSI_RE.sub("", output))
+    if not line:
+        return False
+
+    if playlist_match := PLAYLIST_ITEM_RE.search(line):
+        progress.playlist_index = int(playlist_match.group(1))
+        progress.playlist_total = int(playlist_match.group(2))
+        progress.stage = "PREPARING"
+        progress.percent = None
+        progress.detail = "Preparing next playlist item..."
+        return True
+
+    if line.startswith(PROGRESS_PREFIX):
+        fields = line[len(PROGRESS_PREFIX):].split("|", 5)
+        if len(fields) != 6:
+            return False
+        status, percent, transferred, total, speed, eta = fields
+        progress.percent = parse_percent(percent)
+        progress.transferred = progress_field(transferred)
+        progress.total = progress_field(total)
+        progress.speed = progress_field(speed)
+        progress.eta = progress_field(eta)
+        if progress_field(status).lower() == "finished":
+            progress.stage = "FINALIZING"
+            progress.detail = "Download complete. Finalizing media..."
+        else:
+            progress.stage = "DOWNLOADING"
+            progress.detail = "Receiving media data..."
+        return True
+
+    if line.startswith(POSTPROCESS_PREFIX):
+        fields = line[len(POSTPROCESS_PREFIX):].split("|", 1)
+        if len(fields) != 2:
+            return False
+        status, processor = map(progress_field, fields)
+        progress.stage = "FINALIZING"
+        progress.percent = 100.0
+        progress.detail = f"{processor}: {status}"
+        return True
+
+    if line.startswith("ERROR:"):
+        progress.stage = "FAILED"
+        progress.detail = truncate(line, 88)
+        return True
+
+    if "retrying" in line.lower():
+        progress.stage = "RETRYING"
+        progress.detail = truncate(line, 88)
+        return True
+
+    if "waiting" in line.lower() or "sleeping" in line.lower():
+        progress.stage = "PAUSED"
+        progress.detail = truncate(line, 88)
+        return True
+
+    if line.startswith("[Merger]") or line.startswith("[ExtractAudio]") or line.startswith("[Video"):
+        progress.stage = "FINALIZING"
+        progress.percent = 100.0
+        progress.detail = truncate(line, 88)
+        return True
+
+    if line.startswith("WARNING:"):
+        progress.detail = truncate(line, 88)
+        return True
+
+    return False
+
+
+def progress_pose(stage: str) -> str:
+    return {
+        "PREPARING": "question",
+        "DOWNLOADING": "wave",
+        "PAUSED": "sleep",
+        "RETRYING": "side",
+        "FINALIZING": "sitting",
+        "DONE": "celebrate",
+        "CANCELLED": "shy",
+        "FAILED": "cry",
+    }.get(stage, "side")
+
+
+def progress_color(stage: str) -> str:
+    return {
+        "PREPARING": YELLOW,
+        "DOWNLOADING": CYAN,
+        "PAUSED": YELLOW,
+        "RETRYING": YELLOW,
+        "FINALIZING": YELLOW,
+        "DONE": GREEN,
+        "CANCELLED": YELLOW,
+        "FAILED": RED,
+    }.get(stage, CYAN)
+
+
+def progress_bar(percent: float | None, width: int = 28) -> str:
+    if percent is None:
+        return "[" + "?" * width + "]"
+    filled = round(width * percent / 100)
+    return "[" + "#" * filled + "-" * (width - filled) + "]"
+
+
+def progress_percent_text(progress: DownloadProgress) -> str:
+    return "--.-%" if progress.percent is None else f"{progress.percent:5.1f}%"
+
+
+def download_status_lines(
+    progress: DownloadProgress,
+    *,
+    width: int,
+    paused: bool = False,
+    can_open: bool = False,
+) -> list[str]:
+    color = progress_color(progress.stage)
+    stage = progress.stage.replace("_", " ")
+    metrics: list[str] = []
+    if progress.transferred != "--":
+        metrics.append(progress.transferred)
+    if progress.total != "--":
+        metrics.append(f"/ {progress.total}")
+    if progress.speed != "--":
+        metrics.append(progress.speed)
+    if progress.eta != "--" and progress.stage == "DOWNLOADING":
+        metrics.append(f"ETA {progress.eta}")
+    if progress.playlist_index is not None and progress.playlist_total is not None:
+        metrics.insert(0, f"Playlist {progress.playlist_index}/{progress.playlist_total}")
+    if paused:
+        footer = "O Open folder   Enter Close   ← Back   Esc Exit" if can_open else "Enter Close   ← Back   Esc Exit"
+    elif progress.stage == "PAUSED":
+        footer = "P Resume   Ctrl+C Cancel"
+    else:
+        footer = "P Pause   Ctrl+C Cancel"
+    return [
+        f"  {color}{BOLD}{stage}{RESET}",
+        f"  {color}{progress_bar(progress.percent)} {BOLD}{progress_percent_text(progress)}{RESET}",
+        f"  {DIM}{'   '.join(metrics) or 'Waiting for download progress...'}{RESET}",
+        f"  {DIM}{progress.detail}{RESET}",
+        "",
+        f"{DIM}{'─' * max(1, width)}{RESET}",
+        f"  {DIM}{footer}{RESET}",
+    ]
+
+
+def draw_download_sidebar(progress: DownloadProgress, width: int) -> None:
+    column = PET_LEFT + PET_COLUMNS + 4
+    if width < column + 12:
+        return
+    color = progress_color(progress.stage)
+    values = (
+        f"{color}{BOLD}{progress_percent_text(progress)}{RESET}",
+        f"{DIM}{progress.stage.title()}{RESET}",
+        f"{GREEN}{progress.speed}{RESET}" if progress.speed != "--" else "",
+        f"{DIM}ETA {progress.eta}{RESET}" if progress.eta != "--" else "",
+    )
+    for offset, value in enumerate(values, start=3):
+        sys.stdout.write(f"{CSI}{offset};{column}H{CSI}K{value}")
+
+
+def draw_download_progress(
+    progress: DownloadProgress,
+    *,
+    previous_pose: str | None,
+    previous_size: tuple[int, int] | None,
+    force_full: bool = False,
+    paused: bool = False,
+    can_open: bool = False,
+) -> tuple[str, tuple[int, int]]:
+    size = shutil.get_terminal_size((90, 28))
+    height, width = size.lines, size.columns
+    status_lines = download_status_lines(
+        progress,
+        width=width,
+        paused=paused,
+        can_open=can_open,
+    )
+    compact = compact_layout(height, width)
+    header_lines = (
+        [f"{CYAN}{BOLD}YOUTUBE-DOWNLOADER{RESET}", ""]
+        if compact
+        else branded_page([f"  {CYAN}{BOLD}YOUTUBE-DOWNLOADER{RESET}", ""])
+    )
+    status_row = len(header_lines) + 1
+    full_render = force_full or previous_size != (height, width)
+
+    if full_render:
+        clear_dashboard_pet()
+        rendered = [*header_lines, *status_lines]
+        sys.stdout.write(CLEAR + "\n".join(rendered) + RESET)
+    else:
+        for index, line in enumerate(status_lines):
+            sys.stdout.write(f"{CSI}{status_row + index};1H{CSI}2K{truncate(line, width - 1)}")
+
+    pose = progress_pose(progress.stage)
+    if full_render or pose != previous_pose:
+        clear_dashboard_pet()
+        if not compact:
+            sys.stdout.write("\x1b7")
+            sys.stdout.flush()
+            DASHBOARD_PET.show(pose, height, width)
+            sys.stdout.write("\x1b8")
+
+    if not compact:
+        draw_download_sidebar(progress, width)
+    sys.stdout.write(f"{CSI}{status_row + len(status_lines) + 1};1H")
+    sys.stdout.flush()
+    return pose, (height, width)
+
+
+def notify_download_complete(dest: Path) -> None:
+    if shutil.which("notify-send"):
+        try:
+            subprocess.Popen(
+                [
+                    "notify-send",
+                    "-a",
+                    "YESKO",
+                    "YouTube download complete",
+                    str(dest),
+                ],
+                stdout=subprocess.DEVNULL,
+                stderr=subprocess.DEVNULL,
+                start_new_session=True,
+            )
+        except OSError:
+            pass
+    if shutil.which("canberra-gtk-play"):
+        try:
+            subprocess.Popen(
+                ["canberra-gtk-play", "--id=complete"],
+                stdout=subprocess.DEVNULL,
+                stderr=subprocess.DEVNULL,
+                start_new_session=True,
+            )
+        except OSError:
+            pass
+
+
+def open_download_folder(dest: Path) -> bool:
+    if not shutil.which("xdg-open"):
+        return False
+    try:
+        subprocess.Popen(
+            ["xdg-open", str(dest)],
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL,
+            start_new_session=True,
+        )
+    except OSError:
+        return False
+    return True
+
+
+def wait_download_result(dest: Path, *, can_open: bool) -> str:
+    with Terminal() as terminal:
+        while True:
+            event = terminal.read_event()
+            if event in {"enter", "right"}:
+                return "close"
+            if event in {"quit", "left"}:
+                return "back"
+            if can_open and event in {"o", "O"}:
+                return "open"
+
+
+def download_temp_dir(dest: Path) -> Path:
+    temp_dir = dest / f".yesko-download-{os.getpid()}-{time.monotonic_ns()}"
+    temp_dir.mkdir(parents=True, exist_ok=False)
+    return temp_dir
+
+
+def with_temp_path(command: list[str], temp_dir: Path) -> list[str]:
+    if Path(command[0]).name != "yt-dlp" or len(command) < 2:
+        return command
+    return [*command[:-1], "--paths", f"temp:{temp_dir}", command[-1]]
+
+
+def signal_download_process(process: subprocess.Popen[str], signal_number: int) -> None:
+    if process.poll() is not None:
+        return
+    try:
+        os.killpg(process.pid, signal_number)
+    except ProcessLookupError:
+        pass
+
+
+def confirm(url: str, mode: Mode, extras: Extras, dest: Path, command: list[str]) -> bool:
+    subtitle = f"{mode.label} + {extras.label}  →  {dest}"
+    items = [
+        MenuItem("Start download", truncate(url, 54), True),
+        MenuItem("Show command", "print exact yt-dlp command", "command"),
+        MenuItem("Back", "cancel", False),
+    ]
+    while True:
+        item = choose("Ready", items, subtitle)
+        if item is None:
+            return False
+        if item.value is True:
+            return True
+        if item.value is False:
+            return False
+        print(shlex.join(command))
+        wait_navigation(
+            f"\n{DIM}Enter/→ Continue   ←/q Back   Esc Exit{RESET}"
+        )
+
+
+def run_download(
+    url: str,
+    mode: Mode,
+    extras: Extras,
+    dest: Path,
+    assume_yes: bool = False,
+) -> int:
+    missing = check_dependencies()
+    if missing:
+        raise YTError("Missing dependency: " + ", ".join(missing))
+    dest.mkdir(parents=True, exist_ok=True)
+    command = build_command(url, mode, extras, dest)
+    if not assume_yes and sys.stdin.isatty():
+        if not confirm(url, mode, extras, dest, command):
+            return 130
+    return execute_download(
+        mode,
+        extras,
+        dest,
+        command,
+        pause_after=not assume_yes and sys.stdin.isatty(),
+    )
+
+
+def execute_download(
+    mode: Mode,
+    extras: Extras,
+    dest: Path,
+    command: list[str],
+    *,
+    pause_after: bool = False,
+) -> int:
+    if not (sys.stdin.isatty() and sys.stdout.isatty()):
+        return execute_download_stream(mode, extras, dest, command)
+
+    progress = DownloadProgress(
+        detail=f"{mode.label} + {extras.label} -> {dest}",
+    )
+    pose: str | None = None
+    terminal_size: tuple[int, int] | None = None
+    process: subprocess.Popen[str] | None = None
+    temp_dir: Path | None = None
+    paused = False
+    cancelled = False
+
+    try:
+        if Path(command[0]).name == "yt-dlp":
+            temp_dir = download_temp_dir(dest)
+            command = with_temp_path(command, temp_dir)
+
+        pose, terminal_size = draw_download_progress(
+            progress,
+            previous_pose=pose,
+            previous_size=terminal_size,
+            force_full=True,
+        )
+        process = subprocess.Popen(
+            command,
+            text=True,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.STDOUT,
+            bufsize=1,
+            errors="replace",
+            start_new_session=True,
+        )
+        assert process.stdout is not None
+
+        output_queue: queue.Queue[str | None] = queue.Queue()
+
+        def read_output() -> None:
+            try:
+                for output in process.stdout:
+                    output_queue.put(output)
+            finally:
+                output_queue.put(None)
+
+        reader = threading.Thread(target=read_output, daemon=True)
+        reader.start()
+        reader_done = False
+        with Terminal() as terminal:
+            while not reader_done:
+                event = terminal.read_event(0.1)
+                if event == "p":
+                    paused = not paused
+                    signal_download_process(
+                        process,
+                        signal.SIGSTOP if paused else signal.SIGCONT,
+                    )
+                    progress.stage = "PAUSED" if paused else "DOWNLOADING"
+                    progress.detail = "Download paused." if paused else "Resuming download..."
+                    pose, terminal_size = draw_download_progress(
+                        progress,
+                        previous_pose=pose,
+                        previous_size=terminal_size,
+                    )
+
+                while True:
+                    try:
+                        output = output_queue.get_nowait()
+                    except queue.Empty:
+                        break
+                    if output is None:
+                        reader_done = True
+                        break
+                    if update_download_progress(progress, output):
+                        pose, terminal_size = draw_download_progress(
+                            progress,
+                            previous_pose=pose,
+                            previous_size=terminal_size,
+                        )
+
+        returncode = process.wait()
+    except (KeyboardInterrupt, ExitRequested):
+        cancelled = True
+        if process is not None and process.poll() is None:
+            signal_download_process(process, signal.SIGCONT)
+            signal_download_process(process, signal.SIGTERM)
+            try:
+                process.wait(timeout=3)
+            except subprocess.TimeoutExpired:
+                signal_download_process(process, signal.SIGKILL)
+                process.wait()
+    except OSError as error:
+        raise YTError(f"Could not run yt-dlp: {error}") from error
+    finally:
+        if process is not None and process.stdout is not None:
+            process.stdout.close()
+        if temp_dir is not None:
+            shutil.rmtree(temp_dir, ignore_errors=True)
+
+    if cancelled:
+        progress.stage = "CANCELLED"
+        progress.detail = "Cancelled. Partial files were removed."
+        returncode = 130
+    elif returncode == 0:
+        progress.stage = "DONE"
+        progress.percent = 100.0
+        if progress.total != "--":
+            progress.transferred = progress.total
+        progress.speed = "--"
+        progress.detail = f"Saved to {dest}"
+        notify_download_complete(dest)
+    else:
+        progress.stage = "FAILED"
+        progress.detail = f"yt-dlp exited with {returncode}"
+
+    pose, terminal_size = draw_download_progress(
+        progress,
+        previous_pose=pose,
+        previous_size=terminal_size,
+        paused=pause_after,
+        can_open=returncode == 0,
+    )
+    if pause_after:
+        while True:
+            sys.stdout.write(f"{CSI}?25l")
+            sys.stdout.flush()
+            try:
+                action = wait_download_result(dest, can_open=returncode == 0)
+            finally:
+                sys.stdout.write(f"{CSI}?25h")
+                sys.stdout.flush()
+            if action == "open":
+                progress.detail = "Opened save folder." if open_download_folder(dest) else "Could not open save folder."
+                pose, terminal_size = draw_download_progress(
+                    progress,
+                    previous_pose=pose,
+                    previous_size=terminal_size,
+                    paused=True,
+                    can_open=True,
+                )
+                continue
+            if action == "back":
+                raise BackRequested
+            break
+    return returncode
+
+
+def execute_download_stream(
+    mode: Mode,
+    extras: Extras,
+    dest: Path,
+    command: list[str],
+) -> int:
+    print(f"{CYAN}{BOLD}Downloading{RESET}")
+    print(f"{DIM}{mode.label} + {extras.label} → {dest}{RESET}\n")
+    process = subprocess.run(command, check=False)
+    print()
+    if process.returncode == 0:
+        print(f"{GREEN}Done:{RESET} {dest}")
+    else:
+        print(f"{RED}Failed:{RESET} yt-dlp exited with {process.returncode}")
+    return process.returncode
+
+
+def interactive() -> int:
+    while True:
+        url = prompt_url()
+        if not url:
+            return 130
+        while True:
+            mode = choose_mode(url)
+            if mode is None:
+                break
+            while True:
+                extras = choose_extras(mode)
+                if extras is None:
+                    break
+                while True:
+                    dest = choose_folder()
+                    if dest is None:
+                        break
+                    missing = check_dependencies()
+                    if missing:
+                        raise YTError("Missing dependency: " + ", ".join(missing))
+                    dest.mkdir(parents=True, exist_ok=True)
+                    command = build_command(url, mode, extras, dest)
+                    if not confirm(url, mode, extras, dest, command):
+                        continue
+                    return execute_download(
+                        mode,
+                        extras,
+                        dest,
+                        command,
+                        pause_after=True,
+                    )
+
+
+def check() -> int:
+    print("yt downloader check")
+    print(f"python: {sys.version.split()[0]}")
+    print(f"yt-dlp: {command_version('yt-dlp')}")
+    print(f"ffmpeg: {command_version('ffmpeg')}")
+    missing = check_dependencies()
+    if missing:
+        print(f"{RED}missing:{RESET} {', '.join(missing)}")
+        return 1
+    print(f"{GREEN}dependencies: ok{RESET}")
+    print(f"default folder: {default_download_dir()}")
+    return 0
+
+
+def self_test() -> int:
+    assert is_url("https://www.youtube.com/watch?v=dQw4w9WgXcQ")
+    assert not is_url("youtube.com/watch")
+    assert truncate("abcdef", 4) == "a..."
+    assert mb(12_300_000) == "12.3 MB"
+    mode = find_mode("video-720")
+    command = build_command("https://example.com/video", mode, THUMBNAIL_SUBTITLES, Path("/tmp/yt-test"))
+    assert command[0] == "yt-dlp"
+    assert "--ignore-config" in command
+    assert "--newline" in command
+    assert "--progress" in command
+    assert "--progress-template" in command
+    assert "--progress-delta" in command
+    assert any(PROGRESS_PREFIX in value for value in command)
+    assert any(POSTPROCESS_PREFIX in value for value in command)
+    assert "--no-playlist" in command
+    assert "--write-thumbnail" in command
+    assert "--write-subs" in command
+    assert "--embed-subs" in command
+    assert "-P" in command
+    assert "/tmp/yt-test" in command
+    playlist = build_command("https://example.com/playlist", find_mode("playlist"), NO_EXTRAS, Path("/tmp/yt-test"))
+    assert "--yes-playlist" in playlist
+    audio = build_command("https://example.com/audio", find_mode("audio-mp3"), COVER_THUMBNAIL, Path("/tmp/yt-test"))
+    assert "--embed-thumbnail" in audio
+    assert "--embed-metadata" in audio
+    progress = DownloadProgress()
+    assert update_download_progress(
+        progress,
+        "__YESKO_PROGRESS__|downloading| 42.5%|12.4MiB|29.2MiB|3.8MiB/s|00:04",
+    )
+    assert progress.stage == "DOWNLOADING"
+    assert progress.percent == 42.5
+    assert progress.transferred == "12.4MiB"
+    assert progress.total == "29.2MiB"
+    assert progress.speed == "3.8MiB/s"
+    assert progress.eta == "00:04"
+    assert update_download_progress(progress, "__YESKO_POSTPROCESS__|started|Merger")
+    assert progress.stage == "FINALIZING"
+    assert progress.percent == 100.0
+    assert "Merger" in progress.detail
+    assert update_download_progress(progress, "[download] Downloading item 3 of 12")
+    assert (progress.playlist_index, progress.playlist_total) == (3, 12)
+    assert update_download_progress(progress, "WARNING: Retrying (1/10)")
+    assert progress.stage == "RETRYING"
+    assert update_download_progress(progress, "[download] Sleeping 1.0 seconds")
+    assert progress.stage == "PAUSED"
+    assert progress_pose("PAUSED") == "sleep"
+    assert progress_pose("RETRYING") == "side"
+    assert progress_pose("CANCELLED") == "shy"
+    assert compact_layout(22, 120)
+    assert compact_layout(40, 70)
+    assert not compact_layout(28, 100)
+    temp_command = with_temp_path(command, Path("/tmp/yesko-test-temp"))
+    assert "temp:/tmp/yesko-test-temp" in temp_command
+    assert with_temp_path(["/bin/sh", "-c", "true"], Path("/tmp/yesko-test-temp")) == ["/bin/sh", "-c", "true"]
+    other_modes = build_other_modes(
+        {
+            "title": "Test video",
+            "formats": [
+                {
+                    "format_id": "140",
+                    "ext": "m4a",
+                    "acodec": "mp4a.40.2",
+                    "vcodec": "none",
+                    "abr": 128,
+                    "filesize": 5_000_000,
+                },
+                {
+                    "format_id": "137",
+                    "ext": "mp4",
+                    "acodec": "none",
+                    "vcodec": "avc1",
+                    "height": 1080,
+                    "fps": 30,
+                    "tbr": 2400,
+                    "filesize": 80_000_000,
+                },
+                {
+                    "format_id": "22",
+                    "ext": "mp4",
+                    "acodec": "mp4a.40.2",
+                    "vcodec": "avc1",
+                    "height": 720,
+                    "fps": 30,
+                    "tbr": 1200,
+                    "filesize": 45_000_000,
+                },
+            ],
+        }
+    )
+    assert any(mode.label.startswith("Video 1080p") and "85.0 MB" in mode.detail for mode in other_modes)
+    assert any(mode.audio and mode.label.startswith("Audio") for mode in other_modes)
+    sizes = quick_size_map(
+        {
+            "duration": 100,
+            "formats": [
+                {
+                    "format_id": "140",
+                    "ext": "m4a",
+                    "acodec": "mp4a.40.2",
+                    "vcodec": "none",
+                    "abr": 128,
+                    "filesize": 5_000_000,
+                },
+                {
+                    "format_id": "137",
+                    "ext": "mp4",
+                    "acodec": "none",
+                    "vcodec": "avc1",
+                    "height": 1080,
+                    "fps": 30,
+                    "tbr": 2400,
+                    "filesize": 80_000_000,
+                },
+            ],
+        }
+    )
+    assert sizes["video-1080"] == "85.0 MB"
+    assert sizes["audio-mp3"] == "~4.0 MB"
+    print("PASS")
+    return 0
+
+
+def probe_metadata(url: str, *, json_output: bool = False) -> int:
+    """Read remote video metadata without creating a download or output file."""
+    if not is_url(url):
+        raise YTError("URL must start with http:// or https://")
+    info = read_video_info(url)
+    title = one_line(str(info.get("title") or "untitled video"))
+    if json_output:
+        payload = {
+            "ok": True,
+            "title": title,
+            "thumbnail": str(info.get("thumbnail") or ""),
+            "webpage_url": str(info.get("webpage_url") or url),
+            "duration": info.get("duration"),
+            "channel": str(info.get("channel") or info.get("uploader") or ""),
+        }
+        print(json.dumps(payload, ensure_ascii=False, separators=(",", ":")))
+    else:
+        print(f"metadata: {truncate(title, 96)}")
+    return 0
+
+
+def normalize_match_text(value: object) -> str:
+    """Make MPRIS and YouTube text comparable without fuzzy guessing."""
+    normalized = unicodedata.normalize("NFKD", str(value or "")).casefold()
+    return " ".join("".join(char for char in normalized if char.isalnum() or char.isspace()).split())
+
+
+def resolve_now_playing(title: str, artist: str, duration_ms: int) -> int:
+    """Resolve only a unique exact title/artist match, using duration when available."""
+    title = one_line(title)
+    artist = one_line(artist)
+    if not title or not artist or duration_ms < 0:
+        raise YTError("title and artist are required for safe matching")
+    query = f"ytsearch10:{title} {artist}"
+    result = subprocess.run(
+        ["yt-dlp", "--ignore-config", "--flat-playlist", "--dump-single-json", query],
+        check=False,
+        text=True,
+        stdout=subprocess.PIPE,
+        stderr=subprocess.PIPE,
+        timeout=30,
+    )
+    if result.returncode:
+        raise YTError(f"Could not search YouTube: {one_line(result.stderr or result.stdout)}")
+    try:
+        payload = json.loads(result.stdout)
+    except json.JSONDecodeError as error:
+        raise YTError("YouTube search did not return valid metadata") from error
+    target_seconds = duration_ms / 1000
+    normalized_title = normalize_match_text(title)
+    normalized_artist = normalize_match_text(artist)
+    matches: list[dict[str, object]] = []
+    for entry in payload.get("entries", []) if isinstance(payload, dict) else []:
+        if not isinstance(entry, dict):
+            continue
+        candidate_duration = entry.get("duration")
+        candidate_artist = entry.get("uploader") or entry.get("channel") or ""
+        if (normalize_match_text(entry.get("title")) != normalized_title
+                or normalize_match_text(candidate_artist) != normalized_artist
+                or (duration_ms > 0 and (not isinstance(candidate_duration, (int, float))
+                                         or abs(float(candidate_duration) - target_seconds) > 2.0))):
+            continue
+        video_id = str(entry.get("id") or "")
+        if re.fullmatch(r"[\w-]{11}", video_id):
+            matches.append({
+                "url": f"https://www.youtube.com/watch?v={video_id}",
+                "title": str(entry.get("title") or ""),
+                "artist": str(candidate_artist),
+                "duration": candidate_duration,
+            })
+    selected = matches[0] if len(matches) == 1 else {}
+    print(json.dumps({
+        "ok": True,
+        "resolved": len(matches) == 1,
+        "match_count": len(matches),
+        "title": title,
+        "artist": artist,
+        "duration_ms": duration_ms,
+        "url": selected.get("url", ""),
+        "candidate": selected,
+    }, ensure_ascii=False, separators=(",", ":")))
+    return 0
+
+
+def parse_args(argv: list[str]) -> argparse.Namespace:
+    parser = argparse.ArgumentParser(description="Compact terminal YouTube downloader.")
+    parser.add_argument("url", nargs="?", help="Video or playlist URL")
+    parser.add_argument("-o", "--output", help="Download folder")
+    parser.add_argument("--mode", choices=[mode.key for mode in MODES], help="Download mode")
+    parser.add_argument("--formats", action="store_true", help="Choose from every available format")
+    parser.add_argument("--advanced", action="store_true", help=argparse.SUPPRESS)
+    parser.add_argument("--audio", action="store_true", help="Shortcut for --mode audio-m4a")
+    parser.add_argument("--mp3", action="store_true", help="Shortcut for --mode audio-mp3")
+    parser.add_argument("--extras", choices=[extras.key for extras in EXTRAS], help="Extra files or embeds")
+    parser.add_argument("--thumbnail", action="store_true", help="Save thumbnail jpg next to the download")
+    parser.add_argument("--subs", action="store_true", help="Download captions/subtitles and embed when possible")
+    parser.add_argument("--cover", action="store_true", help="Embed thumbnail as audio cover art")
+    parser.add_argument("--yes", "-y", action="store_true", help="Run without confirmation")
+    parser.add_argument("--check", action="store_true", help="Check dependencies")
+    parser.add_argument("--self-test", action="store_true", help="Run offline self-test")
+    parser.add_argument(
+        "--probe",
+        metavar="URL",
+        help="Read video metadata only; does not download or write files",
+    )
+    parser.add_argument("--probe-json", metavar="URL", help=argparse.SUPPRESS)
+    parser.add_argument("--resolve-now-playing-json", metavar="TITLE", help=argparse.SUPPRESS)
+    parser.add_argument("--resolve-artist", default="", help=argparse.SUPPRESS)
+    parser.add_argument("--resolve-duration-ms", type=int, default=0, help=argparse.SUPPRESS)
+    return parser.parse_args(argv)
+
+
+def extras_from_args(args: argparse.Namespace, mode: Mode) -> Extras:
+    if args.extras:
+        extras = find_extras(args.extras)
+        if mode.audio and extras in (SUBTITLES, THUMBNAIL_SUBTITLES):
+            raise YTError("Subtitle extras are only for video modes.")
+        if not mode.audio and extras in (COVER, COVER_THUMBNAIL):
+            raise YTError("Cover extras are only for audio modes.")
+        return extras
+    if mode.audio:
+        if args.cover and args.thumbnail:
+            return COVER_THUMBNAIL
+        if args.cover:
+            return COVER
+        if args.thumbnail:
+            return COVER_THUMBNAIL
+        if args.subs:
+            raise YTError("--subs is only for video modes.")
+        return NO_EXTRAS
+    if args.cover:
+        raise YTError("--cover is only for audio modes.")
+    if args.thumbnail and args.subs:
+        return THUMBNAIL_SUBTITLES
+    if args.thumbnail:
+        return THUMBNAIL
+    if args.subs:
+        return SUBTITLES
+    return NO_EXTRAS
+
+
+def main(argv: list[str] | None = None) -> int:
+    args = parse_args(list(sys.argv[1:] if argv is None else argv))
+    try:
+        if args.self_test:
+            return self_test()
+        if args.check:
+            return check()
+        if args.probe:
+            return probe_metadata(args.probe)
+        if args.probe_json:
+            return probe_metadata(args.probe_json, json_output=True)
+        if args.resolve_now_playing_json:
+            return resolve_now_playing(args.resolve_now_playing_json, args.resolve_artist, args.resolve_duration_ms)
+        if args.url:
+            if not is_url(args.url):
+                raise YTError("URL must start with http:// or https://")
+            if args.formats or args.advanced:
+                if not sys.stdin.isatty():
+                    raise YTError("--formats requires an interactive terminal.")
+                mode = choose_other_mode(args.url)
+                if mode is None:
+                    return 130
+            elif args.mp3:
+                mode = find_mode("audio-mp3")
+            elif args.audio:
+                mode = find_mode("audio-m4a")
+            else:
+                mode = find_mode(args.mode or "video-1080")
+            extras = extras_from_args(args, mode)
+            dest = Path(args.output).expanduser() if args.output else default_download_dir()
+            return run_download(args.url, mode, extras, dest, assume_yes=args.yes)
+        return interactive()
+    except BackRequested:
+        if (
+            os.environ.get("YESKO_DASHBOARD_CHILD") != "1"
+            and sys.stdin.isatty()
+            and sys.stdout.isatty()
+        ):
+            clear_dashboard_pet()
+            try:
+                os.execvp("yesko", ["yesko"])
+            except OSError:
+                pass
+        print(CLEAR, end="")
+        return 129
+    except ExitRequested:
+        print(CLEAR, end="")
+        return 130
+    except KeyboardInterrupt:
+        print(f"\n{DIM}Cancelled{RESET}")
+        return 130
+    except YTError as error:
+        print(f"{RED}Error:{RESET} {error}", file=sys.stderr)
+        return 1
+    finally:
+        clear_dashboard_pet()
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

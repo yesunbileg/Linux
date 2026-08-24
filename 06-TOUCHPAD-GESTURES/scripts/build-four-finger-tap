@@ -1,0 +1,20 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+SCRIPT_PATH="$(readlink -f -- "${BASH_SOURCE[0]}")"
+PROJECT_ROOT="$(cd "$(dirname "$SCRIPT_PATH")/.." && pwd)"
+SOURCE="$PROJECT_ROOT/src/four_finger_tap.c"
+BINARY="$PROJECT_ROOT/bin/four-finger-tap"
+RUNTIME_ROOT="$PROJECT_ROOT/../07-YESKO-RUNTIME"
+IPC_SOURCE="$RUNTIME_ROOT/src/hyprland_ipc.c"
+IPC_HEADER="$RUNTIME_ROOT/src/hyprland_ipc.h"
+
+if [[ -x "$BINARY" && "$BINARY" -nt "$SOURCE" && \
+  "$BINARY" -nt "$IPC_SOURCE" && "$BINARY" -nt "$IPC_HEADER" ]]; then
+  exit 0
+fi
+
+cc -O2 -std=c11 -Wall -Wextra -Werror \
+  -I "$RUNTIME_ROOT/src" \
+  "$SOURCE" "$IPC_SOURCE" \
+  -o "$BINARY"

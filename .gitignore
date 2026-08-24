@@ -5,4 +5,4 @@ __pycache__/
 /12-DNS-NETWORK-CONTROL/state/last-dropin.state
 /13-CAELESTIA-CONTROL/config/.*
 /13-CAELESTIA-CONTROL/config/floating-lyrics.json.*
-/6-TOUCHPAD-GESTURES/runtime/
+/06-TOUCHPAD-GESTURES/runtime/

@@ -1,0 +1,140 @@
+pragma ComponentBehavior: Bound
+
+import QtQuick
+import QtQuick.Layouts
+import Caelestia.Config
+import qs.components
+import qs.modules.nexus.common
+import qs.modules.yesko.components
+
+PageBase {
+    id: root
+
+    required property var backend
+    title: "Others"
+
+    ColumnLayout {
+        anchors.horizontalCenter: parent.horizontalCenter
+        anchors.top: parent.top
+        width: root.cappedWidth
+        spacing: Tokens.spacing.extraSmall / 2
+
+        SectionHeader { first: true; text: "Tools" }
+
+        ConnectedRect {
+            first: true
+            last: false
+            Layout.fillWidth: true
+            implicitHeight: cardContent.implicitHeight + Tokens.padding.largeIncreased * 2
+
+            ColumnLayout {
+                id: cardContent
+                anchors.fill: parent
+                anchors.margins: Tokens.padding.largeIncreased
+                spacing: Tokens.spacing.small
+
+                RowLayout {
+                    Layout.fillWidth: true
+                    spacing: Tokens.spacing.medium
+
+                    MaterialIcon {
+                        text: "calculate"
+                        color: Colours.palette.m3primary
+                        fontStyle: Tokens.font.icon.large
+                    }
+
+                    ColumnLayout {
+                        Layout.fillWidth: true
+                        spacing: 0
+
+                        StyledText {
+                            Layout.fillWidth: true
+                            text: "Calculator"
+                            font: Tokens.font.body.large
+                        }
+
+                        StyledText {
+                            Layout.fillWidth: true
+                            text: "Keyboard Calculator key opens the native Standard Calculator"
+                            color: Colours.palette.m3onSurfaceVariant
+                            font: Tokens.font.label.medium
+                            wrapMode: Text.Wrap
+                        }
+                    }
+
+                    StyledText {
+                        text: "15-CALCULATOR"
+                        color: Colours.palette.m3primary
+                        font: Tokens.font.label.small
+                    }
+                }
+
+                StyledText {
+                    Layout.fillWidth: true
+                    text: "This feature is documented here for visibility. Press the dedicated keyboard Calculator key to open it; this card has no GUI launch button or execution control."
+                    color: Colours.palette.m3onSurfaceVariant
+                    font: Tokens.font.body.small
+                    wrapMode: Text.Wrap
+                }
+            }
+        }
+
+        ConnectedRect {
+            first: false
+            last: true
+            Layout.fillWidth: true
+            implicitHeight: screenTextCardContent.implicitHeight + Tokens.padding.largeIncreased * 2
+
+            ColumnLayout {
+                id: screenTextCardContent
+                anchors.fill: parent
+                anchors.margins: Tokens.padding.largeIncreased
+                spacing: Tokens.spacing.small
+
+                RowLayout {
+                    Layout.fillWidth: true
+                    spacing: Tokens.spacing.medium
+
+                    MaterialIcon {
+                        text: "text_snippet"
+                        color: Colours.palette.m3primary
+                        fontStyle: Tokens.font.icon.large
+                    }
+
+                    ColumnLayout {
+                        Layout.fillWidth: true
+                        spacing: 0
+
+                        StyledText {
+                            Layout.fillWidth: true
+                            text: "Screen to Text"
+                            font: Tokens.font.body.large
+                        }
+
+                        StyledText {
+                            Layout.fillWidth: true
+                            text: "Copy recognized text from a selected screen region"
+                            color: Colours.palette.m3onSurfaceVariant
+                            font: Tokens.font.label.medium
+                            wrapMode: Text.Wrap
+                        }
+                    }
+
+                    StyledText {
+                        text: "03-SCREEN-TO-TEXT"
+                        color: Colours.palette.m3primary
+                        font: Tokens.font.label.small
+                    }
+                }
+
+                StyledText {
+                    Layout.fillWidth: true
+                    text: "This feature is documented here for visibility. OCR capture remains available from Input and the dedicated keyboard shortcut."
+                    color: Colours.palette.m3onSurfaceVariant
+                    font: Tokens.font.body.small
+                    wrapMode: Text.Wrap
+                }
+            }
+        }
+    }
+}
