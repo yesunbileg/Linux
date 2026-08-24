@@ -132,7 +132,7 @@ PageBase {
 
             ConnectedRect {
                 first: false
-                last: true
+                last: false
                 Layout.fillWidth: true
                 implicitHeight: screenTextCardContent.implicitHeight + Tokens.padding.largeIncreased * 2
 
@@ -181,6 +181,122 @@ PageBase {
                     StyledText {
                         Layout.fillWidth: true
                         text: "This feature is documented here for visibility. OCR capture remains available from Input and the dedicated keyboard shortcut."
+                        color: Colours.palette.m3onSurfaceVariant
+                        font: Tokens.font.body.small
+                        wrapMode: Text.Wrap
+                    }
+                }
+            }
+
+            ConnectedRect {
+                first: false
+                last: false
+                Layout.fillWidth: true
+                implicitHeight: systemDoctorCardContent.implicitHeight + Tokens.padding.largeIncreased * 2
+
+                ColumnLayout {
+                    id: systemDoctorCardContent
+                    anchors.fill: parent
+                    anchors.margins: Tokens.padding.largeIncreased
+                    spacing: Tokens.spacing.small
+
+                    RowLayout {
+                        Layout.fillWidth: true
+                        spacing: Tokens.spacing.medium
+
+                        MaterialIcon {
+                            text: "health_and_safety"
+                            color: Colours.palette.m3primary
+                            fontStyle: Tokens.font.icon.large
+                        }
+
+                        ColumnLayout {
+                            Layout.fillWidth: true
+                            spacing: 0
+
+                            StyledText {
+                                Layout.fillWidth: true
+                                text: "System Doctor"
+                                font: Tokens.font.body.large
+                            }
+
+                            StyledText {
+                                Layout.fillWidth: true
+                                text: "Audit YESKO and host integration health"
+                                color: Colours.palette.m3onSurfaceVariant
+                                font: Tokens.font.label.medium
+                                wrapMode: Text.Wrap
+                            }
+                        }
+
+                        StyledText {
+                            text: "11-SYSTEM-DOCTOR"
+                            color: Colours.palette.m3primary
+                            font: Tokens.font.label.small
+                        }
+                    }
+
+                    StyledText {
+                        Layout.fillWidth: true
+                        text: "This feature provides read-only diagnostics for the system, YESKO integrations, and runtime dependencies."
+                        color: Colours.palette.m3onSurfaceVariant
+                        font: Tokens.font.body.small
+                        wrapMode: Text.Wrap
+                    }
+                }
+            }
+
+            ConnectedRect {
+                first: false
+                last: true
+                Layout.fillWidth: true
+                implicitHeight: wallpaperCardContent.implicitHeight + Tokens.padding.largeIncreased * 2
+
+                ColumnLayout {
+                    id: wallpaperCardContent
+                    anchors.fill: parent
+                    anchors.margins: Tokens.padding.largeIncreased
+                    spacing: Tokens.spacing.small
+
+                    RowLayout {
+                        Layout.fillWidth: true
+                        spacing: Tokens.spacing.medium
+
+                        MaterialIcon {
+                            text: "wallpaper"
+                            color: Colours.palette.m3primary
+                            fontStyle: Tokens.font.icon.large
+                        }
+
+                        ColumnLayout {
+                            Layout.fillWidth: true
+                            spacing: 0
+
+                            StyledText {
+                                Layout.fillWidth: true
+                                text: "Wallpaper Control"
+                                font: Tokens.font.body.large
+                            }
+
+                            StyledText {
+                                Layout.fillWidth: true
+                                text: "Update-safe wallpaper navigation and local override"
+                                color: Colours.palette.m3onSurfaceVariant
+                                font: Tokens.font.label.medium
+                                wrapMode: Text.Wrap
+                            }
+                        }
+
+                        StyledText {
+                            text: "14-WALLPAPER-CONTROL"
+                            color: Colours.palette.m3primary
+                            font: Tokens.font.label.small
+                        }
+                    }
+
+                    StyledText {
+                        Layout.fillWidth: true
+                        text: "This feature documents the local wallpaper scroll and update-safe patch behavior; it has no launch button here."
                         color: Colours.palette.m3onSurfaceVariant
                         font: Tokens.font.body.small
                         wrapMode: Text.Wrap
