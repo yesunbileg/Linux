@@ -8,8 +8,8 @@ through `config/paths.json`.
 
 The suite root is `/mnt/work/PROJECTS/YESKO-CONTROL-CENTER`; see its README for
 the complete ownership map. OCR is implemented by the sibling
-`03-SCREEN-TO-TEXT/` backend and graphical design is in the sibling `02-GUI-DESIGN/`
-repository. `01-CLI-DESIGN/` contains no backend source for those tools.
+`03-SCREEN-TO-TEXT/` backend and graphical design is in the sibling
+`02-GUI-DESIGN/` folder. `01-CLI-DESIGN/` contains no backend source for those tools.
 
 The historical product name `TERMINAL-DASHBOARD` remains in CLI labels and
 environment variables for compatibility.

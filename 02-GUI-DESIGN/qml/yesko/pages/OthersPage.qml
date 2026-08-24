@@ -4,7 +4,9 @@ import QtQuick
 import QtQuick.Layouts
 import Caelestia.Config
 import qs.components
+import qs.components.controls
 import qs.modules.nexus.common
+import qs.modules.yesko.pages
 import qs.modules.yesko.components
 
 PageBase {
@@ -12,6 +14,7 @@ PageBase {
 
     required property var backend
     title: "Others"
+    property int sectionIndex: 0
 
     ColumnLayout {
         anchors.horizontalCenter: parent.horizontalCenter
@@ -19,122 +22,181 @@ PageBase {
         width: root.cappedWidth
         spacing: Tokens.spacing.extraSmall / 2
 
-        SectionHeader { first: true; text: "Tools" }
+        SectionHeader { first: true; text: "Others" }
 
         ConnectedRect {
             first: true
-            last: false
+            last: true
             Layout.fillWidth: true
-            implicitHeight: cardContent.implicitHeight + Tokens.padding.largeIncreased * 2
+            implicitHeight: sectionSelector.implicitHeight + Tokens.padding.medium * 2
 
-            ColumnLayout {
-                id: cardContent
+            RowLayout {
+                id: sectionSelector
                 anchors.fill: parent
-                anchors.margins: Tokens.padding.largeIncreased
+                anchors.margins: Tokens.padding.medium
                 spacing: Tokens.spacing.small
 
-                RowLayout {
+                TextButton {
                     Layout.fillWidth: true
-                    spacing: Tokens.spacing.medium
-
-                    MaterialIcon {
-                        text: "calculate"
-                        color: Colours.palette.m3primary
-                        fontStyle: Tokens.font.icon.large
-                    }
-
-                    ColumnLayout {
-                        Layout.fillWidth: true
-                        spacing: 0
-
-                        StyledText {
-                            Layout.fillWidth: true
-                            text: "Calculator"
-                            font: Tokens.font.body.large
-                        }
-
-                        StyledText {
-                            Layout.fillWidth: true
-                            text: "Keyboard Calculator key opens the native Standard Calculator"
-                            color: Colours.palette.m3onSurfaceVariant
-                            font: Tokens.font.label.medium
-                            wrapMode: Text.Wrap
-                        }
-                    }
-
-                    StyledText {
-                        text: "15-CALCULATOR"
-                        color: Colours.palette.m3primary
-                        font: Tokens.font.label.small
-                    }
+                    text: "Features"
+                    type: root.sectionIndex === 0 ? TextButton.Filled : TextButton.Tonal
+                    Accessible.role: Accessible.PageTab
+                    Accessible.name: "Others feature information"
+                    onClicked: root.sectionIndex = 0
                 }
 
-                StyledText {
+                TextButton {
                     Layout.fillWidth: true
-                    text: "This feature is documented here for visibility. Press the dedicated keyboard Calculator key to open it; this card has no GUI launch button or execution control."
-                    color: Colours.palette.m3onSurfaceVariant
-                    font: Tokens.font.body.small
-                    wrapMode: Text.Wrap
+                    text: "Hotkeys"
+                    type: root.sectionIndex === 1 ? TextButton.Filled : TextButton.Tonal
+                    Accessible.role: Accessible.PageTab
+                    Accessible.name: "Saved personal hotkeys"
+                    onClicked: root.sectionIndex = 1
                 }
             }
         }
 
-        ConnectedRect {
-            first: false
-            last: true
+        Loader {
+            id: sectionLoader
             Layout.fillWidth: true
-            implicitHeight: screenTextCardContent.implicitHeight + Tokens.padding.largeIncreased * 2
+            Layout.preferredHeight: item ? item.implicitHeight : 0
+            sourceComponent: root.sectionIndex === 0 ? featureSection : hotkeysSection
+        }
+    }
 
-            ColumnLayout {
-                id: screenTextCardContent
-                anchors.fill: parent
-                anchors.margins: Tokens.padding.largeIncreased
-                spacing: Tokens.spacing.small
+    Component {
+        id: featureSection
 
-                RowLayout {
-                    Layout.fillWidth: true
-                    spacing: Tokens.spacing.medium
+        ColumnLayout {
+            width: sectionLoader.width
+            spacing: Tokens.spacing.extraSmall / 2
 
-                    MaterialIcon {
-                        text: "text_snippet"
-                        color: Colours.palette.m3primary
-                        fontStyle: Tokens.font.icon.large
-                    }
+            SectionHeader { first: true; text: "Feature information" }
 
-                    ColumnLayout {
+            ConnectedRect {
+                first: true
+                last: false
+                Layout.fillWidth: true
+                implicitHeight: cardContent.implicitHeight + Tokens.padding.largeIncreased * 2
+
+                ColumnLayout {
+                    id: cardContent
+                    anchors.fill: parent
+                    anchors.margins: Tokens.padding.largeIncreased
+                    spacing: Tokens.spacing.small
+
+                    RowLayout {
                         Layout.fillWidth: true
-                        spacing: 0
+                        spacing: Tokens.spacing.medium
 
-                        StyledText {
+                        MaterialIcon {
+                            text: "calculate"
+                            color: Colours.palette.m3primary
+                            fontStyle: Tokens.font.icon.large
+                        }
+
+                        ColumnLayout {
                             Layout.fillWidth: true
-                            text: "Screen to Text"
-                            font: Tokens.font.body.large
+                            spacing: 0
+
+                            StyledText {
+                                Layout.fillWidth: true
+                                text: "Calculator"
+                                font: Tokens.font.body.large
+                            }
+
+                            StyledText {
+                                Layout.fillWidth: true
+                                text: "Keyboard Calculator key opens the native Standard Calculator"
+                                color: Colours.palette.m3onSurfaceVariant
+                                font: Tokens.font.label.medium
+                                wrapMode: Text.Wrap
+                            }
                         }
 
                         StyledText {
-                            Layout.fillWidth: true
-                            text: "Copy recognized text from a selected screen region"
-                            color: Colours.palette.m3onSurfaceVariant
-                            font: Tokens.font.label.medium
-                            wrapMode: Text.Wrap
+                            text: "15-CALCULATOR"
+                            color: Colours.palette.m3primary
+                            font: Tokens.font.label.small
                         }
                     }
 
                     StyledText {
-                        text: "03-SCREEN-TO-TEXT"
-                        color: Colours.palette.m3primary
-                        font: Tokens.font.label.small
+                        Layout.fillWidth: true
+                        text: "This feature is documented here for visibility. Press the dedicated keyboard Calculator key to open it; this card has no GUI launch button or execution control."
+                        color: Colours.palette.m3onSurfaceVariant
+                        font: Tokens.font.body.small
+                        wrapMode: Text.Wrap
                     }
                 }
+            }
 
-                StyledText {
-                    Layout.fillWidth: true
-                    text: "This feature is documented here for visibility. OCR capture remains available from Input and the dedicated keyboard shortcut."
-                    color: Colours.palette.m3onSurfaceVariant
-                    font: Tokens.font.body.small
-                    wrapMode: Text.Wrap
+            ConnectedRect {
+                first: false
+                last: true
+                Layout.fillWidth: true
+                implicitHeight: screenTextCardContent.implicitHeight + Tokens.padding.largeIncreased * 2
+
+                ColumnLayout {
+                    id: screenTextCardContent
+                    anchors.fill: parent
+                    anchors.margins: Tokens.padding.largeIncreased
+                    spacing: Tokens.spacing.small
+
+                    RowLayout {
+                        Layout.fillWidth: true
+                        spacing: Tokens.spacing.medium
+
+                        MaterialIcon {
+                            text: "text_snippet"
+                            color: Colours.palette.m3primary
+                            fontStyle: Tokens.font.icon.large
+                        }
+
+                        ColumnLayout {
+                            Layout.fillWidth: true
+                            spacing: 0
+
+                            StyledText {
+                                Layout.fillWidth: true
+                                text: "Screen to Text"
+                                font: Tokens.font.body.large
+                            }
+
+                            StyledText {
+                                Layout.fillWidth: true
+                                text: "Copy recognized text from a selected screen region"
+                                color: Colours.palette.m3onSurfaceVariant
+                                font: Tokens.font.label.medium
+                                wrapMode: Text.Wrap
+                            }
+                        }
+
+                        StyledText {
+                            text: "03-SCREEN-TO-TEXT"
+                            color: Colours.palette.m3primary
+                            font: Tokens.font.label.small
+                        }
+                    }
+
+                    StyledText {
+                        Layout.fillWidth: true
+                        text: "This feature is documented here for visibility. OCR capture remains available from Input and the dedicated keyboard shortcut."
+                        color: Colours.palette.m3onSurfaceVariant
+                        font: Tokens.font.body.small
+                        wrapMode: Text.Wrap
+                    }
                 }
             }
+        }
+    }
+
+    Component {
+        id: hotkeysSection
+
+        HotkeysSection {
+            width: sectionLoader.width
+            backend: root.backend
         }
     }
 }

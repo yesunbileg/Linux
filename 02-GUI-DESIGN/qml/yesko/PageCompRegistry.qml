@@ -14,7 +14,6 @@ QtObject {
                 Component { HotkeyDetailPage {} }
             }
         },
-        Component { HotkeyNotesPage {} },
         Component { PowerPage {} },
         Component { DnsPage {} },
         Component { SyncthingPage {} },

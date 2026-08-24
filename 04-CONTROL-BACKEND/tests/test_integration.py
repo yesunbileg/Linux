@@ -60,7 +60,7 @@ class IntegrationTests(unittest.TestCase):
 
     def test_user_navigation_and_safety_contract(self) -> None:
         registry = (GUI_ROOT / "qml/yesko/PageRegistry.qml").read_text(encoding="utf-8")
-        self.assertEqual(registry.count("category:"), 8)
+        self.assertEqual(registry.count("category:"), 7)
         self.assertNotIn('label: "Home"', registry)
         self.assertIn('label: "Media"', registry)
         self.assertIn('label: "Input"', registry)
@@ -72,7 +72,7 @@ class IntegrationTests(unittest.TestCase):
         self.assertNotIn('label: "Other"', registry.split("readonly property list<var> commands", 1)[0])
         self.assertIn('label: "Others", icon: "apps", description: "Additional YCC feature sources", category: "others"', registry)
         self.assertIn('label: "Commits"', registry)
-        self.assertIn('label: "Hotkeys"', registry)
+        self.assertNotIn('label: "Hotkeys"', registry.split("readonly property list<var> commands", 1)[0])
         page_definitions = registry.split("readonly property list<var> commands", 1)[0]
         components = (GUI_ROOT / "qml/yesko/PageCompRegistry.qml").read_text(encoding="utf-8")
         self.assertNotIn("ScreenToTextPage", components)
@@ -86,7 +86,10 @@ class IntegrationTests(unittest.TestCase):
         self.assertIn('text: "03-SCREEN-TO-TEXT"', others)
         self.assertIn("OCR capture remains available from Input and the dedicated keyboard shortcut", others)
         self.assertNotIn("StateLayer", others)
-        self.assertNotIn("TextButton", others)
+        self.assertIn('text: "Features"', others)
+        self.assertIn('text: "Hotkeys"', others)
+        self.assertIn("HotkeysSection", others)
+        self.assertIn("TextButton", others)
         self.assertNotIn("runAction", others)
         self.assertIn('screen_to_text_languages', (ROOT / "src/yesko_control/core.py").read_text(encoding="utf-8"))
         self.assertIn('function indexFor(id: string)', registry)
@@ -301,7 +304,7 @@ class IntegrationTests(unittest.TestCase):
         self.assertIn("is_valid_hotkey_key", (ROOT / "src/yesko_control/core.py").read_text(encoding="utf-8"))
 
     def test_hotkey_notes_use_durable_atomic_storage(self) -> None:
-        page = (GUI_ROOT / "qml/yesko/pages/HotkeyNotesPage.qml").read_text(encoding="utf-8")
+        page = (GUI_ROOT / "qml/yesko/pages/HotkeysSection.qml").read_text(encoding="utf-8")
         self.assertIn('import Quickshell.Io', page)
         self.assertIn('YESKO_PROJECT_ROOT', page)
         self.assertIn('root.projectRoot + "/data/hotkey-notes.json"', page)
@@ -358,8 +361,8 @@ class IntegrationTests(unittest.TestCase):
     def test_pagebase_root_children_follow_single_visual_host_contract(self) -> None:
         registry = (GUI_ROOT / "qml/yesko/PageCompRegistry.qml").read_text(encoding="utf-8")
         page_names = re.findall(r"^        Component\s*\{\s*([A-Za-z0-9_]+)\s*\{", registry, re.M)
-        self.assertEqual(len(page_names), 8)
-        invalid = {"Timer", "Connections", "FolderDialog", "Component", "QtObject", "Instantiator",
+        self.assertEqual(len(page_names), 7)
+        invalid = {"Timer", "Connections", "FolderDialog", "QtObject", "Instantiator",
                    "ListModel", "Action", "Shortcut", "Process", "FileDialog"}
         for page_name in page_names:
             # SettingsStack is the visual host for the cached InputPage and its

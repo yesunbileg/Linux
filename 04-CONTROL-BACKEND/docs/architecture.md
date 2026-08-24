@@ -50,6 +50,7 @@ orphaned.
 | Broker/launcher | `~/.local/` | Installed runtime executable paths |
 | Hyprland/systemd files | OS-required locations | External system integration |
 
-The sibling Terminal Dashboard tools remain separate projects. YESKO references
-them through relative manifest entries and environment overrides instead of
-embedding host-absolute paths in source.
+The numbered feature folders remain separate ownership units inside the single
+YESKO-CONTROL-CENTER repository. YESKO references them through relative
+manifest entries and environment overrides instead of embedding host-absolute
+paths in source.

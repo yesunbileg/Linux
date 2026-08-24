@@ -11,11 +11,12 @@ import qs.services
 import qs.modules.nexus.common
 import qs.modules.yesko.components
 
-PageBase {
+Item {
     id: root
 
     required property var backend
-    title: "Hotkeys"
+    implicitWidth: 480
+    implicitHeight: notesLayout.implicitHeight
 
     property var notes: []
     property int editingIndex: -1
@@ -100,9 +101,11 @@ PageBase {
     }
 
     ColumnLayout {
-        anchors.horizontalCenter: parent.horizontalCenter
+        id: notesLayout
+        anchors.left: parent.left
+        anchors.right: parent.right
         anchors.top: parent.top
-        width: root.cappedWidth
+        width: root.width
         spacing: Tokens.spacing.extraSmall / 2
 
         PersistentProperties {
