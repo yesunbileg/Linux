@@ -31,3 +31,8 @@ installed overlay, Hyprland configuration, systemd units, and user state.
 
 Install the terminal/runtime links from `01-CLI-DESIGN/scripts/install.sh`; install or
 reapply the GUI and Python control backend with `04-CONTROL-BACKEND/bin/yesko-control`.
+
+System Doctor is on-demand only: `11-SYSTEM-DOCTOR/bin/doc --json` emits a
+machine-readable health report, and `doc --ai [codex|gemini|hermes]` sends that
+report to one read-only AI CLI for diagnosis. It creates no daemon, timer,
+watcher, or idle AI process.

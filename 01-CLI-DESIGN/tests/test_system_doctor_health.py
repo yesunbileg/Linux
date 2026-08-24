@@ -22,6 +22,14 @@ loader.exec_module(module)
 
 assert module.output_summary("one\n two\n") == "one | two"
 assert module.run_command([sys.executable, "-c", "print('alive')"]).returncode == 0
+payload = module.report_payload([module.Check("TEST", "WARN", "probe", "/home/home/private")])
+assert payload["execution"] == "on-demand"
+assert payload["doctor_idle_processes"] == 0
+assert payload["summary"]["WARN"] == 1
+assert "$HOME/private" in payload["checks"][0]["detail"]
+codex_command, _ = module.ai_command("codex", "prompt")
+assert codex_command[-1] == "-"
+assert "read-only" in module.ai_prompt("explain", payload).lower()
 assert module.command_check(
     "test", "pass", [sys.executable, "-c", "print('PASS')"], expected="PASS"
 ).level == "PASS"
@@ -88,6 +96,12 @@ for required_probe in (
     "MANUAL ACTIONS",
     "FULL ACTIONS",
     "--full",
+    "--json",
+    "--ai",
+    "doctor_idle_processes",
+    "read-only",
+    "--ephemeral",
+    "--safe-mode",
     "--touchpad-test",
     "--hotkey-test",
     "Battery hardware read",
