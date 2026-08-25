@@ -10,7 +10,7 @@ YCC = YESKO Control Center. YESKO Linux дээр өөрийн хийсэн жи�
 
 3. **Others:** Нэг top-level tab дотор хоёр internal section байна. `Features` нь тусдаа action/button шаардахгүй feature-үүдийн informational card бөгөөд зөвхөн нэр, тайлбар, folder, hotkey, зориулалт харуулна; `Launch/Run/Add/Edit/Delete` байхгүй. `Hotkeys` section нь хэрэглэгчийн байнга ашигладаг shortcut note-уудыг local файлд atomic байдлаар хадгалж, `Save/Edit/Delete` хийх боломжтой. Calculator, Screen to Text зэрэг feature-үүдийн backend ownership нь өөрийн numbered folder-т хэвээр.
 
-4. **Integration:** Stock Caelestia-г шууд өөрчлөхгүй; import/reuse/adapter/YESKO integration layer ашиглана. `Super+Y` нь singleton YCC нээнэ. `yesko-control` canonical CLI: `snapshot`, `status`, `action`, `task`, `update`.
+4. **Integration:** Stock Caelestia source-г шууд өөрчлөхгүй; import/reuse/adapter/YESKO integration layer ашиглана. Touchpad-ийн gesture ownership Caelestia/Hyprland-д байна: зөвхөн tracked native preference болох 3-хуруу дээшийн last-special reopen нэмэгдэж, 3-хуруу доош Caelestia default хэвээр байна. `Super+Y` нь singleton YCC нээнэ. `yesko-control` canonical CLI: `snapshot`, `status`, `action`, `task`, `update`.
 
 5. **Safety/state:** Duplicate task start/output mixing-ээс хамгаална. Active task close нэг safety flow ашиглана; `Escape` task stop хийхгүй. GUI fake success/status/% харуулахгүй; real % байхгүй бол stage/`Step X of Y`, unknown бол neutral/loading. Page state navigation хооронд хадгалагдана.
 

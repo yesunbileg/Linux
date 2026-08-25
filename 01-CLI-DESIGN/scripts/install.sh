@@ -122,6 +122,32 @@ for gestures_config in \
   mv "$temporary_config" "$gestures_config"
 done
 
+# Keep gesture ownership in Caelestia/Hyprland. The only YCC preference is a
+# native Caelestia action: three-finger up focuses the most recently used open
+# special workspace. Three-finger down remains Caelestia's stock toggle. Only
+# patch an unmodified upstream Lua file so unrelated user edits are preserved.
+UPSTREAM_GESTURES="$HOME/.local/state/caelestia/dots/hypr/hyprland/gestures.lua"
+ACTIVE_GESTURES="$HOME/.config/hypr/hyprland/gestures.lua"
+UPSTREAM_THREE_FINGER_UP='hl.gesture({ fingers = vars.gestureFingers, direction = "up", action = "special", workspace_name = "special" })'
+if [[ -f "$ACTIVE_GESTURES" && -f "$UPSTREAM_GESTURES" ]] && cmp -s "$ACTIVE_GESTURES" "$UPSTREAM_GESTURES"; then
+  temporary_config="$(mktemp "$(dirname "$ACTIVE_GESTURES")/.yesko-native-gesture.XXXXXX")"
+  awk -v stock="$UPSTREAM_THREE_FINGER_UP" '
+    $0 == stock {
+      print "hl.gesture({"
+      print "    fingers   = vars.gestureFingers,"
+      print "    direction = \"up\","
+      print "    action    = function()"
+      print "        hl.exec_cmd(\"caelestia shell hypr cycleSpecialWorkspace previous\")"
+      print "    end,"
+      print "})"
+      next
+    }
+    { print }
+  ' "$ACTIVE_GESTURES" > "$temporary_config"
+  chmod --reference="$ACTIVE_GESTURES" "$temporary_config"
+  mv "$temporary_config" "$ACTIVE_GESTURES"
+fi
+
 safe_link "$WORKSPACE_ROOT/09-YOUTUBE-DOWNLOADER/bin/ytd" \
   "$HOME/.local/bin/ytd"
 

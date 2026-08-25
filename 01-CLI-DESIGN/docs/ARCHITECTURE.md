@@ -65,5 +65,7 @@ command.
 `15-CALCULATOR/` owns the native calculator executable source and its
 keyboard-key integration. The GUI `Others` page is an informational index
 card only; it does not add a second calculator action route.
-`DASHBOARD/` creates no background process. Caelestia/Hyprland owns the stock
-gesture mappings and invokes no YCC touchpad helper.
+`DASHBOARD/` creates no background process. Caelestia/Hyprland owns touchpad
+gesture handling. YCC applies only the tracked native three-finger-up action
+that focuses the most recently used open special workspace; three-finger-down
+remains Caelestia's stock toggle. YCC installs no touchpad helper.

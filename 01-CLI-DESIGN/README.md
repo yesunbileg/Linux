@@ -49,9 +49,10 @@ floating lyric tear-off, exact 1:1 drag behavior, and saved position state.
 both Caelestia patches, and owns compatibility checks, isolated tests,
 archive/restore workflow, and its project-local command. `11-SYSTEM-DOCTOR/`
 owns `doc` and the shared runtime checks. Syncthing remains an external Web GUI portal, not a Dashboard project
-or direct terminal command. Touchpad gestures remain in the current
-Caelestia/Hyprland upstream configuration; YCC does not install a reader,
-service, or gesture include.
+or direct terminal command. Caelestia/Hyprland owns touchpad gesture handling.
+The installer applies one tracked native preference: three-finger up focuses
+the most recently used open special workspace, while three-finger down remains
+Caelestia's stock toggle. YCC installs no touchpad reader, service, or helper.
 
 `15-CALCULATOR/` owns the complete native Qt/QML Standard Calculator app that
 opens from the physical `KEY_CALC` / `XF86Calculator` key, including its

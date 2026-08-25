@@ -743,10 +743,16 @@ def upstream_input_checks() -> list[Check]:
             upstream_text = upstream.read_text(encoding="utf-8")
         except OSError:
             upstream_text = ""
-        last_special_override = 'hl.exec_cmd("caelestia shell hypr cycleSpecialWorkspace previous")'
-        stock_special_toggle = 'hl.exec_cmd("caelestia toggle specialws")'
+        stock_special_gesture = 'hl.gesture({ fingers = vars.gestureFingers, direction = "up", action = "special", workspace_name = "special" })'
+        last_special_gesture = '''hl.gesture({
+    fingers   = vars.gestureFingers,
+    direction = "up",
+    action    = function()
+        hl.exec_cmd("caelestia shell hypr cycleSpecialWorkspace previous")
+    end,
+})'''
         matches_upstream = active_text == upstream_text
-        matches_last_special = bool(upstream_text) and active_text.replace(last_special_override, stock_special_toggle) == upstream_text
+        matches_last_special = bool(upstream_text) and active_text.replace(last_special_gesture, stock_special_gesture) == upstream_text
         gesture = Check(
             section,
             "PASS" if matches_upstream or matches_last_special else "WARN",
