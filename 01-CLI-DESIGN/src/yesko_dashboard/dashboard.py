@@ -106,14 +106,6 @@ except ImportError:
         table_section,
     )
 
-AI_PORTAL_OPTIONS = (
-    ("1", "CODEX", "codex", "Default Codex profile"),
-    ("2", "CODEX-1", "codex1", "Codex profile 1"),
-    ("3", "GEMINI", "gemini", "Google Gemini CLI"),
-    ("4", "HERMES", "hermes", "Hermes Agent CLI"),
-)
-AI_PORTAL_POSES = ("heart", "side", "question", "wave")
-
 CSI = "\x1b["
 RESET = f"{CSI}0m"
 BOLD = f"{CSI}1m"
@@ -656,14 +648,6 @@ class Dashboard:
             finally:
                 self.terminal.clear_pet()
 
-    def run_ai_command(self, command: str) -> None:
-        with self.terminal.cooked():
-            code = run_tool([command])
-            if code not in {0, 130}:
-                print()
-                print(f"{RED}{command} exited with code {code}.{RESET}")
-                wait_for_enter()
-
     def run_doctor(self) -> None:
         _height, width = self.terminal.size()
         self.terminal.draw(
@@ -842,7 +826,7 @@ class Dashboard:
                     "TERMINAL-DASHBOARD",
                     [
                         ("↑ / ↓", "Tool эсвэл portal сонгоно"),
-                        ("1–6 / W / 0", "Дугаараар шууд нээнэ (W = Sync, 0 = AI)"),
+                        ("1–6 / W", "Дугаараар шууд нээнэ (W = Syncthing)"),
                         ("Enter / →", "Сонгосныг нээнэ"),
                         ("D", "System Doctor-ийг нээнэ"),
                         ("M", "Хөгжмийг pause/resume хийнэ"),
@@ -884,7 +868,6 @@ class Dashboard:
             "dns_network_control": self.dns_menu,
             "caelestia": self.caelestia_menu,
             "syncthing": self.open_syncthing_web_gui,
-            "ai": self.ai_menu,
         }
         try:
             handler = routes[route]
@@ -1441,55 +1424,6 @@ class Dashboard:
             return
         self.run_cooked(labels[action], [str(DNS_TOOL), action], pet_pose="cry")
 
-    def ai_menu(self) -> None:
-        selected = 0
-        options = [
-            TableItem(number, label, command, description)
-            for number, label, command, description in AI_PORTAL_OPTIONS
-        ]
-
-        while True:
-            _height, width = self.terminal.size()
-            lines = branded_page(
-                page_header(
-                    "AI PORTAL",
-                    path=("Нүүр", "Portal", "AI"),
-                    helper="Сонгосон CLI өөрийн native дэлгэцээр нээгдэнэ.",
-                    width=width,
-                )
-                + table_section("AI CLI", options, options[selected].number, width)
-                + ["", nav_footer(action="Нээх")]
-            )
-
-            self.terminal.draw(
-                lines,
-                pet_path=PET_POSES[AI_PORTAL_POSES[selected]],
-            )
-            event, value = self.terminal.read_event()
-
-            if event == "up":
-                selected = (selected - 1) % len(AI_PORTAL_OPTIONS)
-            elif event == "down":
-                selected = (selected + 1) % len(AI_PORTAL_OPTIONS)
-            elif event == "text" and value in {"1", "2", "3", "4"}:
-                selected = int(value) - 1
-                self.run_ai_command(AI_PORTAL_OPTIONS[selected][2])
-            elif event in {"enter", "right"}:
-                self.run_ai_command(AI_PORTAL_OPTIONS[selected][2])
-            elif event == "left":
-                return
-            elif event == "text" and value == "?":
-                self.show_help(
-                    "AI PORTAL",
-                    [
-                        ("↑ / ↓", "AI CLI profile сонгоно"),
-                        ("1–4", "Дугаараар шууд нээнэ"),
-                        ("Enter / →", "Сонгосон CLI-г нээнэ"),
-                        ("←", "Нүүр рүү буцна"),
-                    ],
-                    pose=AI_PORTAL_POSES[selected],
-                )
-
     def run_battery_action(self, selected: int) -> None:
         action = ("status", "on", "off", "auto")[selected]
         labels = (
@@ -1525,10 +1459,6 @@ direct terminal commands:
 
 Portal routes (no wrapper commands are created):
   Syncthing Web GUI
-  codex
-  codex1
-  gemini
-  hermes
 """
     )
 
@@ -1561,14 +1491,6 @@ def self_test() -> int:
     assert YESKO_AUDIO.is_file()
     assert tool_env()["TERMINAL_DASHBOARD"] == "1"
     assert str(PROJECT_ROOT / "src") in tool_env()["PYTHONPATH"].split(os.pathsep)
-    assert tuple(option[2] for option in AI_PORTAL_OPTIONS) == (
-        "codex",
-        "codex1",
-        "gemini",
-        "hermes",
-    )
-    assert len(AI_PORTAL_POSES) == len(AI_PORTAL_OPTIONS)
-
     print("PASS: TERMINAL-DASHBOARD self-test")
     return 0
 

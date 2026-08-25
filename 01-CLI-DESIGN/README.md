@@ -73,11 +73,11 @@ remains the automatic fallback in non-Kitty or narrow terminals. Set
 immediate event-driven reflow, and ANSI-aware truncation keeps the selected row
 cyan even when descriptions need an ellipsis.
 
-The eight interactive owned component entry screens reuse
+The interactive owned component entry screens reuse
 `01-CLI-DESIGN/src/yesko_dashboard/branding.py` for the same YESKO logo and pet. The
-Portal contains the external Syncthing Web GUI plus an `AI` item. AI
-launches the existing `codex`, `codex1`, `gemini`, and `hermes` commands
-directly; neither portal owns a workspace project folder or wrapper command.
+Portal contains only the external Syncthing Web GUI; it does not launch external
+AI CLIs. System Doctor's on-demand `doc --ai` mode remains the single YCC-owned
+AI diagnostic entry point.
 
 `OTHER` is CLI-local mutable checklist state for small personal settings
 and tools, stored at `01-CLI-DESIGN/config/runtime/other-checklist.json`. It is not

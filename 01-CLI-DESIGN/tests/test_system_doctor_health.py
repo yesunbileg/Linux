@@ -36,6 +36,9 @@ assert module.command_check(
 assert module.command_check(
     "test", "fail", [sys.executable, "-c", "raise SystemExit(4)"]
 ).level == "FAIL"
+assert module.optional_command_check(
+    "test", "optional", [sys.executable, "-c", "raise SystemExit(4)"]
+).level == "WARN"
 assert module.interactive_ui_check(
     "test UI",
     [sys.executable, "-c", "import sys; print('READY', flush=True); sys.stdin.read(1)"],
@@ -58,6 +61,20 @@ finally:
     module.run_command = original_run_command
 
 assert sync == [module.Check("LIVE SYNC", "WARN", "Syncthing service", "service inactive · Web GUI unavailable")]
+
+
+assert module.touchpad_service_check(False, False, "inactive") == module.Check(
+    "LIVE TOUCHPAD",
+    "WARN",
+    "Raw touchpad reader service",
+    "inactive because raw gesture mapping is intentionally disabled",
+)
+assert module.touchpad_service_check(False, True, "inactive") == module.Check(
+    "LIVE TOUCHPAD",
+    "FAIL",
+    "Raw touchpad reader service",
+    "inactive",
+)
 
 
 def active_battery_timer(command: list[str], timeout: float = 8.0):

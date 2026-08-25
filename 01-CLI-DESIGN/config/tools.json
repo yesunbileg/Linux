@@ -61,14 +61,5 @@
     "emoji": "🔄",
     "section": "portal",
     "route": "syncthing"
-  },
-  {
-    "shortcut": "0",
-    "title": "AI",
-    "command": "portal",
-    "description": "Суулгасан AI CLI-ууд",
-    "emoji": "🤖",
-    "section": "portal",
-    "route": "ai"
   }
 ]

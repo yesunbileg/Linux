@@ -49,7 +49,7 @@ if (WORKSPACE_ROOT / "modules").exists():
     raise SystemExit(f"Legacy modules directory must be absent: {WORKSPACE_ROOT / 'modules'}")
 
 if (WORKSPACE_ROOT / "AI").exists():
-    raise SystemExit("AI must remain a Dashboard portal, not a workspace project")
+    raise SystemExit("AI must not be a workspace project")
 
 terminal_hotkeys = WORKSPACE_ROOT / "05-HOTKEY-TO-TEXT"
 screen_to_text = WORKSPACE_ROOT / "03-SCREEN-TO-TEXT"
@@ -198,6 +198,9 @@ for token in ("runtime_root", "text-hotkeys.lua", "hl.bind"):
         raise SystemExit(f"HOTKEY-TO-TEXT is not project-local Lua runtime: {token}")
 
 hotkey_runner = (terminal_hotkeys / "bin" / "text-hotkey").read_text(encoding="utf-8")
+hotkey_lua = (terminal_hotkeys / "hypr" / "text-hotkeys.lua").read_text(encoding="utf-8")
+if "/home/home/" in hotkey_lua or "/mnt/work/" in hotkey_lua:
+    raise SystemExit("HOTKEY-TO-TEXT Lua bindings contain a machine-specific absolute path")
 if '"$IPC_HELPER" action paste' not in hotkey_runner:
     raise SystemExit("HOTKEY-TO-TEXT runner does not use native paste dispatch")
 for forbidden in ("hyprctl_paste_fallback", "hyprctl dispatch sendshortcut"):
@@ -292,7 +295,6 @@ expected_routes = [
     "dns_network_control",
     "caelestia",
     "syncthing",
-    "ai",
 ]
 if [entry["route"] for entry in tool_registry] != expected_routes:
     raise SystemExit("Dashboard tool registry route order changed")
@@ -383,15 +385,6 @@ for token in (
     "PET_MENU_POSES",
     "SIGWINCH",
     "truncate_ansi",
-    "AI_PORTAL_OPTIONS",
-    '"CODEX"',
-    '"CODEX-1"',
-    '"GEMINI"',
-    '"HERMES"',
-    '"codex"',
-    '"codex1"',
-    '"gemini"',
-    '"hermes"',
 ):
     if token not in dashboard:
         raise SystemExit(f"Missing event-driven Kitty pet integration: {token}")
@@ -406,4 +399,4 @@ print("PASS: project-local touchpad runtime state")
 print("PASS: canonical Dashboard names and CLI commands")
 print("PASS: Syncthing is an external Web GUI portal")
 print("PASS: event-driven Kitty PNG pet assets")
-print("PASS: AI is a four-route Dashboard portal without a project folder")
+print("PASS: external Syncthing is the only Dashboard portal")

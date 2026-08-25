@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Exercise DNS navigation from the real Dashboard terminal surface."""
+"""Exercise DNS navigation and verify the removed AI portal stays absent."""
 
 from __future__ import annotations
 
@@ -57,11 +57,9 @@ try:
         raise SystemExit("DNS menu did not expose readiness and rollback actions")
 
     os.write(master_fd, b"\x1b[D")
-    read_until(master_fd, b"TERMINAL-DASHBOARD")
-    os.write(master_fd, b"0")
-    ai_screen = read_until(master_fd, b"AI PORTAL")
-    if b"CODEX" not in ai_screen or b"HERMES" not in ai_screen:
-        raise SystemExit("0 did not open the tenth AI portal route")
+    root_screen = read_until(master_fd, b"TERMINAL-DASHBOARD")
+    if b"AI PORTAL" in root_screen or b"CODEX" in root_screen:
+        raise SystemExit("Removed external AI portal is still visible")
 
     os.write(master_fd, b"\x1b[D\x1b")
     if process.wait(timeout=3) != 130:
@@ -72,4 +70,4 @@ finally:
         process.wait(timeout=3)
     os.close(master_fd)
 
-print("PASS: Dashboard opens DNS as 5 and AI as 0")
+print("PASS: Dashboard opens DNS as 5 and has no external AI portal")

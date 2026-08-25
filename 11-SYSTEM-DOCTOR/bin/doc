@@ -312,6 +312,23 @@ def command_check(
     return Check(section, "PASS", label, output_summary(result.output))
 
 
+def optional_command_check(
+    section: str,
+    label: str,
+    command: list[str],
+    *,
+    timeout: float = 8.0,
+    expected: str = "",
+) -> Check:
+    """Probe an optional integration without turning its absence into a core failure."""
+    result = run_command(command, timeout)
+    if result.returncode:
+        return Check(section, "WARN", label, failed_detail(result))
+    if expected and expected not in result.output:
+        return Check(section, "WARN", label, f"expected '{expected}' was not returned")
+    return Check(section, "PASS", label, output_summary(result.output))
+
+
 def path_check(section: str, label: str, path: Path, *, executable: bool = False) -> Check:
     passed = os.access(path, os.X_OK) if executable else path.is_file()
     state = "PASS" if passed else "FAIL"
@@ -823,8 +840,23 @@ def clipboard_history_checks() -> list[Check]:
     return [capacity, watcher]
 
 
+def touchpad_service_check(active: bool, gestures_enabled: bool | None, detail: str) -> Check:
+    """Classify the reader without reporting an intentional disable as a failure."""
+    if active:
+        return Check("LIVE TOUCHPAD", "PASS", "Raw touchpad reader service", "active")
+    if gestures_enabled is False:
+        return Check(
+            "LIVE TOUCHPAD",
+            "WARN",
+            "Raw touchpad reader service",
+            "inactive because raw gesture mapping is intentionally disabled",
+        )
+    return Check("LIVE TOUCHPAD", "FAIL", "Raw touchpad reader service", detail)
+
+
 def touchpad_checks() -> list[Check]:
     section = "LIVE TOUCHPAD"
+    gestures_enabled: bool | None = None
     state = run_command([str(TOUCHPAD_TOOL), "--list"])
     if state.returncode:
         gesture = Check(section, "FAIL", "Gesture state", failed_detail(state))
@@ -835,6 +867,7 @@ def touchpad_checks() -> list[Check]:
             gesture = Check(section, "FAIL", "Gesture state", "manager returned invalid JSON")
         else:
             enabled = payload.get("state") == "enabled"
+            gestures_enabled = enabled
             expected_mappings = {
                 "three_finger_swipe_left": "forward",
                 "three_finger_swipe_right": "back",
@@ -858,11 +891,10 @@ def touchpad_checks() -> list[Check]:
             )
 
     service = run_command(["systemctl", "--user", "is-active", "touchpad-four-finger-tap.service"])
-    service_check = Check(
-        section,
-        "PASS" if service.returncode == 0 and service.output == "active" else "FAIL",
-        "Raw touchpad reader service",
-        "active" if service.returncode == 0 and service.output == "active" else failed_detail(service),
+    service_check = touchpad_service_check(
+        service.returncode == 0 and service.output == "active",
+        gestures_enabled,
+        failed_detail(service),
     )
 
     # The reader is a systemd user service, so it does not inherit the shell's
@@ -920,13 +952,12 @@ def syncthing_checks() -> list[Check]:
     return [Check(section, "PASS" if active else "WARN", "Syncthing service", detail)]
 
 
-def portal_checks() -> list[Check]:
-    section = "AI PORTAL"
+def ai_provider_checks() -> list[Check]:
+    section = "AI PROVIDERS"
     return [
-        command_check(section, "Codex", ["codex", "--version"], timeout=5),
-        command_check(section, "Codex 1", ["codex1", "--version"], timeout=5),
-        command_check(section, "Gemini", ["gemini", "--version"], timeout=5),
-        command_check(section, "Hermes", ["hermes", "--version"], timeout=5),
+        optional_command_check(section, "Codex", ["codex", "--version"], timeout=5),
+        optional_command_check(section, "Gemini", ["gemini", "--version"], timeout=5),
+        optional_command_check(section, "Hermes", ["hermes", "--version"], timeout=5),
     ]
 
 
@@ -988,7 +1019,7 @@ def doctor_checks(*, full: bool = False) -> list[Check]:
         *end_to_end_ui_checks(),
         youtube_metadata_check(),
         *syncthing_checks(),
-        *portal_checks(),
+        *ai_provider_checks(),
         *manual_action_checks(),
     ]
     if full:
