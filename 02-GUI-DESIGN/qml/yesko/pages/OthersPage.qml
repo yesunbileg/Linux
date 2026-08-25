@@ -238,7 +238,7 @@ PageBase {
 
                     StyledText {
                         Layout.fillWidth: true
-                        text: "3-finger up reopens the last remembered special workspace; 3-finger down toggles special workspace. 4-finger horizontal swipes switch workspaces, and 4-finger down locks the session."
+                        text: "3-finger up reopens the last closed special workspace when it still has windows; 3-finger down toggles special workspace. 4-finger horizontal swipes switch workspaces, and 4-finger down locks the session."
                         color: Colours.palette.m3onSurfaceVariant
                         font: Tokens.font.body.small
                         wrapMode: Text.Wrap
