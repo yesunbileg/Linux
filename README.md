@@ -11,7 +11,6 @@ YESKO-CONTROL-CENTER/
 ├── 03-SCREEN-TO-TEXT/         OCR capture backend
 ├── 04-CONTROL-BACKEND/        Python actions, manifest, updater, native broker
 ├── 05-HOTKEY-TO-TEXT/         text hotkey backend and generated bindings
-├── 06-TOUCHPAD-GESTURES/      gesture backend
 ├── 07-YESKO-RUNTIME/          shared Hyprland session/IPC runtime
 ├── 08-SYNCTHING-MANAGER/      Syncthing terminal backend
 ├── 09-YOUTUBE-DOWNLOADER/     video/audio download backend

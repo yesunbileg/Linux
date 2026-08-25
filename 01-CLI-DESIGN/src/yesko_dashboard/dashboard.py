@@ -38,7 +38,6 @@ try:
         OTHER_CHECKLIST_PATH,
         PROJECT_ROOT,
         SYNCTHING_WEB_GUI,
-        TOUCHPAD_TOOL,
         WALLPAPER_CONTROL_PROJECT,
         WALLPAPER_TOOL,
         YESKO_AUDIO,
@@ -79,7 +78,6 @@ except ImportError:
         OTHER_CHECKLIST_PATH,
         PROJECT_ROOT,
         SYNCTHING_WEB_GUI,
-        TOUCHPAD_TOOL,
         WALLPAPER_CONTROL_PROJECT,
         WALLPAPER_TOOL,
         YESKO_AUDIO,
@@ -826,7 +824,7 @@ class Dashboard:
                     "TERMINAL-DASHBOARD",
                     [
                         ("↑ / ↓", "Tool эсвэл portal сонгоно"),
-                        ("1–6 / W", "Дугаараар шууд нээнэ (W = Syncthing)"),
+                        ("1, 3–6 / W", "Дугаараар шууд нээнэ (W = Syncthing)"),
                         ("Enter / →", "Сонгосныг нээнэ"),
                         ("D", "System Doctor-ийг нээнэ"),
                         ("M", "Хөгжмийг pause/resume хийнэ"),
@@ -848,13 +846,6 @@ class Dashboard:
                 hotkey_command(),
                 env=tool_env(),
                 pet_pose="shy",
-                branded=False,
-            ),
-            "touchpad_gestures": lambda: self.run_cooked(
-                "TOUCHPAD-GESTURES",
-                [str(TOUCHPAD_TOOL)],
-                env=tool_env(),
-                pet_pose="sitting",
                 branded=False,
             ),
             "youtube_downloader": lambda: self.run_cooked(
@@ -1450,7 +1441,6 @@ Open the dashboard to discover and launch its components.
 
 direct terminal commands:
   thk    HOTKEY-TO-TEXT
-  tpg    TOUCHPAD-GESTURES
   ytd    YOUTUBE-DOWNLOADER
   bat    BATTERY-CONTROL
   dnsctl DNS-NETWORK-CONTROL
@@ -1469,7 +1459,6 @@ def self_test() -> int:
         str(HOTKEY_MODULE),
         "--list",
     ]
-    assert TOUCHPAD_TOOL.name == "tpg"
     assert len(render_brand()) == 8
     assert len(PET_POSES) == 10
     assert len(PET_MENU_POSES) == 10

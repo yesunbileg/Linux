@@ -17,6 +17,7 @@ import tempfile
 import time
 import struct
 import tty
+import re
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -25,7 +26,6 @@ PROJECT_ROOT = Path(__file__).resolve().parents[1]
 WORKSPACE_ROOT = PROJECT_ROOT.parent
 DASHBOARD_PROJECT = WORKSPACE_ROOT / "01-CLI-DESIGN"
 TERMINAL_HOTKEYS_PROJECT = WORKSPACE_ROOT / "05-HOTKEY-TO-TEXT"
-TOUCHPAD_PROJECT = WORKSPACE_ROOT / "06-TOUCHPAD-GESTURES"
 YOUTUBE_DOWNLOADER_PROJECT = WORKSPACE_ROOT / "09-YOUTUBE-DOWNLOADER"
 BATTERY_PROJECT = WORKSPACE_ROOT / "10-BATTERY-CONTROL"
 DNS_NETWORK_PROJECT = WORKSPACE_ROOT / "12-DNS-NETWORK-CONTROL"
@@ -39,9 +39,6 @@ TEXT_HOTKEY_RUNNER = TERMINAL_HOTKEYS_PROJECT / "bin" / "text-hotkey"
 TEXT_HOTKEY_SNIPPETS = TERMINAL_HOTKEYS_PROJECT / "config" / "runtime" / "snippets"
 HOTKEY_LUA = TERMINAL_HOTKEYS_PROJECT / "hypr" / "text-hotkeys.lua"
 CLIPHIST_FILTER = TERMINAL_HOTKEYS_PROJECT / "bin" / "cliphist-store-filter"
-TOUCHPAD_TOOL = TOUCHPAD_PROJECT / "bin" / "tpg"
-TOUCHPAD_ACTION = TOUCHPAD_PROJECT / "bin" / "touchpad-action"
-FOUR_FINGER_TOOL = TOUCHPAD_PROJECT / "bin" / "four-finger-tap"
 HYPRLAND_IPC_TOOL = YESKO_RUNTIME_PROJECT / "bin" / "yesko-hypr-ipc"
 YTD_TOOL = YOUTUBE_DOWNLOADER_PROJECT / "bin" / "ytd"
 BATTERY_TOOL = BATTERY_PROJECT / "bin" / "bat"
@@ -53,9 +50,6 @@ FLOATING_LYRICS_PATCH = CAELESTIA_CONTROL_PROJECT / "patches" / "caelestia-float
 DASHBOARD_TOOL = DASHBOARD_PROJECT / "bin" / "yesko"
 DASHBOARD_BRANDING = DASHBOARD_PROJECT / "src" / "yesko_dashboard" / "branding.py"
 PET_POSES_DIR = DASHBOARD_PROJECT / "assets" / "pet" / "poses"
-TOUCHPAD_CONFIG = TOUCHPAD_PROJECT / "config" / "runtime" / "touchpad-gestures.conf"
-TOUCHPAD_PARENT_CONFIG = Path.home() / ".config" / "hypr" / "hyprland" / "gestures.conf"
-TOUCHPAD_SOURCE_LINE = f"source = {TOUCHPAD_CONFIG}"
 EXPECTED_HOTKEYS = {str(index) for index in range(1, 10)}
 YTD_PROBE_URL = "https://www.youtube.com/watch?v=dQw4w9WgXcQ"
 
@@ -412,7 +406,6 @@ def end_to_end_ui_checks() -> list[Check]:
     return [
         interactive_ui_check("Dashboard UI", [str(DASHBOARD_TOOL)], "TERMINAL-DASHBOARD"),
         interactive_ui_check("Hotkey UI", [str(HOTKEY_TOOL)], "HOTKEY-TO-TEXT"),
-        interactive_ui_check("Touchpad UI", [str(TOUCHPAD_TOOL)], "TOUCHPAD-GESTURES"),
         interactive_ui_check("YouTube UI", [str(YTD_TOOL)], "URL:"),
     ]
 
@@ -441,7 +434,7 @@ def manual_action_checks() -> list[Check]:
             section,
             "MANUAL",
             "Physical touchpad gestures",
-            "raw reader and mappings are checked above; run 'doc --touchpad-test' for real 3- and 4-finger input",
+            "Caelestia/Hyprland upstream mappings are checked above; verify 3-finger special workspace and 4-finger workspace swipe manually",
         ),
         Check(
             section,
@@ -468,48 +461,6 @@ def manual_action_checks() -> list[Check]:
             "requires a connected phone and a chosen folder; inactive/offline sync is reported above",
         ),
     ]
-
-
-def touchpad_action_routing_check() -> Check:
-    """Check every configured gesture action without injecting into a real app."""
-    expected = {
-        "back": "ALT,Left",
-        "forward": "ALT,Right",
-        "copy": "CTRL SHIFT,C",
-        "paste": "CTRL SHIFT,V",
-        "enter": ",Return",
-    }
-    for action, output in expected.items():
-        try:
-            result = subprocess.run(
-                [str(TOUCHPAD_ACTION), action],
-                check=False,
-                stdout=subprocess.PIPE,
-                stderr=subprocess.STDOUT,
-                text=True,
-                timeout=5,
-                env={
-                    **os.environ,
-                    "TOUCHPAD_DRY_RUN": "1",
-                    "TOUCHPAD_ACTIVE_CLASS": "kitty",
-                },
-            )
-        except (OSError, subprocess.TimeoutExpired) as error:
-            return Check("FULL ACTIONS", "FAIL", "Touchpad action routing", str(error))
-        if result.returncode or result.stdout.strip() != output:
-            detail = output_summary(result.stdout) or f"exit {result.returncode}"
-            return Check(
-                "FULL ACTIONS",
-                "FAIL",
-                "Touchpad action routing",
-                f"{action} expected {output}, got {detail}",
-            )
-    return Check(
-        "FULL ACTIONS",
-        "PASS",
-        "Touchpad action routing",
-        "all 5 actions resolve to the live terminal/browser shortcuts",
-    )
 
 
 def temporary_youtube_download_check() -> Check:
@@ -560,7 +511,6 @@ def temporary_youtube_download_check() -> Check:
 
 def full_action_checks() -> list[Check]:
     return [
-        touchpad_action_routing_check(),
         temporary_youtube_download_check(),
     ]
 
@@ -630,71 +580,6 @@ def wait_for_clipboard_text(expected: str, *, timeout: float = 15.0) -> tuple[bo
             return True, "physical copy reached the Wayland clipboard"
         time.sleep(0.2)
     return False, f"expected text was not copied within {timeout:.0f}s"
-
-
-def touchpad_test() -> int:
-    """Guided physical gesture test in the terminal currently focused by the user."""
-    if not (sys.stdin.isatty() and sys.stdout.isatty()):
-        print("doc --touchpad-test must run in the terminal you will gesture on.", file=sys.stderr)
-        return 2
-
-    before_clipboard = clipboard_text()
-    copy_token = f"YESKO-COPY-TEST-{int(time.time())}"
-    paste_token = f"YESKO-PASTE-TEST-{int(time.time())}"
-    results: list[Check] = []
-    print()
-    print(f"{BOLD}{CYAN}TOUCHPAD PHYSICAL TEST{RESET}")
-    print(f"{DIM}This checks gestures in the currently focused terminal. Clipboard is restored at the end.{RESET}")
-
-    try:
-        with raw_terminal_input() as fd:
-            for label, expected, title in (
-                ("3 хуруу зүүн swipe: Forward", (b"\x1b[1;3C", b"\x1bf"), "3-finger Forward"),
-                ("3 хуруу баруун swipe: Back", (b"\x1b[1;3D", b"\x1bb"), "3-finger Back"),
-            ):
-                passed, detail = wait_for_terminal_input(fd, label, expected)
-                results.append(Check("PHYSICAL TOUCHPAD", "PASS" if passed else "FAIL", title, detail))
-
-            print(f"\n3 хуруу дээш swipe: Copy")
-            print(f"  ЭНЭ МӨРИЙГ mouse-оор сонгоод, дараа нь gesture хийнэ үү: {copy_token}")
-            print("  Цуцлах: Ctrl+C")
-            passed, detail = wait_for_clipboard_text(copy_token)
-            results.append(Check("PHYSICAL TOUCHPAD", "PASS" if passed else "FAIL", "3-finger Copy", detail))
-
-            subprocess.run(
-                ["wl-copy", "--type", "text/plain;charset=utf-8"],
-                check=False,
-                input=paste_token,
-                text=True,
-                stdout=subprocess.DEVNULL,
-                stderr=subprocess.DEVNULL,
-            )
-            passed, detail = wait_for_terminal_input(
-                fd,
-                "3 хуруу доош swipe: Paste",
-                (paste_token.encode(),),
-            )
-            results.append(Check("PHYSICAL TOUCHPAD", "PASS" if passed else "FAIL", "3-finger Paste", detail))
-
-            passed, detail = wait_for_terminal_input(
-                fd,
-                "4 хуруу хөдөлгөөнгүй tap: Enter",
-                (b"\r", b"\n"),
-            )
-            results.append(Check("PHYSICAL TOUCHPAD", "PASS" if passed else "FAIL", "4-finger Enter", detail))
-    except KeyboardInterrupt:
-        print("\nЦуцлагдлаа.")
-        return 130
-    finally:
-        restore_clipboard(before_clipboard)
-
-    print()
-    for result in results:
-        color = GREEN if result.level == "PASS" else RED
-        print(f"  [{color}{result.level}{RESET}] {result.label:<22} {result.detail}")
-    failed = sum(result.level == "FAIL" for result in results)
-    print(f"\nResult: {len(results) - failed} passed, {failed} failed")
-    return 0 if failed == 0 else 1
 
 
 def hotkey_test() -> int:
@@ -840,92 +725,46 @@ def clipboard_history_checks() -> list[Check]:
     return [capacity, watcher]
 
 
-def touchpad_service_check(active: bool, gestures_enabled: bool | None, detail: str) -> Check:
-    """Classify the reader without reporting an intentional disable as a failure."""
-    if active:
-        return Check("LIVE TOUCHPAD", "PASS", "Raw touchpad reader service", "active")
-    if gestures_enabled is False:
-        return Check(
-            "LIVE TOUCHPAD",
-            "WARN",
-            "Raw touchpad reader service",
-            "inactive because raw gesture mapping is intentionally disabled",
-        )
-    return Check("LIVE TOUCHPAD", "FAIL", "Raw touchpad reader service", detail)
+def upstream_input_checks() -> list[Check]:
+    """Verify that touchpad gestures come from Caelestia/Hyprland upstream."""
+    section = "LIVE INPUT"
+    active = Path.home() / ".config" / "hypr" / "hyprland" / "gestures.lua"
+    upstream = Path.home() / ".local" / "state" / "caelestia" / "dots" / "hypr" / "hyprland" / "gestures.lua"
+    try:
+        active_text = active.read_text(encoding="utf-8")
+    except OSError as error:
+        return [Check(section, "FAIL", "Upstream gesture config", str(error))]
 
-
-def touchpad_checks() -> list[Check]:
-    section = "LIVE TOUCHPAD"
-    gestures_enabled: bool | None = None
-    state = run_command([str(TOUCHPAD_TOOL), "--list"])
-    if state.returncode:
-        gesture = Check(section, "FAIL", "Gesture state", failed_detail(state))
+    custom_markers = ("YESKO-CONTROL-CENTER/06-TOUCHPAD", "touchpad-gestures.lua", "four-finger-tap")
+    if any(marker in active_text for marker in custom_markers):
+        gesture = Check(section, "FAIL", "Upstream gesture config", "removed YCC touchpad layer is still referenced")
     else:
         try:
-            payload = json.loads(state.output)
-        except json.JSONDecodeError:
-            gesture = Check(section, "FAIL", "Gesture state", "manager returned invalid JSON")
-        else:
-            enabled = payload.get("state") == "enabled"
-            gestures_enabled = enabled
-            expected_mappings = {
-                "three_finger_swipe_left": "forward",
-                "three_finger_swipe_right": "back",
-                "three_finger_swipe_up": "copy",
-                "three_finger_swipe_down": "paste",
-                "four_finger_stationary_tap": "enter",
-            }
-            configured = (
-                payload.get("backend") == "raw touchpad event reader"
-                and payload.get("gestures") == expected_mappings
-            )
-            gesture = Check(
-                section,
-                "PASS" if enabled and configured else "WARN" if not enabled else "FAIL",
-                "Raw gesture mapping",
-                "3-finger actions and 4-finger Enter are enabled"
-                if enabled and configured
-                else "intentionally disabled or service inactive"
-                if not enabled
-                else "unexpected raw reader backend or gesture mapping",
-            )
-
-    service = run_command(["systemctl", "--user", "is-active", "touchpad-four-finger-tap.service"])
-    service_check = touchpad_service_check(
-        service.returncode == 0 and service.output == "active",
-        gestures_enabled,
-        failed_detail(service),
-    )
-
-    # The reader is a systemd user service, so it does not inherit the shell's
-    # Hyprland socket variables. Probe that exact condition without injecting
-    # a shortcut into the active application.
-    bridge_env = os.environ.copy()
-    bridge_env.pop("HYPRLAND_INSTANCE_SIGNATURE", None)
-    bridge_env.pop("WAYLAND_DISPLAY", None)
-    bridge_env["TOUCHPAD_DRY_RUN"] = "1"
-    try:
-        bridge = subprocess.run(
-            [str(TOUCHPAD_ACTION), "copy"],
-            check=False,
-            stdout=subprocess.PIPE,
-            stderr=subprocess.STDOUT,
-            text=True,
-            timeout=5,
-            env=bridge_env,
-        )
-    except (OSError, subprocess.TimeoutExpired) as error:
-        bridge_check = Check(section, "FAIL", "Gesture to Hyprland bridge", str(error))
-    else:
-        bridge_check = Check(
+            matches_upstream = active_text == upstream.read_text(encoding="utf-8")
+        except OSError:
+            matches_upstream = False
+        gesture = Check(
             section,
-            "PASS" if bridge.returncode == 0 else "FAIL",
-            "Gesture to Hyprland bridge",
-            "native action resolved the current Hyprland IPC session without dispatching"
-            if bridge.returncode == 0
-            else failed_detail(CommandResult(bridge.returncode, bridge.stdout)),
+            "PASS" if matches_upstream else "WARN",
+            "Upstream gesture config",
+            "active file matches Caelestia upstream defaults" if matches_upstream else "active file has no YCC reader, but differs from the installed upstream source",
         )
-    return [gesture, service_check, bridge_check]
+
+    user_input = Path.home() / ".config" / "caelestia" / "hypr-user.lua"
+    try:
+        text = user_input.read_text(encoding="utf-8")
+    except OSError as error:
+        return [gesture, Check(section, "WARN", "User input overrides", str(error))]
+    sensitivity = re.search(r"sensitivity\s*=\s*(-?\d+(?:\.\d+)?)", text)
+    profile = re.search(r"accel_profile\s*=\s*[\"'](flat|adaptive)[\"']", text)
+    scroll = re.search(r"scroll_factor\s*=\s*(\d+(?:\.\d+)?)", text)
+    override = Check(
+        section,
+        "PASS" if sensitivity and profile and scroll else "WARN",
+        "User input overrides",
+        f"sensitivity={sensitivity.group(1) if sensitivity else 'missing'}, accel_profile={profile.group(1) if profile else 'missing'}, scroll_factor={scroll.group(1) if scroll else 'missing'}",
+    )
+    return [gesture, override]
 
 
 def battery_auto_switch_checks() -> list[Check]:
@@ -965,7 +804,6 @@ def doctor_checks(*, full: bool = False) -> list[Check]:
     checks = [
         path_check("RUNTIME", "Dashboard launcher", DASHBOARD_TOOL, executable=True),
         path_check("RUNTIME", "Hotkey launcher", HOTKEY_TOOL, executable=True),
-        path_check("RUNTIME", "Touchpad launcher", TOUCHPAD_TOOL, executable=True),
         path_check("RUNTIME", "YouTube launcher", YTD_TOOL, executable=True),
         path_check("RUNTIME", "Battery launcher", BATTERY_TOOL, executable=True),
         path_check("RUNTIME", "DNS control launcher", DNS_TOOL, executable=True),
@@ -982,7 +820,7 @@ def doctor_checks(*, full: bool = False) -> list[Check]:
         ),
         *hyprland_checks(),
         *clipboard_history_checks(),
-        *touchpad_checks(),
+        *upstream_input_checks(),
         command_check("TOOL PROBES", "Dashboard self-test", [str(DASHBOARD_TOOL), "--self-test"]),
         command_check("TOOL PROBES", "Hotkey self-test", [str(HOTKEY_TOOL), "--self-test"]),
         command_check("TOOL PROBES", "Hotkey runtime probe", [str(HOTKEY_TOOL), "--probe"], expected="PASS"),
@@ -990,8 +828,6 @@ def doctor_checks(*, full: bool = False) -> list[Check]:
         command_check("TOOL PROBES", "Native Hyprland IPC self-test", [str(HYPRLAND_IPC_TOOL), "--self-test"]),
         command_check("TOOL PROBES", "Native Hyprland IPC probe", [str(HYPRLAND_IPC_TOOL), "probe"], expected="PASS"),
         command_check("TOOL PROBES", "Native Hyprland IPC latency", [str(HYPRLAND_IPC_TOOL), "latency-probe"], expected="PASS"),
-        command_check("TOOL PROBES", "Touchpad self-test", [str(TOUCHPAD_TOOL), "--self-test"]),
-        command_check("TOOL PROBES", "Raw touchpad reader self-test", [str(FOUR_FINGER_TOOL), "--self-test"]),
         command_check("TOOL PROBES", "YouTube self-test", [str(YTD_TOOL), "--self-test"], expected="PASS"),
         command_check("TOOL PROBES", "YouTube dependencies", [str(YTD_TOOL), "--check"], expected="dependencies: ok"),
         command_check("TOOL PROBES", "Battery hardware read", [str(BATTERY_TOOL), "status"], expected="thresholds:"),
@@ -1072,9 +908,6 @@ def self_test() -> int:
     assert DNS_TOOL.name == "dnsctl"
     assert WALLPAPER_TOOL.name == "caelestia-reapply-wallpaper-loop"
     assert FLOATING_LYRICS_STATE.name == "floating-lyrics.json"
-    assert TOUCHPAD_TOOL.name == "tpg"
-    assert TOUCHPAD_ACTION.name == "touchpad-action"
-    assert FOUR_FINGER_TOOL.name == "four-finger-tap"
     assert TEXT_HOTKEY_RUNNER.name == "text-hotkey"
     assert DASHBOARD_BRANDING.name == "branding.py"
     assert PET_POSES_DIR.name == "poses"
@@ -1107,8 +940,6 @@ def main() -> int:
             rest = rest[1:]
         checks = doctor_checks(full="--full" in args[1:])
         return run_ai_helper(checks, question=" ".join(rest), provider=provider, full="--full" in args[1:])
-    if args == ["--touchpad-test"]:
-        return touchpad_test()
     if args == ["--hotkey-test"]:
         return hotkey_test()
     if (
@@ -1136,7 +967,7 @@ def main() -> int:
     if not args:
         return doctor()
     print(
-        "usage: doc [--self-test|--full|--json [--full]|--ai [codex|gemini|hermes] [question] |--touchpad-test|--hotkey-test]",
+        "usage: doc [--self-test|--full|--json [--full]|--ai [codex|gemini|hermes] [question] |--hotkey-test]",
         file=sys.stderr,
     )
     return 2

@@ -12,7 +12,6 @@ WORKSPACE = ROOT.parent
 MENU_SCREENS = {
     ROOT / "src" / "yesko_dashboard" / "dashboard.py": "BATTERY-CONTROL",
     WORKSPACE / "05-HOTKEY-TO-TEXT" / "lib" / "yesko" / "hotkey.py": "HOTKEY-TO-TEXT",
-    WORKSPACE / "06-TOUCHPAD-GESTURES" / "lib" / "touchpad_gestures.py": "TOUCHPAD-GESTURES",
     WORKSPACE / "09-YOUTUBE-DOWNLOADER" / "bin" / "ytd": "YOUTUBE-DOWNLOADER",
 }
 
@@ -27,7 +26,6 @@ for path in (
     ROOT / "src" / "yesko_dashboard" / "dashboard.py",
     ROOT / "src" / "yesko_dashboard" / "standalone.py",
     WORKSPACE / "05-HOTKEY-TO-TEXT" / "lib" / "yesko" / "hotkey.py",
-    WORKSPACE / "06-TOUCHPAD-GESTURES" / "lib" / "touchpad_gestures.py",
 ):
     source = path.read_text(encoding="utf-8")
     if 'self.write("\\x1b[H" + "\\r\\n".join' in source or 'write("\\x1b[H" + "\\r\\n".join' in source:

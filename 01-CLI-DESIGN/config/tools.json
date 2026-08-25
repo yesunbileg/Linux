@@ -9,15 +9,6 @@
     "route": "terminal_hotkeys"
   },
   {
-    "shortcut": "2",
-    "title": "TOUCHPAD-GESTURES",
-    "command": "tpg",
-    "description": "Touchpad gesture тохируулга",
-    "emoji": "🖐️",
-    "section": "tool",
-    "route": "touchpad_gestures"
-  },
-  {
     "shortcut": "3",
     "title": "YOUTUBE-DOWNLOADER",
     "command": "ytd",

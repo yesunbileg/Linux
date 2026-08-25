@@ -104,7 +104,7 @@ def _status_human_summary(payload: Mapping[str, Any]) -> str:
     if module == "hotkeys":
         return f"{int(payload.get('count', 0))} text shortcuts ready." if payload.get("enabled") else "Text shortcuts are off."
     if module == "touchpad":
-        return "Touchpad gestures are ready." if payload.get("enabled") else "Touchpad gestures are off."
+        return "Caelestia/Hyprland input settings are ready."
     if module == "media":
         return "Floating lyrics are visible." if payload.get("floating_visible") else "Floating lyrics are hidden."
     if module == "downloads":
@@ -259,23 +259,42 @@ def hotkeys_status() -> dict[str, Any]:
 
 
 def touchpad_status() -> dict[str, Any]:
-    payload = _status_from_command("touchpad", [_command("touchpad"), "--list"])
-    try:
-        detail = json.loads(payload["output"])
-    except json.JSONDecodeError:
-        detail = {}
-    payload.update(detail=detail, enabled=detail.get("state") == "enabled")
     user_lua = Path.home() / ".config" / "caelestia" / "hypr-user.lua"
-    lua_text = user_lua.read_text(encoding="utf-8") if user_lua.exists() else ""
+    try:
+        lua_text = user_lua.read_text(encoding="utf-8")
+    except OSError as error:
+        return {"ok": False, "module": "touchpad", "action": "status", "state": "error",
+                "health": "fail", "error": f"Hyprland user configuration could not be read: {error}",
+                "updated_at": utc_now()}
     sensitivity = re.search(r"sensitivity\s*=\s*(-?\d+(?:\.\d+)?)", lua_text)
     profile = re.search(r"accel_profile\s*=\s*[\"'](flat|adaptive)[\"']", lua_text)
     scroll_factor = re.search(r"scroll_factor\s*=\s*(\d+(?:\.\d+)?)", lua_text)
+    gestures = Path.home() / ".config" / "hypr" / "hyprland" / "gestures.lua"
+    try:
+        gestures_text = gestures.read_text(encoding="utf-8")
+    except OSError:
+        gestures_text = ""
+    custom_markers = ("YESKO-CONTROL-CENTER/06-TOUCHPAD", "touchpad-gestures.lua", "four-finger-tap")
+    custom_layer_present = any(marker in gestures_text for marker in custom_markers)
+    payload = {
+        "ok": not custom_layer_present,
+        "module": "touchpad",
+        "action": "status",
+        "state": "error" if custom_layer_present else "ready",
+        "health": "fail" if custom_layer_present else "pass",
+        "enabled": True,
+        "gesture_source": "caelestia/Hyprland upstream",
+        "custom_layer_present": custom_layer_present,
+        "updated_at": utc_now(),
+    }
     payload["pointer"] = {
         "sensitivity": float(sensitivity.group(1)) if sensitivity else 1.0,
         "accel_profile": profile.group(1) if profile else "flat",
         "adaptive": profile.group(1) == "adaptive" if profile else False,
         "scroll_factor": float(scroll_factor.group(1)) if scroll_factor else 0.3,
     }
+    if custom_layer_present:
+        payload["error"] = "A removed YCC touchpad layer is still referenced by Hyprland gestures."
     return payload
 
 
@@ -1023,9 +1042,7 @@ def _action_raw(module: str, name: str, params: Mapping[str, str], *, auth_stdin
         return _set_hotkeys_enabled(name == "enable")
     if module == "hotkeys" and name in {"regenerate", "probe"}:
         command = [_command("hotkeys"), f"--{name}"]
-    elif module == "touchpad" and name in {"enable", "disable"}:
-        command = [_command("touchpad"), f"--{name}"]
-    elif module == "touchpad" and name == "pointer_set":
+    if module == "touchpad" and name == "pointer_set":
         try:
             sensitivity = float(params.get("sensitivity", "0"))
         except ValueError as error:
@@ -1091,14 +1108,6 @@ def _action_raw(module: str, name: str, params: Mapping[str, str], *, auth_stdin
         return download_probe(params.get("url", ""))
     elif module == "downloads" and name == "resolve_now_playing":
         return resolve_now_playing(params.get("title", ""), params.get("artist", ""), params.get("duration_ms", "0"))
-    elif module == "touchpad" and name == "calibrate":
-        terminal = shutil.which("foot") or shutil.which("kitty")
-        if not terminal:
-            raise ControlError("no supported terminal is available")
-        args = [terminal, "-e", _command("touchpad"), "calibrate"] if Path(terminal).name == "foot" else [terminal, _command("touchpad"), "calibrate"]
-        subprocess.Popen(args, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
-                         stderr=subprocess.DEVNULL, start_new_session=True)
-        return {"ok": True, "module": module, "action": name, "state": "success", "output": "Touchpad calibration opened", "updated_at": utc_now()}
     elif module == "tools" and name == "frame_list":
         return frame_list(params.get("source", ""))
     elif module == "tools" and name == "syncthing":
@@ -1183,8 +1192,6 @@ def task_command(module: str, name: str, params: Mapping[str, str]) -> list[str]
         return [_command("downloader"), "--mode", mode, "--extras", extras, "--output", str(Path(output).expanduser()), "--yes", url]
     if module == "health" and name == "full":
         return [_command("doctor"), "--full"]
-    if module == "health" and name == "touchpad":
-        return [_command("touchpad"), "--self-test"]
     if module == "health" and name == "hotkeys":
         return [_command("hotkeys"), "--probe"]
     raise ControlError(f"unsupported task: {module}/{name}")

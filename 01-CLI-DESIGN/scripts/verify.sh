@@ -6,7 +6,6 @@ ROOT="$(cd "$(dirname "$(readlink -f -- "${BASH_SOURCE[0]}")")/.." && pwd)"
 WORKSPACE_ROOT="$(cd "$ROOT/.." && pwd)"
 
 "$WORKSPACE_ROOT/07-YESKO-RUNTIME/scripts/build-hyprland-ipc"
-"$WORKSPACE_ROOT/06-TOUCHPAD-GESTURES/scripts/build-four-finger-tap"
 
 python3 "$ROOT/tests/verify_structure.py"
 python3 "$ROOT/tests/test_shared_ui.py"
@@ -36,8 +35,6 @@ bash -n \
   "$WORKSPACE_ROOT/05-HOTKEY-TO-TEXT/bin/thk" \
   "$WORKSPACE_ROOT/05-HOTKEY-TO-TEXT/bin/text-hotkey" \
   "$WORKSPACE_ROOT/05-HOTKEY-TO-TEXT/bin/cliphist-store-filter" \
-  "$WORKSPACE_ROOT/06-TOUCHPAD-GESTURES/bin/tpg" \
-  "$WORKSPACE_ROOT/06-TOUCHPAD-GESTURES/bin/touchpad-action" \
   "$WORKSPACE_ROOT/10-BATTERY-CONTROL/bin/bat" \
   "$WORKSPACE_ROOT/12-DNS-NETWORK-CONTROL/bin/dnsctl" \
   "$WORKSPACE_ROOT/14-WALLPAPER-CONTROL/bin/caelestia-reapply-wallpaper-loop"
@@ -46,16 +43,6 @@ bash -n \
 "$WORKSPACE_ROOT/07-YESKO-RUNTIME/bin/yesko-hypr-ipc" --self-test
 "$WORKSPACE_ROOT/05-HOTKEY-TO-TEXT/bin/thk" --self-test
 "$WORKSPACE_ROOT/05-HOTKEY-TO-TEXT/bin/text-hotkey" --self-test
-"$WORKSPACE_ROOT/06-TOUCHPAD-GESTURES/bin/tpg" --self-test
-"$WORKSPACE_ROOT/06-TOUCHPAD-GESTURES/bin/tpg" --list | grep -F '"four_finger_tap"'
-"$WORKSPACE_ROOT/06-TOUCHPAD-GESTURES/scripts/build-four-finger-tap"
-"$WORKSPACE_ROOT/06-TOUCHPAD-GESTURES/bin/four-finger-tap" --self-test
-TOUCHPAD_DRY_RUN=1 TOUCHPAD_ACTIVE_CLASS=foot \
-  "$WORKSPACE_ROOT/06-TOUCHPAD-GESTURES/bin/touchpad-action" copy | grep -Fx 'CTRL SHIFT,C'
-TOUCHPAD_DRY_RUN=1 TOUCHPAD_ACTIVE_CLASS=google-chrome \
-  "$WORKSPACE_ROOT/06-TOUCHPAD-GESTURES/bin/touchpad-action" paste | grep -Fx 'CTRL,V'
-TOUCHPAD_DRY_RUN=1 \
-  "$WORKSPACE_ROOT/06-TOUCHPAD-GESTURES/bin/touchpad-action" enter | grep -Fx ',Return'
 "$WORKSPACE_ROOT/09-YOUTUBE-DOWNLOADER/bin/ytd" --self-test
 "$WORKSPACE_ROOT/11-SYSTEM-DOCTOR/bin/doc" --self-test
 "$WORKSPACE_ROOT/12-DNS-NETWORK-CONTROL/bin/dnsctl" --self-test

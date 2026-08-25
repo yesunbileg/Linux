@@ -15,18 +15,13 @@ Item {
     property real pointerValue: Math.max(0, Math.min(1, (Number(backend.moduleData("touchpad").pointer?.sensitivity ?? backend.formValue("pointer", "sensitivity", "0.30")) + 1) / 2))
     property real scrollValue: Math.max(0, Math.min(1, (Number(backend.moduleData("touchpad").pointer?.scroll_factor ?? backend.formValue("pointer", "scroll_factor", "0.30")) - 0.1) / 1.9))
     readonly property bool adaptivePointer: backend.formValue("pointer", "profile", backend.moduleData("touchpad").pointer?.accel_profile ?? "adaptive") === "adaptive"
-    property bool gesturesOverrideValid
-    property bool gesturesOverride
     property var pendingPointer: null
     property var pendingScroll: null
     property var pendingProfile: null
-    property var pendingGesture: null
     property string activeKind
     readonly property bool pointerPending: activeKind === "pointer" || pendingPointer !== null
     readonly property bool scrollPending: activeKind === "scroll" || pendingScroll !== null
     readonly property bool profilePending: activeKind === "profile" || pendingProfile !== null
-    readonly property bool gesturePending: activeKind === "gesture" || pendingGesture !== null
-    readonly property bool gesturesEnabled: gesturesOverrideValid ? gesturesOverride : backend.moduleData("touchpad").enabled === true
 
     implicitWidth: 620
     implicitHeight: dockLayout.implicitHeight
@@ -47,16 +42,10 @@ Item {
         backend.setFormValue("pointer", "profile", profile);
         enqueue("profile", { profile, sensitivity: backend.formValue("pointer", "sensitivity", "0.30") });
     }
-    function toggleGestures(): void {
-        gesturesOverride = !gesturesEnabled;
-        gesturesOverrideValid = true;
-        enqueue("gesture", { enabled: gesturesOverride });
-    }
     function enqueue(kind: string, values: var): void {
         if (kind === "pointer") pendingPointer = values;
         else if (kind === "scroll") pendingScroll = values;
         else if (kind === "profile") pendingProfile = values;
-        else pendingGesture = values;
         dispatchNext();
     }
     function dispatchNext(): void {
@@ -76,18 +65,10 @@ Item {
             activeKind = "profile";
             backend.runAction("touchpad", "pointer_set", values); return;
         }
-        if (pendingGesture !== null) {
-            const values = pendingGesture; pendingGesture = null;
-            activeKind = "gesture";
-            backend.runAction("touchpad", values.enabled ? "enable" : "disable", {});
-        }
     }
 
     Connections {
         target: root.backend
-        function onStatusDataChanged(): void {
-            if (root.backend.statusModule === "touchpad") root.gesturesOverrideValid = false;
-        }
         function onOperationFinished(): void {
             root.activeKind = "";
             root.dispatchNext();
@@ -125,7 +106,7 @@ Item {
                     Layout.fillWidth: true
                     implicitHeight: Tokens.padding.medium * 2
                     value: root.scrollValue
-                    enabled: !root.scrollPending && root.gesturesEnabled
+                    enabled: !root.scrollPending
                     interactionOnMove: false
                     activeFocusOnTab: true
                     Accessible.name: "Scroll speed"
@@ -134,23 +115,6 @@ Item {
                     Keys.onLeftPressed: event => { root.setScroll(root.scrollValue - 0.026315); event.accepted = true; }
                     Keys.onRightPressed: event => { root.setScroll(root.scrollValue + 0.026315); event.accepted = true; }
                 }
-            }
-            IconButton {
-                id: gesturesButton
-                icon: root.gesturesEnabled ? "swipe" : "touch_app"
-                type: IconButton.Tonal
-                isToggle: true
-                checked: root.gesturesEnabled
-                disabled: root.gesturePending
-                activeFocusOnTab: true
-                Accessible.role: Accessible.Button
-                Accessible.name: root.gesturesEnabled ? "Touchpad gestures enabled" : "Touchpad gestures disabled"
-                Accessible.description: "Toggle touchpad gestures"
-                ToolTip.visible: hovered
-                ToolTip.text: root.gesturesEnabled ? "Disable touchpad gestures" : "Enable touchpad gestures"
-                onClicked: root.toggleGestures()
-                Keys.onSpacePressed: event => { root.toggleGestures(); event.accepted = true; }
-                Keys.onReturnPressed: event => { root.toggleGestures(); event.accepted = true; }
             }
         }
 

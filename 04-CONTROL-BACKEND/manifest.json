@@ -26,7 +26,6 @@
   "commands": {
     "hotkeys": "../05-HOTKEY-TO-TEXT/bin/thk",
     "hotkey_module": "../05-HOTKEY-TO-TEXT/lib/yesko/hotkey.py",
-    "touchpad": "../06-TOUCHPAD-GESTURES/bin/tpg",
     "downloader": "../09-YOUTUBE-DOWNLOADER/bin/ytd",
     "battery": "../10-BATTERY-CONTROL/bin/bat",
     "dns": "../12-DNS-NETWORK-CONTROL/bin/dnsctl",

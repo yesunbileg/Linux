@@ -9,8 +9,8 @@ heavy `systeminfo` query per press. The resolver falls back to live discovery
 only when that cache is missing or stale.
 
 `yesko-hypr-ipc` and `src/hyprland_ipc.c` send bounded requests directly to
-Hyprland's Unix socket. Hotkeys use the small one-shot command; the resident
-touchpad reader links the same client and creates no child process per gesture.
+Hyprland's Unix socket. Hotkeys use the small one-shot command; gesture handling
+stays in the current Caelestia/Hyprland configuration.
 
 The project does not run a daemon, poll in the background, or keep an extra
 idle process alive.

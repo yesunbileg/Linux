@@ -123,7 +123,7 @@ int main(int argc, char **argv) {
     if (yesko_hypr_action(
             &session,
             argv[2],
-            getenv("TOUCHPAD_ACTIVE_CLASS"),
+            getenv("YESKO_ACTIVE_CLASS"),
             dry_run,
             output,
             sizeof(output),

@@ -41,8 +41,8 @@ routing_calls: list[str] = []
 routing.caelestia_menu = lambda: routing_calls.append("caelestia")
 routing.open_syncthing_web_gui = lambda: routing_calls.append("syncthing")
 
+routing.open_option(4)
 routing.open_option(5)
-routing.open_option(6)
 
 assert routing_calls == ["caelestia", "syncthing"]
 

@@ -13,7 +13,6 @@ required_children = (
     "03-SCREEN-TO-TEXT",
     "08-SYNCTHING-MANAGER",
     "05-HOTKEY-TO-TEXT",
-    "06-TOUCHPAD-GESTURES",
     "09-YOUTUBE-DOWNLOADER",
     "10-BATTERY-CONTROL",
     "11-SYSTEM-DOCTOR",
@@ -53,7 +52,6 @@ if (WORKSPACE_ROOT / "AI").exists():
 
 terminal_hotkeys = WORKSPACE_ROOT / "05-HOTKEY-TO-TEXT"
 screen_to_text = WORKSPACE_ROOT / "03-SCREEN-TO-TEXT"
-touchpad_gestures = WORKSPACE_ROOT / "06-TOUCHPAD-GESTURES"
 yesko_runtime = WORKSPACE_ROOT / "07-YESKO-RUNTIME"
 caelestia_control = WORKSPACE_ROOT / "13-CAELESTIA-CONTROL"
 calculator = WORKSPACE_ROOT / "15-CALCULATOR"
@@ -93,19 +91,6 @@ required = (
     terminal_hotkeys / "bin" / "text-hotkey",
     terminal_hotkeys / "lib" / "yesko" / "hotkey.py",
     terminal_hotkeys / "hypr" / "text-hotkeys.lua",
-    touchpad_gestures / "bin" / "tpg",
-    touchpad_gestures / "bin" / "touchpad-action",
-    touchpad_gestures / "src" / "four_finger_tap.c",
-    touchpad_gestures / "scripts" / "build-four-finger-tap",
-    touchpad_gestures / "systemd" / "touchpad-four-finger-tap.service",
-    touchpad_gestures / "config" / "runtime-templates" / "touchpad-enabled.conf",
-    touchpad_gestures / "config" / "runtime-templates" / "touchpad-disabled.conf",
-    touchpad_gestures / "config" / "runtime" / "touchpad-gestures.conf",
-    touchpad_gestures / "config" / "runtime-templates" / "touchpad-enabled.lua",
-    touchpad_gestures / "config" / "runtime-templates" / "touchpad-disabled.lua",
-    touchpad_gestures / "config" / "runtime" / "touchpad-gestures.lua",
-    touchpad_gestures / "config" / "runtime" / "four-finger-tap.conf",
-    touchpad_gestures / "lib" / "touchpad_gestures.py",
     WORKSPACE_ROOT / "09-YOUTUBE-DOWNLOADER" / "bin" / "ytd",
     WORKSPACE_ROOT / "10-BATTERY-CONTROL" / "bin" / "bat",
     WORKSPACE_ROOT / "11-SYSTEM-DOCTOR" / "bin" / "doc",
@@ -177,7 +162,6 @@ for path in (
     ROOT / "src" / "yesko_dashboard" / "services" / "audio.py",
     ROOT / "src" / "yesko_dashboard" / "services" / "launcher.py",
     terminal_hotkeys / "lib" / "yesko" / "hotkey.py",
-    touchpad_gestures / "lib" / "touchpad_gestures.py",
     WORKSPACE_ROOT / "09-YOUTUBE-DOWNLOADER" / "bin" / "ytd",
     WORKSPACE_ROOT / "11-SYSTEM-DOCTOR" / "bin" / "doc",
 ):
@@ -241,21 +225,6 @@ if "07-YESKO-RUNTIME/lib/hyprland-session.sh" not in dashboard_session_shim:
 if "07-YESKO-RUNTIME/lib/hyprland-session.sh" not in hotkey_runner:
     raise SystemExit("HOTKEY-TO-TEXT does not use the shared session cache")
 
-touchpad_action = (touchpad_gestures / "bin" / "touchpad-action").read_text(
-    encoding="utf-8"
-)
-if '--action "$action"' not in touchpad_action or "hyprctl" in touchpad_action:
-    raise SystemExit("Touchpad compatibility action does not delegate to native dispatch")
-
-touchpad_reader = (touchpad_gestures / "src" / "four_finger_tap.c").read_text(
-    encoding="utf-8"
-)
-for forbidden in ("fork()", "execl(", "waitpid("):
-    if forbidden in touchpad_reader:
-        raise SystemExit(f"Raw gesture hot path still creates a child process: {forbidden}")
-if "yesko_hypr_action" not in touchpad_reader:
-    raise SystemExit("Raw gesture reader does not dispatch through native Hyprland IPC")
-
 for token in (
     "07-YESKO-RUNTIME",
     "session-environment.lua",
@@ -265,8 +234,8 @@ for token in (
     if token not in installer:
         raise SystemExit(f"Installer lacks shared runtime integration: {token}")
 
-if 'TOUCHPAD_CONFIG="$WORKSPACE_ROOT/06-TOUCHPAD-GESTURES/config/runtime/' not in installer:
-    raise SystemExit("Installer must use the project touchpad runtime state")
+if "touchpad-four-finger-tap.service" not in installer:
+    raise SystemExit("Installer must clean the removed touchpad service")
 
 dashboard = (ROOT / "src" / "yesko_dashboard" / "dashboard.py").read_text(
     encoding="utf-8"
@@ -289,7 +258,6 @@ if path_config["projects"]["calculator"] != "15-CALCULATOR":
     raise SystemExit("CALCULATOR is missing from the central path config")
 expected_routes = [
     "terminal_hotkeys",
-    "touchpad_gestures",
     "youtube_downloader",
     "battery_control",
     "dns_network_control",
@@ -302,7 +270,6 @@ if [entry["route"] for entry in tool_registry] != expected_routes:
 for token in (
     "TERMINAL-DASHBOARD",
     "HOTKEY-TO-TEXT",
-    "TOUCHPAD-GESTURES",
     "YOUTUBE-DOWNLOADER",
     "BATTERY-CONTROL",
     "SYSTEM-DOCTOR",
@@ -328,7 +295,6 @@ for token in (
 
 for token in (
     '"thk"',
-    '"tpg"',
     '"ytd"',
     '"bat"',
     '"dnsctl"',
@@ -358,25 +324,10 @@ if "MODULES_DIR" in dashboard:
 
 for component_source in (
     terminal_hotkeys / "lib" / "yesko" / "hotkey.py",
-    touchpad_gestures / "lib" / "touchpad_gestures.py",
     WORKSPACE_ROOT / "09-YOUTUBE-DOWNLOADER" / "bin" / "ytd",
 ):
     if "yesko_dashboard.branding" not in component_source.read_text(encoding="utf-8"):
         raise SystemExit(f"Component does not reuse Dashboard branding: {component_source}")
-
-four_finger_tap = (touchpad_gestures / "src" / "four_finger_tap.c").read_text(
-    encoding="utf-8"
-)
-for token in (
-    "MAX_TAP_NS",
-    "ABS_MT_SLOT",
-    "four-finger-tap",
-    "four-finger-tap.conf",
-    "--capture",
-    "poll(",
-):
-    if token not in four_finger_tap:
-        raise SystemExit(f"Missing four-finger tap behavior: {token}")
 
 if "PET_FRAMES" in dashboard or "PET_GLYPHS" in dashboard:
     raise SystemExit("Dashboard still contains the legacy ANSI pet")
@@ -395,7 +346,7 @@ for token in ("kitten", "icat", "YESKO_PET_DISABLE", "KittyPet"):
 
 print("PASS: YESKO Control Center sibling project structure")
 print("PASS: legacy workspace folders absent")
-print("PASS: project-local touchpad runtime state")
+print("PASS: Caelestia/Hyprland owns touchpad gestures")
 print("PASS: canonical Dashboard names and CLI commands")
 print("PASS: Syncthing is an external Web GUI portal")
 print("PASS: event-driven Kitty PNG pet assets")

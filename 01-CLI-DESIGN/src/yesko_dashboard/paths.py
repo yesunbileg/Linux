@@ -54,7 +54,6 @@ def tool_path(name: str) -> Path:
 
 
 TEXT_HOTKEYS_PROJECT = project_path("terminal_hotkeys")
-TOUCHPAD_PROJECT = project_path("touchpad_gestures")
 YOUTUBE_DOWNLOADER_PROJECT = project_path("youtube_downloader")
 BATTERY_PROJECT = project_path("battery_control")
 SYSTEM_DOCTOR_PROJECT = project_path("system_doctor")
@@ -64,7 +63,6 @@ WALLPAPER_CONTROL_PROJECT = project_path("wallpaper_control")
 YESKO_RUNTIME_PROJECT = project_path("yesko_runtime")
 
 HOTKEY_MODULE = tool_path("hotkey_module")
-TOUCHPAD_TOOL = tool_path("touchpad")
 YT_TOOL = tool_path("youtube_downloader")
 BATTERY_TOOL = tool_path("battery")
 DOCTOR_TOOL = tool_path("system_doctor")

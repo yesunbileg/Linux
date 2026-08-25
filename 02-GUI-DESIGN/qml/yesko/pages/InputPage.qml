@@ -135,8 +135,7 @@ PageBase {
             onTriggered: root.backend.runAction("tools", "screen_to_text", {})
         }
         ActionRow { first: !root.screenToTextAvailable; label: "Rebuild hotkeys"; description: "Refresh keyboard shortcuts"; icon: "refresh"; buttonText: "Rebuild"; actionEnabled: !root.backend.busy; onTriggered: root.backend.runAction("hotkeys", "regenerate", {}) }
-        ActionRow { label: "Safe hotkey test"; description: "Check without inserting text"; icon: "troubleshoot"; buttonText: "Test"; actionEnabled: !root.backend.busy; onTriggered: root.backend.runAction("hotkeys", "probe", {}) }
-        ActionRow { last: true; label: "Calibrate touchpad"; description: "Open guided gesture calibration"; icon: "tune"; buttonText: "Calibrate"; actionEnabled: !root.backend.busy; onTriggered: root.backend.runAction("touchpad", "calibrate", {}) }
+        ActionRow { last: true; label: "Safe hotkey test"; description: "Check without inserting text"; icon: "troubleshoot"; buttonText: "Test"; actionEnabled: !root.backend.busy; onTriggered: root.backend.runAction("hotkeys", "probe", {}) }
 
         OutputCard { backend: root.backend; moduleName: "hotkeys" }
         OutputCard { backend: root.backend; moduleName: "tools"; successText: "Screen to Text capture started" }

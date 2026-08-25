@@ -98,96 +98,29 @@ if [[ -f "$LEGACY_HOTKEY_PARENT" ]] && grep -Fxq "$LEGACY_HOTKEY_SOURCE" "$LEGAC
   mv "$temporary_config" "$LEGACY_HOTKEY_PARENT"
 fi
 
-safe_link "$WORKSPACE_ROOT/06-TOUCHPAD-GESTURES/bin/tpg" \
-  "$HOME/.local/bin/tpg"
-
-safe_link "$WORKSPACE_ROOT/06-TOUCHPAD-GESTURES/bin/touchpad-action" \
-  "$HOME/.local/bin/touchpad-action"
-
-"$WORKSPACE_ROOT/06-TOUCHPAD-GESTURES/scripts/build-four-finger-tap"
-
-safe_link "$WORKSPACE_ROOT/06-TOUCHPAD-GESTURES/bin/four-finger-tap" \
-  "$HOME/.local/bin/touchpad-four-finger-tap"
-
-FOUR_FINGER_UNIT_SOURCE="$WORKSPACE_ROOT/06-TOUCHPAD-GESTURES/systemd/touchpad-four-finger-tap.service"
 FOUR_FINGER_UNIT_TARGET="$HOME/.config/systemd/user/touchpad-four-finger-tap.service"
-if [[ -e "$FOUR_FINGER_UNIT_TARGET" && ! -L "$FOUR_FINGER_UNIT_TARGET" ]] && \
-  ! cmp -s "$FOUR_FINGER_UNIT_SOURCE" "$FOUR_FINGER_UNIT_TARGET"; then
-  if ! grep -Fxq '# TERMINAL-DASHBOARD-MANAGED' "$FOUR_FINGER_UNIT_TARGET"; then
-    printf 'Refusing to replace custom systemd unit: %s\n' "$FOUR_FINGER_UNIT_TARGET" >&2
-    exit 76
-  fi
-fi
-mkdir -p "$(dirname "$FOUR_FINGER_UNIT_TARGET")"
-rm -f -- "$FOUR_FINGER_UNIT_TARGET"
-cp "$FOUR_FINGER_UNIT_SOURCE" "$FOUR_FINGER_UNIT_TARGET"
+# The touchpad is owned by Caelestia/Hyprland upstream now. Remove only the
+# old YCC integration points; the current upstream gesture file and the user
+# input overrides (sensitivity/acceleration/scroll factor) remain untouched.
+systemctl --user disable --now touchpad-four-finger-tap.service >/dev/null 2>&1 || true
+systemctl --user daemon-reload >/dev/null 2>&1 || true
+rm -f -- \
+  "$HOME/.local/bin/tpg" \
+  "$HOME/.local/bin/touchpad-action" \
+  "$HOME/.local/bin/touchpad-four-finger-tap" \
+  "$FOUR_FINGER_UNIT_TARGET" \
+  "$HOME/.config/hypr/hyprland/yesko-touchpad-gestures.conf"
 
-TOUCHPAD_CONFIG="$WORKSPACE_ROOT/06-TOUCHPAD-GESTURES/config/runtime/touchpad-gestures.conf"
-TOUCHPAD_TEMPLATE="$WORKSPACE_ROOT/06-TOUCHPAD-GESTURES/config/runtime-templates/touchpad-enabled.conf"
-LEGACY_TOUCHPAD_CONFIG="$HOME/.config/hypr/hyprland/yesko-touchpad-gestures.conf"
-GESTURES_CONFIG="$HOME/.config/hypr/hyprland/gestures.conf"
-SOURCE_LINE="source = $TOUCHPAD_CONFIG"
-USE_LUA_GESTURES=0
-YESKO_HYPRLAND_CONFIG_PROVIDER=plain
-if hyprctl systeminfo 2>/dev/null | grep -Fq 'configProvider: lua'; then
-  USE_LUA_GESTURES=1
-  YESKO_HYPRLAND_CONFIG_PROVIDER=lua
-  TOUCHPAD_CONFIG="$WORKSPACE_ROOT/06-TOUCHPAD-GESTURES/config/runtime/touchpad-gestures.lua"
-  TOUCHPAD_TEMPLATE="$WORKSPACE_ROOT/06-TOUCHPAD-GESTURES/config/runtime-templates/touchpad-enabled.lua"
-  GESTURES_CONFIG="$HOME/.config/hypr/hyprland/gestures.lua"
-  SOURCE_LINE="dofile(\"$TOUCHPAD_CONFIG\")"
-fi
-export YESKO_HYPRLAND_CONFIG_PROVIDER
-LEGACY_SOURCE_LINE="source = ~/.config/hypr/hyprland/yesko-touchpad-gestures.conf"
-PREVIOUS_SOURCE_LINE="source = $WORKSPACE_ROOT/05-HOTKEY-TO-TEXT/config/runtime/touchpad-gestures.conf"
-LEGACY_DASHBOARD_SOURCE_LINE="source = /mnt/work/PROJECTS/YESKO-Dashboard/Text-Hotkeys/config/runtime/yesko-touchpad-gestures.conf"
-MOVED_WORKSPACE_SOURCE_LINE="source = $WORKSPACE_ROOT/CLI/TOUCHPAD-GESTURES/config/runtime/touchpad-gestures.conf"
-MOVED_WORKSPACE_LUA_SOURCE_LINE="dofile(\"$WORKSPACE_ROOT/CLI/TOUCHPAD-GESTURES/config/runtime/touchpad-gestures.lua\")"
-RENAMED_WORKSPACE_SOURCE_LINE="source = $WORKSPACE_ROOT/TOUCHPAD-GESTURES/config/runtime/touchpad-gestures.conf"
-RENAMED_WORKSPACE_LUA_SOURCE_LINE="dofile(\"$WORKSPACE_ROOT/TOUCHPAD-GESTURES/config/runtime/touchpad-gestures.lua\")"
-
-mkdir -p "$(dirname "$TOUCHPAD_CONFIG")"
-if [[ ! -e "$TOUCHPAD_CONFIG" && ! -L "$TOUCHPAD_CONFIG" ]]; then
-  if [[ "$USE_LUA_GESTURES" == 0 && -f "$LEGACY_TOUCHPAD_CONFIG" ]]; then
-    cp "$LEGACY_TOUCHPAD_CONFIG" "$TOUCHPAD_CONFIG"
-  else
-    cp "$TOUCHPAD_TEMPLATE" "$TOUCHPAD_CONFIG"
-  fi
-fi
-
-if [[ ! -f "$GESTURES_CONFIG" ]]; then
-  printf 'Missing Hyprland gestures config: %s\n' "$GESTURES_CONFIG" >&2
-  exit 74
-fi
-
-for stale_config in \
-  "$GESTURES_CONFIG" \
-  "$HOME/.config/hypr/hyprland/gestures.conf" \
-  "$HOME/.config/hypr/hyprland/gestures.lua"; do
-  [[ -f "$stale_config" ]] || continue
-  for stale_source in \
-    "$LEGACY_SOURCE_LINE" \
-    "$PREVIOUS_SOURCE_LINE" \
-    "$LEGACY_DASHBOARD_SOURCE_LINE" \
-    "$MOVED_WORKSPACE_SOURCE_LINE" \
-    "$MOVED_WORKSPACE_LUA_SOURCE_LINE" \
-    "$RENAMED_WORKSPACE_SOURCE_LINE" \
-    "$RENAMED_WORKSPACE_LUA_SOURCE_LINE"; do
-    if ! grep -Fxq "$stale_source" "$stale_config"; then
-      continue
-    fi
-    temporary_config="$(mktemp "$(dirname "$stale_config")/.terminal-dashboard-gestures.XXXXXX")"
-    awk -v source="$stale_source" '$0 != source' "$stale_config" > "$temporary_config"
-    chmod --reference="$stale_config" "$temporary_config"
-    mv "$temporary_config" "$stale_config"
-  done
+for gestures_config in \
+  "$HOME/.config/hypr/hyprland/gestures.lua" \
+  "$HOME/.config/hypr/hyprland/gestures.conf"; do
+  [[ -f "$gestures_config" ]] || continue
+  temporary_config="$(mktemp "$(dirname "$gestures_config")/.yesko-touchpad-cleanup.XXXXXX")"
+  awk '!/YESKO-CONTROL-CENTER\/06-TOUCHPAD-GESTURES/ && !/touchpad-gestures\.(lua|conf)/ && !/Project-local three-finger navigation/' \
+    "$gestures_config" > "$temporary_config"
+  chmod --reference="$gestures_config" "$temporary_config"
+  mv "$temporary_config" "$gestures_config"
 done
-
-if ! grep -Fxq "$SOURCE_LINE" "$GESTURES_CONFIG"; then
-  printf '\n%s\n' "$SOURCE_LINE" >> "$GESTURES_CONFIG"
-fi
-
-rm -f -- "$LEGACY_TOUCHPAD_CONFIG"
 
 safe_link "$WORKSPACE_ROOT/09-YOUTUBE-DOWNLOADER/bin/ytd" \
   "$HOME/.local/bin/ytd"
@@ -220,6 +153,14 @@ for legacy_link in \
 done
 rmdir "$HOME/.local/lib/yesko" 2>/dev/null || true
 
+# Keep the shared session cache aware of the active Hyprland provider. This is
+# runtime metadata only; gesture definitions remain owned by Caelestia.
+YESKO_HYPRLAND_CONFIG_PROVIDER=plain
+if hyprctl systeminfo 2>/dev/null | grep -Fq 'configProvider: lua'; then
+  YESKO_HYPRLAND_CONFIG_PROVIDER=lua
+fi
+export YESKO_HYPRLAND_CONFIG_PROVIDER
+
 hyprctl reload
 if hyprctl configerrors | grep -q .; then
   printf 'Hyprland rejected the gesture configuration.\n' >&2
@@ -227,13 +168,5 @@ if hyprctl configerrors | grep -q .; then
 fi
 
 "$YESKO_RUNTIME/bin/capture-hyprland-session"
-
-systemctl --user daemon-reload
-if cmp -s "$TOUCHPAD_CONFIG" "$TOUCHPAD_TEMPLATE"; then
-  systemctl --user enable touchpad-four-finger-tap.service
-  systemctl --user restart touchpad-four-finger-tap.service
-else
-  systemctl --user disable --now touchpad-four-finger-tap.service >/dev/null 2>&1 || true
-fi
 
 printf 'PASS: TERMINAL-DASHBOARD runtime links installed\n'

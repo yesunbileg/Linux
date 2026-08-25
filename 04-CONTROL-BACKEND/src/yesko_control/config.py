@@ -16,7 +16,6 @@ MANIFEST_SCHEMA = 1
 REQUIRED_COMMANDS = (
     "hotkeys",
     "hotkey_module",
-    "touchpad",
     "downloader",
     "battery",
     "dns",

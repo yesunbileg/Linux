@@ -63,20 +63,6 @@ finally:
 assert sync == [module.Check("LIVE SYNC", "WARN", "Syncthing service", "service inactive · Web GUI unavailable")]
 
 
-assert module.touchpad_service_check(False, False, "inactive") == module.Check(
-    "LIVE TOUCHPAD",
-    "WARN",
-    "Raw touchpad reader service",
-    "inactive because raw gesture mapping is intentionally disabled",
-)
-assert module.touchpad_service_check(False, True, "inactive") == module.Check(
-    "LIVE TOUCHPAD",
-    "FAIL",
-    "Raw touchpad reader service",
-    "inactive",
-)
-
-
 def active_battery_timer(command: list[str], timeout: float = 8.0):
     assert command == ["systemctl", "is-active", "yesko-battery-auto-switch.timer"]
     return module.CommandResult(0, "active")
@@ -105,8 +91,8 @@ for required_probe in (
     "Native Hyprland IPC latency",
     "Clipboard history slots",
     "History transaction filter",
-    "Raw touchpad reader service",
-    "Gesture to Hyprland bridge",
+    "Upstream gesture config",
+    "User input overrides",
     "YouTube dependencies",
     "YouTube metadata",
     "END-TO-END UI",
@@ -119,7 +105,6 @@ for required_probe in (
     "read-only",
     "--ephemeral",
     "--safe-mode",
-    "--touchpad-test",
     "--hotkey-test",
     "Battery hardware read",
     "100% to 80% auto-switch timer",

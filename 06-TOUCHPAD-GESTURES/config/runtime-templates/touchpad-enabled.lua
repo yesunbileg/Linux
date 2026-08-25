@@ -1,4 +1,0 @@
--- TERMINAL_DASHBOARD_TOUCHPAD_GESTURES=enabled
--- Managed by `tpg`. The project-local raw input reader owns these gestures.
--- Keeping this file declaration-free prevents a Hyprland update from firing
--- the same action twice when its native gesture API changes.

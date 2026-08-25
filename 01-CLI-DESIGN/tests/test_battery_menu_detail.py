@@ -53,7 +53,7 @@ os.close(slave_fd)
 
 try:
     read_until(master_fd, b"HOTKEY-TO-TEXT")
-    os.write(master_fd, b"\x1b[B" * 3 + b"\r")
+    os.write(master_fd, b"\x1b[B" * 2 + b"\r")
     output = read_until(master_fd, "Одоогийн charge threshold-ийг харна".encode())
     frame = output[output.rfind(CLEAR_SCREEN) :]
 

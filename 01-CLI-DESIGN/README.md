@@ -20,7 +20,6 @@ environment variables for compatibility.
     ├── 03-SCREEN-TO-TEXT/
     ├── 04-CONTROL-BACKEND/
     ├── 05-HOTKEY-TO-TEXT/
-    ├── 06-TOUCHPAD-GESTURES/
     ├── 07-YESKO-RUNTIME/
     ├── 08-SYNCTHING-MANAGER/
     ├── 09-YOUTUBE-DOWNLOADER/
@@ -42,9 +41,7 @@ IDs live in `01-CLI-DESIGN/config/tools.json`. The presentation layer reads thos
 files through `yesko_dashboard.paths` and `yesko_dashboard.registry`.
 
 `05-HOTKEY-TO-TEXT/` owns `thk`, `hotkey.py`, and Alt text hotkeys.
-`06-TOUCHPAD-GESTURES/` owns `tpg`, the native three-finger swipe templates, the
-four-finger Enter reader source and binary, mutable runtime state, and the
-one-shot action helper. `12-DNS-NETWORK-CONTROL/` owns `dnsctl`
+`12-DNS-NETWORK-CONTROL/` owns `dnsctl`
 and its project-local rollback snapshot; the managed `systemd-resolved` drop-in in
 `/etc` is the required system integration. `13-CAELESTIA-CONTROL/` owns the
 floating lyric tear-off, exact 1:1 drag behavior, and saved position state.
@@ -52,8 +49,9 @@ floating lyric tear-off, exact 1:1 drag behavior, and saved position state.
 both Caelestia patches, and owns compatibility checks, isolated tests,
 archive/restore workflow, and its project-local command. `11-SYSTEM-DOCTOR/`
 owns `doc` and the shared runtime checks. Syncthing remains an external Web GUI portal, not a Dashboard project
-or direct terminal command. Hyprland only keeps the source line needed to load the project-local
-touchpad state; the small user-service unit is the necessary system integration.
+or direct terminal command. Touchpad gestures remain in the current
+Caelestia/Hyprland upstream configuration; YCC does not install a reader,
+service, or gesture include.
 
 `15-CALCULATOR/` owns the complete native Qt/QML Standard Calculator app that
 opens from the physical `KEY_CALC` / `XF86Calculator` key, including its
@@ -61,7 +59,7 @@ engine, UI, converter, tests, desktop entry, and Hyprland audit. The GUI
 `Others` page only documents its presence and does not duplicate or launch it.
 
 `07-YESKO-RUNTIME/` owns the UI-independent Hyprland session cache and native IPC
-shared by hotkey and touchpad actions. Session variables are captured once at
+shared by hotkey actions. Session variables are captured once at
 Hyprland startup; stale state is refreshed on demand. It has no daemon, timer,
 polling loop, or idle process.
 
