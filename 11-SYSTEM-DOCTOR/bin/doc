@@ -740,15 +740,21 @@ def upstream_input_checks() -> list[Check]:
         gesture = Check(section, "FAIL", "Upstream gesture config", "removed YCC touchpad layer is still referenced")
     else:
         try:
-            matches_upstream = active_text == upstream.read_text(encoding="utf-8")
+            upstream_text = upstream.read_text(encoding="utf-8")
         except OSError:
-            matches_upstream = False
+            upstream_text = ""
+        last_special_override = 'hl.exec_cmd("caelestia shell hypr cycleSpecialWorkspace previous")'
+        stock_special_toggle = 'hl.exec_cmd("caelestia toggle specialws")'
+        matches_upstream = active_text == upstream_text
+        matches_last_special = bool(upstream_text) and active_text.replace(last_special_override, stock_special_toggle) == upstream_text
         gesture = Check(
             section,
-            "PASS" if matches_upstream else "WARN",
+            "PASS" if matches_upstream or matches_last_special else "WARN",
             "Upstream gesture config",
             "active file matches Caelestia upstream defaults" if matches_upstream else "active file has no YCC reader, but differs from the installed upstream source",
         )
+        if matches_last_special:
+            gesture = Check(section, "PASS", "Upstream gesture config", "upstream defaults + native last-special-workspace reopen")
 
     user_input = Path.home() / ".config" / "caelestia" / "hypr-user.lua"
     try:

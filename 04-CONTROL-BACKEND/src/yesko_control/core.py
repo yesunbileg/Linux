@@ -276,6 +276,7 @@ def touchpad_status() -> dict[str, Any]:
         gestures_text = ""
     custom_markers = ("YESKO-CONTROL-CENTER/06-TOUCHPAD", "touchpad-gestures.lua", "four-finger-tap")
     custom_layer_present = any(marker in gestures_text for marker in custom_markers)
+    last_special_reopen = 'hl.exec_cmd("caelestia shell hypr cycleSpecialWorkspace previous")' in gestures_text
     payload = {
         "ok": not custom_layer_present,
         "module": "touchpad",
@@ -283,7 +284,8 @@ def touchpad_status() -> dict[str, Any]:
         "state": "error" if custom_layer_present else "ready",
         "health": "fail" if custom_layer_present else "pass",
         "enabled": True,
-        "gesture_source": "caelestia/Hyprland upstream",
+        "gesture_source": "caelestia/Hyprland upstream" + (" + last-special reopen" if last_special_reopen else ""),
+        "last_special_reopen": last_special_reopen,
         "custom_layer_present": custom_layer_present,
         "updated_at": utc_now(),
     }
