@@ -192,6 +192,64 @@ PageBase {
                 first: false
                 last: false
                 Layout.fillWidth: true
+                implicitHeight: touchpadCardContent.implicitHeight + Tokens.padding.largeIncreased * 2
+
+                ColumnLayout {
+                    id: touchpadCardContent
+                    anchors.fill: parent
+                    anchors.margins: Tokens.padding.largeIncreased
+                    spacing: Tokens.spacing.small
+
+                    RowLayout {
+                        Layout.fillWidth: true
+                        spacing: Tokens.spacing.medium
+
+                        MaterialIcon {
+                            text: "gesture"
+                            color: Colours.palette.m3primary
+                            fontStyle: Tokens.font.icon.large
+                        }
+
+                        ColumnLayout {
+                            Layout.fillWidth: true
+                            spacing: 0
+
+                            StyledText {
+                                Layout.fillWidth: true
+                                text: "Touchpad Gestures"
+                                font: Tokens.font.body.large
+                            }
+
+                            StyledText {
+                                Layout.fillWidth: true
+                                text: "Native Caelestia/Hyprland workspace gestures"
+                                color: Colours.palette.m3onSurfaceVariant
+                                font: Tokens.font.label.medium
+                                wrapMode: Text.Wrap
+                            }
+                        }
+
+                        StyledText {
+                            text: "CAELESTIA / HYPRLAND"
+                            color: Colours.palette.m3primary
+                            font: Tokens.font.label.small
+                        }
+                    }
+
+                    StyledText {
+                        Layout.fillWidth: true
+                        text: "3-finger up reopens the last remembered special workspace; 3-finger down toggles special workspace. 4-finger horizontal swipes switch workspaces, and 4-finger down locks the session."
+                        color: Colours.palette.m3onSurfaceVariant
+                        font: Tokens.font.body.small
+                        wrapMode: Text.Wrap
+                    }
+                }
+            }
+
+            ConnectedRect {
+                first: false
+                last: false
+                Layout.fillWidth: true
                 implicitHeight: systemDoctorCardContent.implicitHeight + Tokens.padding.largeIncreased * 2
 
                 ColumnLayout {

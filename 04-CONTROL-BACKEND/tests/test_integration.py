@@ -308,7 +308,7 @@ class IntegrationTests(unittest.TestCase):
         self.assertIn('import Quickshell.Io', page)
         self.assertIn('YESKO_PROJECT_ROOT', page)
         self.assertIn('root.projectRoot + "/data/hotkey-notes.json"', page)
-        self.assertIn('Quickshell.env("HOME") + "/YESKO-CONTROL-CENTER"', page)
+        self.assertIn('Quickshell.env("HOME") + "/YESKO-CONTROL-CENTER/04-CONTROL-BACKEND"', page)
         self.assertTrue((ROOT / "data" / "README.md").exists())
         self.assertIn('atomicWrites: true', page)
         self.assertIn('blockWrites: true', page)
