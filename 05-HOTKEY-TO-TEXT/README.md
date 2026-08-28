@@ -4,13 +4,13 @@ Standalone Hyprland text injection without a daemon or systemd service.
 
 ## Mappings
 
-- `Alt+1` through `Alt+9` paste the first through ninth newest clipboard
+- `Alt+1` through `Alt+4` paste the first through fourth newest clipboard
   records in exact newest-first order.
 - Text and image records occupy the same sequence; images are decoded and
   pasted as images rather than skipped.
 - Only `alt-<letter>.txt` and `alt-f<key>.txt` files in
   `config/runtime/snippets/` become saved-text actions. Numeric keys are
-  reserved for clipboard history and cannot be saved as snippets.
+  reserved: `Alt+1…4` for clipboard history and `Alt+5…0` for action macros.
 
 Hold Alt and press the mapped key. The selected clipboard record is inserted
 immediately. Text payload bytes are unchanged: a newline is pasted only when it
@@ -22,7 +22,7 @@ Terminal windows use Ctrl+Shift+V; other applications use Ctrl+V.
 
 The text injection helper has no UI, daemon, or systemd service. It runs only
 while a hotkey is being handled; the existing clipboard-history watchers remain
-the only clipboard watchers. `Alt+1…9` temporarily swap the clipboard, paste,
+the only clipboard watchers. `Alt+1…4` temporarily swap the clipboard, paste,
 and restore it without adding that swap to history.
 
 The hotkey path does not wait for clipboard-history acknowledgements before it
@@ -66,5 +66,5 @@ runtime code and mutable snippets remain inside this project.
 
 Caelestia's text and image clipboard watchers both run the project-local
 `bin/cliphist-store-filter`. Outside a hotkey transaction it delegates directly
-to `cliphist store`; during `Alt+1…9` it acknowledges and ignores the temporary
+to `cliphist store`; during `Alt+1…4` it acknowledges and ignores the temporary
 clipboard swap so the original mixed text/image order is preserved.

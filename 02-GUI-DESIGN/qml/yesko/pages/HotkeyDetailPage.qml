@@ -71,7 +71,7 @@ PageBase {
         StyledText {
             Layout.fillWidth: true
             visible: hotkeyKey.text.length > 0 && !root.hotkeyKeyValid
-            text: "Use A–Z or F1–F12. Alt+0 through Alt+9 are reserved for clipboard history."
+            text: "Use A–Z or F1–F12. Alt+1…4 are clipboard history; Alt+5…0 are action macros."
             color: Colours.palette.m3error
             font: Tokens.font.label.small
             wrapMode: Text.WordWrap

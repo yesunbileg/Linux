@@ -1,6 +1,6 @@
 # Architecture
 
-The workspace parent contains twelve physical project folders. `DASHBOARD/` is not a
+The workspace parent contains numbered physical project folders. `DASHBOARD/` is not a
 container for the other tools: it is the `yesko` terminal entry point and routes
 to its siblings through the validated central path configuration.
 
@@ -28,6 +28,7 @@ Project-owned commands:
 - `15-CALCULATOR/docs/hardware-key-audit.md`
 - `07-YESKO-RUNTIME/bin/yesko-hypr-ipc`
 - `07-YESKO-RUNTIME/lib/hyprland-session.sh`
+- `16-MACRO-RECORDER/bin/yesko-macro`
 
 `07-YESKO-RUNTIME/` owns the shared on-demand Hyprland session resolver used by
 the terminal hotkey. The resolver supplies
@@ -65,6 +66,12 @@ command.
 `15-CALCULATOR/` owns the native calculator executable source and its
 keyboard-key integration. The GUI `Others` page is an informational index
 card only; it does not add a second calculator action route.
+`16-MACRO-RECORDER/` owns the on-demand recorder/player and local sensitive
+macro state. It opens input/uinput devices only while recording or playing;
+the global bindings are one-shot launchers and leave no idle process. Its v2
+state separates an atomic metadata index from per-slot checksum-addressed gzip
+event streams, so status/rename never decompress or rewrite unrelated macros;
+v1 single-file state migrates once and remains available as a local backup.
 `DASHBOARD/` creates no background process. Caelestia/Hyprland owns touchpad
 gesture handling. YCC applies only the tracked native three-finger-up action
 that focuses the most recently used open special workspace; three-finger-down

@@ -241,4 +241,4 @@ if [[ -e "$XDG_RUNTIME_DIR/text-hotkey-clipboard-transaction" ]]; then
   exit 1
 fi
 
-printf 'PASS: empty-clipboard Alt+Q and Alt+1-9 use one exact native dispatch\n'
+printf 'PASS: empty-clipboard Alt+Q and Alt+1-4 use one exact native dispatch\n'

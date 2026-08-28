@@ -92,7 +92,7 @@ class BackendContractTests(unittest.TestCase):
                               stderr=subprocess.PIPE, env=merged, check=False, timeout=30)
 
     def test_every_status_has_json_contract(self) -> None:
-        for module in ("hotkeys", "touchpad", "media", "downloads", "battery", "network", "updates", "tools", "health", "repository"):
+        for module in ("hotkeys", "macros", "touchpad", "media", "downloads", "battery", "network", "updates", "tools", "health", "repository"):
             with self.subTest(module=module):
                 result = self.run_cli("status", module, "--json")
                 payload = json.loads(result.stdout)
@@ -104,8 +104,55 @@ class BackendContractTests(unittest.TestCase):
         result = self.run_cli("snapshot", "--json")
         payload = json.loads(result.stdout)
         self.assertEqual(payload["contract"], 1)
-        self.assertEqual(set(payload["modules"]), {"hotkeys", "touchpad", "media", "downloads", "battery", "network", "updates", "tools", "health", "repository"})
+        self.assertEqual(set(payload["modules"]), {"hotkeys", "macros", "touchpad", "media", "downloads", "battery", "network", "updates", "tools", "health", "repository"})
         self.assertIsNone(payload["overview"]["running_task"])
+
+    def test_macro_status_exposes_six_fixed_slots(self) -> None:
+        with tempfile.TemporaryDirectory() as temp:
+            result = self.run_cli(
+                "status", "macros", "--json",
+                env={
+                    "YESKO_MACRO_STATE": str(Path(temp) / "slots.json"),
+                    "YESKO_MACRO_RUNTIME": str(Path(temp) / "runtime"),
+                    "YESKO_MACRO_NO_NOTIFY": "1",
+                },
+            )
+            payload = json.loads(result.stdout)
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertEqual([item["slot"] for item in payload["slots"]], [5, 6, 7, 8, 9, 0])
+            self.assertTrue(all(item["saved"] is False for item in payload["slots"]))
+            self.assertEqual(payload["storage"]["version"], 2)
+            self.assertEqual(payload["storage"]["event_format"], "delta-json-gzip-v1")
+            self.assertEqual(payload["storage"]["compressed_bytes"], 0)
+            self.assertEqual(payload["humanSummary"], "0 of 6 action macros saved.")
+
+    def test_macro_record_task_uses_allowlisted_helper(self) -> None:
+        with tempfile.TemporaryDirectory() as temp:
+            temp_path = Path(temp)
+            fake = temp_path / "yesko-macro"
+            fake.write_text(
+                "#!/bin/sh\n"
+                "[ \"$1\" = record ] || exit 8\n"
+                "printf '%s\\n' 'Armed · press Alt+F9 to start recording'\n"
+                "printf '%s\\n' 'Saved · Alt+5 · 4 events · 1.00s'\n",
+                encoding="utf-8",
+            )
+            fake.chmod(0o755)
+            manifest = json.loads((ROOT / "manifest.json").read_text(encoding="utf-8"))
+            manifest["commands"]["macro_recorder"] = str(fake)
+            manifest_path = temp_path / "manifest.json"
+            manifest_path.write_text(json.dumps(manifest), encoding="utf-8")
+            result = self.run_cli(
+                "task", "macros", "record", "--param", "slot=5",
+                "--param", "name=Open Codex", "--json-lines",
+                env={"YESKO_CONTROL_MANIFEST": str(manifest_path)},
+            )
+            events = [json.loads(line) for line in result.stdout.splitlines()]
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertEqual(events[0]["module"], "macros")
+            self.assertEqual(events[0]["stage"] if "stage" in events[0] else events[0]["action"], "record")
+            self.assertTrue(any("Alt+F9" in event.get("message", "") for event in events))
+            self.assertEqual(events[-1]["state"], "success")
 
     def test_task_loading_progress_and_success(self) -> None:
         with tempfile.TemporaryDirectory() as temp:

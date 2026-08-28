@@ -4,7 +4,7 @@
 
 YCC = YESKO Control Center. YESKO Linux дээр өөрийн хийсэн жижиг feature/tool-үүдээ хадгалж, зохион байгуулж, ашигладаг personal system; GitHub нь backup + version history.
 
-1. **Structure:** Root-ийн бүх feature 2-digit numbered folder-т байна (`01-CLI-DESIGN`, `02-GUI-DESIGN`, `03-SCREEN-TO-TEXT`, … `09-...`, `10-...`, … `15-CALCULATOR`). `OTHER` root folder байхгүй; `Others` зөвхөн GUI tab. Design folder-ууд presentation only; feature-ийн backend/source/config/test өөрийн folder-т байна, duplicate code байхгүй.
+1. **Structure:** Root-ийн бүх feature 2-digit numbered folder-т байна (`01-CLI-DESIGN`, `02-GUI-DESIGN`, `03-SCREEN-TO-TEXT`, … `09-...`, `10-...`, … `16-MACRO-RECORDER`). **Нэг feature = нэг canonical numbered root folder:** шинэ feature-ийн backend/source/config/runtime/test/docs бүгд тухайн нэг folder дотроо байна; өөр feature folder дотор nested feature үүсгэхгүй, implementation-ийг олон folder-т тараахгүй. Shared GUI/backend/installer folder-т зөвхөн тухайн feature рүү холбох minimal registry, manifest, adapter, launcher integration байна; business logic болон duplicate code орохгүй. `OTHER` root folder байхгүй; `Others` зөвхөн GUI tab. Design folder-ууд presentation only.
 
 2. **Architecture:** `GUI → ~/.local/bin/yesko-control → Python backend → feature backend`. GUI шууд system command ажиллуулахгүй. `PageRegistry` ба `PageCompRegistry` ижил дараалалтай. YESKO Runtime нь daemon/polling/хэрэггүй timer үүсгэхгүй.
 
@@ -12,7 +12,7 @@ YCC = YESKO Control Center. YESKO Linux дээр өөрийн хийсэн жи�
 
 4. **Integration:** Stock Caelestia source-г шууд өөрчлөхгүй; import/reuse/adapter/YESKO integration layer ашиглана. Touchpad-ийн gesture ownership Caelestia/Hyprland-д байна: зөвхөн tracked native preference болох 3-хуруу дээшийн last-special reopen нэмэгдэж, 3-хуруу доош Caelestia default хэвээр байна. `Super+Y` нь singleton YCC нээнэ. `yesko-control` canonical CLI: `snapshot`, `status`, `action`, `task`, `update`.
 
-5. **Safety/state:** Duplicate task start/output mixing-ээс хамгаална. Active task close нэг safety flow ашиглана; `Escape` task stop хийхгүй. GUI fake success/status/% харуулахгүй; real % байхгүй бол stage/`Step X of Y`, unknown бол neutral/loading. Page state navigation хооронд хадгалагдана.
+5. **Safety/state:** Duplicate task start/output mixing-ээс хамгаална. Active task close нэг safety flow ашиглана; `Escape` task stop хийхгүй. GUI fake success/status/% харуулахгүй; real % байхгүй бол stage/`Step X of Y`, unknown бол neutral/loading. Page state navigation хооронд хадгалагдана. Macro state нь atomic metadata index + тусдаа checksum-тай compact per-slot payload ашиглаж, rename/status үед бусад slot-ийг rewrite/decompress хийхгүй; хуучин schema migration original backup үлдээнэ.
 
 6. **Backup/update:** Restore-оос өмнө safety snapshot авна; backup schema compatibility хадгална. Update: `authentication → snapshot → preflight → update → reapply → verify`; partial failure-г success гэж үзэхгүй.
 

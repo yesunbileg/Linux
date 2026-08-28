@@ -14,6 +14,12 @@ QtObject {
                 Component { HotkeyDetailPage {} }
             }
         },
+        Component {
+            SettingsStack {
+                Component { MacroPage {} }
+                Component { MacroDetailPage {} }
+            }
+        },
         Component { PowerPage {} },
         Component { DnsPage {} },
         Component { SyncthingPage {} },

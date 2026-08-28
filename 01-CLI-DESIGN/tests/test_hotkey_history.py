@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Keep Alt+1 through Alt+9 reserved for clipboard history, not snippets."""
+"""Keep Alt+1 through Alt+4 reserved for clipboard history, not snippets."""
 
 from __future__ import annotations
 
@@ -19,7 +19,7 @@ subprocess.run([str(HOTKEYS / "bin" / "thk"), "--self-test"], check=True)
 subprocess.run([str(HOTKEYS / "bin" / "text-hotkey"), "--self-test"], check=True)
 
 config = CONFIG.read_text(encoding="utf-8")
-for slot in range(1, 10):
+for slot in range(1, 5):
     expected = f'text-hotkey history-{slot}'
     if expected not in config:
         raise SystemExit(f"Alt+{slot} does not route to clipboard history")
@@ -29,7 +29,11 @@ if re.search(r"text-hotkey alt-[1-9]", config):
 if list(SNIPPETS.glob("alt-[1-9].txt")):
     raise SystemExit("A numeric saved snippet remains in the active runtime")
 
-print("PASS: Alt+1-9 are clipboard-history slots without saved snippets")
+for slot in range(5, 10):
+    if f"text-hotkey history-{slot}" in config:
+        raise SystemExit(f"Alt+{slot} still routes to clipboard history")
+
+print("PASS: Alt+1-4 are clipboard-history slots; Alt+5-9 are free for macros")
 
 with tempfile.TemporaryDirectory() as temp:
     import sys

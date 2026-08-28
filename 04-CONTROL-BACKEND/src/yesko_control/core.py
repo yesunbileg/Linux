@@ -90,6 +90,7 @@ def _status_human_summary(payload: Mapping[str, Any]) -> str:
     if payload.get("ok") is False or _normalized_state(payload.get("state"), False) == "error":
         labels = {
             "hotkeys": "Text shortcuts could not be checked.",
+            "macros": "Action macros could not be checked.",
             "touchpad": "Touchpad settings could not be checked.",
             "media": "Lyrics settings could not be checked.",
             "downloads": "Download tools could not be checked.",
@@ -103,6 +104,9 @@ def _status_human_summary(payload: Mapping[str, Any]) -> str:
         return labels.get(module, "System status could not be checked.")
     if module == "hotkeys":
         return f"{int(payload.get('count', 0))} text shortcuts ready." if payload.get("enabled") else "Text shortcuts are off."
+    if module == "macros":
+        slots = payload.get("slots", []) if isinstance(payload.get("slots"), list) else []
+        return f"{sum(item.get('saved') is True for item in slots)} of 6 action macros saved."
     if module == "touchpad":
         return "Caelestia/Hyprland input settings are ready."
     if module == "media":
@@ -156,6 +160,9 @@ def _action_human_summary(payload: Mapping[str, Any]) -> str:
             ("network", "dns_fallback_off"): "Automatic DNS fallback was disabled.",
             ("hotkeys", "snippet_save"): "Text shortcut saved.",
             ("hotkeys", "snippet_delete"): "Text shortcut deleted.",
+            ("macros", "rename"): "Macro name updated.",
+            ("macros", "delete"): "Macro deleted.",
+            ("macros", "play"): "Macro playback started.",
             ("downloads", "download"): "Download completed.",
             ("media", "show"): "Floating lyrics opened.",
             ("media", "hide"): "Floating lyrics hidden.",
@@ -178,6 +185,7 @@ def _action_human_summary(payload: Mapping[str, Any]) -> str:
         "network": "The DNS change was not confirmed. The previous resolver state remains active.",
         "downloads": "Download did not complete. A partial file may remain in the selected folder. Review details before retrying.",
         "hotkeys": "The text shortcut was not saved. Your unsaved text remains in the editor.",
+        "macros": "The macro action did not complete. The previous saved macro remains unchanged.",
         "touchpad": "Touchpad settings were not changed. Review details, then try again.",
         "updates": "Maintenance did not complete. Review the safety backup and technical details before retrying.",
         "health": "Diagnostics did not complete. No repair was applied automatically.",
@@ -807,8 +815,38 @@ def health_status() -> dict[str, Any]:
     return payload
 
 
+def _macro_payload(result: CommandResult, *, action_name: str) -> dict[str, Any]:
+    if not result.ok:
+        return command_payload(result, module="macros", action=action_name)
+    try:
+        payload = json.loads(result.stdout)
+    except json.JSONDecodeError as error:
+        raise ControlError("macro recorder returned invalid JSON") from error
+    if not isinstance(payload, dict) or payload.get("ok") is not True:
+        raise ControlError("macro recorder returned an invalid response")
+    payload["module"] = "macros"
+    payload["action"] = action_name
+    payload.setdefault("updated_at", utc_now())
+    return payload
+
+
+def macros_status() -> dict[str, Any]:
+    result = run_command([_command("macro_recorder"), "status", "--json"], timeout=5)
+    payload = _macro_payload(result, action_name="status")
+    if payload.get("ok") is False:
+        payload["health"] = "fail"
+        return payload
+    slots = payload.get("slots")
+    if not isinstance(slots, list) or [item.get("slot") for item in slots if isinstance(item, dict)] != [5, 6, 7, 8, 9, 0]:
+        raise ControlError("macro recorder returned invalid slot data")
+    payload["health"] = "pass"
+    payload["enabled"] = True
+    return payload
+
+
 STATUS_HANDLERS = {
     "hotkeys": hotkeys_status,
+    "macros": macros_status,
     "touchpad": touchpad_status,
     "media": media_status,
     "downloads": downloads_status,
@@ -1037,6 +1075,27 @@ def _action_raw(module: str, name: str, params: Mapping[str, str], *, auth_stdin
     command: list[str] | None = None
     if module == "hotkeys" and name in {"snippet_save", "snippet_delete"}:
         return _hotkey_mutation(name, params)
+    if module == "macros":
+        slot = str(params.get("slot", "")).strip()
+        if slot not in {"5", "6", "7", "8", "9", "0"}:
+            raise ControlError("macro slot must be one of 5, 6, 7, 8, 9, 0")
+        helper = _command("macro_recorder")
+        if name == "rename":
+            macro_name = " ".join(str(params.get("name", "")).split()).strip()
+            if not macro_name or len(macro_name) > 80:
+                raise ControlError("macro name must be 1 to 80 characters")
+            return _macro_payload(run_command([helper, "rename", "--slot", slot, "--name", macro_name], timeout=5), action_name=name)
+        if name == "delete":
+            return _macro_payload(run_command([helper, "delete", "--slot", slot], timeout=5), action_name=name)
+        if name == "play":
+            try:
+                subprocess.Popen([helper, "play", "--slot", slot], stdin=subprocess.DEVNULL,
+                                 stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
+            except OSError as error:
+                raise ControlError(f"macro playback could not start: {error}") from error
+            return {"ok": True, "module": module, "action": name, "state": "success",
+                    "slot": int(slot), "output": f"Alt+{slot} playback started", "updated_at": utc_now()}
+        raise ControlError(f"unsupported action: {module}/{name}")
     if module == "repository" and name == "commit":
         push = str(params.get("push", "false")).lower() in {"1", "true", "yes", "on"}
         return commit_changes(params.get("message", ""), push=push)
@@ -1177,6 +1236,14 @@ def _validate_path(raw: str, *, directory: bool = True) -> str:
 
 
 def task_command(module: str, name: str, params: Mapping[str, str]) -> list[str]:
+    if module == "macros" and name == "record":
+        slot = str(params.get("slot", "")).strip()
+        macro_name = " ".join(str(params.get("name", "")).split()).strip()
+        if slot not in {"5", "6", "7", "8", "9", "0"}:
+            raise ControlError("macro slot must be one of 5, 6, 7, 8, 9, 0")
+        if not macro_name or len(macro_name) > 80:
+            raise ControlError("macro name must be 1 to 80 characters")
+        return [_command("macro_recorder"), "record", "--slot", slot, "--name", macro_name]
     if module == "downloads" and name == "download":
         url = params.get("url", "").strip()
         if not is_valid_http_url(url):
@@ -1205,7 +1272,7 @@ def stream_task(module: str, name: str, params: Mapping[str, str]) -> Iterator[d
     cancellable = True
     modes = [mode.strip() for mode in str(params.get("modes", "")).split(",") if mode.strip()]
     if not modes:
-        modes = [params.get("mode", "video-1080")]
+        modes = ["record"] if module == "macros" else [params.get("mode", "video-1080")]
     # Validate the first route before emitting the started event so invalid
     # requests retain the one-response CLI contract.
     validation_params = dict(params)

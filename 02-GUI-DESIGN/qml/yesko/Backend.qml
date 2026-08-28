@@ -43,6 +43,7 @@ Item {
     property var formState: ({
         downloads: { url: "", output: "", mode: "video-1080", modes: "", video_formats: "", audio_formats: "", extras: "none", type: "video", video_format: "MP4", audio_format: "M4A", quality: "Best", subs: "false", thumbnail: "false", cover: "false" },
         hotkeys: { key: "", text: "", id: "" },
+        macros: { slot: "5", name: "Macro 5", saved: "false", event_count: "0", duration_us: "0" },
         pointer: { profile: "adaptive", sensitivity: "0.30", scroll_factor: "0.30" },
         repository: { message: "" }
     })
@@ -515,6 +516,8 @@ Item {
             output += (output.length ? "\n" : "") + event.message;
         if (event.error)
             output += (output.length ? "\n" : "") + event.error;
+        if (event.event === "finished")
+            lastResult = event;
         changed();
     }
 

@@ -34,7 +34,8 @@ Item {
             media: "Applying media",
             touchpad: "Applying input",
             network: "Applying DNS",
-            battery: "Applying power"
+            battery: "Applying power",
+            macros: "Recording macro"
         };
         return names[root.backend.operationModule] ?? "Working";
     }

@@ -31,7 +31,8 @@
     "dns": "../12-DNS-NETWORK-CONTROL/bin/dnsctl",
     "doctor": "../11-SYSTEM-DOCTOR/bin/doc",
     "lyrics_library": "../13-CAELESTIA-CONTROL/bin/lyrics-library",
-    "screen_to_text": "../03-SCREEN-TO-TEXT/bin/screen-to-text"
+    "screen_to_text": "../03-SCREEN-TO-TEXT/bin/screen-to-text",
+    "macro_recorder": "../16-MACRO-RECORDER/bin/yesko-macro"
   },
   "repository": {
     "root": "..",

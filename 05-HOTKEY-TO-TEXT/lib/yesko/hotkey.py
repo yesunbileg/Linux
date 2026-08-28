@@ -21,7 +21,7 @@ from pathlib import Path
 
 
 ALT_MODMASK = 8
-HISTORY_KEYS = tuple(str(index) for index in range(1, 10))
+HISTORY_KEYS = tuple(str(index) for index in range(1, 5))
 ID_RE = re.compile(r"^alt-(?P<token>[a-z0-9]|f(?:[1-9]|1[0-2]))$")
 FILE_RE = re.compile(r"^alt-(?P<token>[a-z0-9]|f(?:[1-9]|1[0-2]))\.txt$")
 CSI = "\x1b["
@@ -252,8 +252,8 @@ class Backend:
             match = FILE_RE.fullmatch(path.name)
             if not match:
                 continue
-            # Alt+1 through Alt+9 are always live clipboard-history slots,
-            # never user-saved text snippets.
+            # Numeric Alt keys are reserved: 1-4 for clipboard history and
+            # 5-0 for the YESKO action macro recorder.
             if match.group("token").isdigit():
                 continue
             hotkey_id = path.stem
@@ -386,7 +386,7 @@ class Backend:
         key = normalize_key(key)
         if key.isdigit():
             raise HotkeyError(
-                "Alt+number is reserved for clipboard history. Use A-Z or F1-F12 for saved text."
+                "Alt+number is reserved for clipboard history or action macros. Use A-Z or F1-F12 for saved text."
             )
         normalized_text = text.replace("\r\n", "\n").replace("\r", "\n").rstrip("\n")
         if not normalized_text.strip():
@@ -794,7 +794,7 @@ class App:
                 page_header(
                     "HOTKEY-TO-TEXT",
                     path=("Нүүр", "Текстийн товчлол"),
-                    helper="Alt+1…9 нь clipboard history; энд зөвхөн saved text hotkey удирдана.",
+                    helper="Alt+1…4 нь clipboard history; Alt+5…0 нь action macro.",
                     width=width,
                 )
                 + menu_lines(options, selected, width)
@@ -888,7 +888,7 @@ class App:
                 "",
                 f"  Alt + [ {BOLD}{value}{RESET} ]",
                 "",
-                f"  {DIM}Allowed: A-Z, F1-F12 · Alt+1…9 нь clipboard history{RESET}",
+                f"  {DIM}Allowed: A-Z, F1-F12 · Alt+1…4 history · Alt+5…0 macro{RESET}",
                 f"  {DIM}Enter/→ Save   ← Back   Esc Exit{RESET}",
             ]
             if warning:
@@ -1050,13 +1050,14 @@ def self_test() -> None:
         assert created.text == "hello"
         generated = config.read_text()
         assert 'hl.bind("ALT + 1"' in generated
-        assert "history-1" in generated and "history-9" in generated
+        assert "history-1" in generated and "history-4" in generated
+        assert "history-5" not in generated
         assert 'hl.bind("ALT + A"' in generated
-        assert generated.count("env YESKO_HYPRLAND_CONFIG_PROVIDER=lua") == 10
+        assert generated.count("env YESKO_HYPRLAND_CONFIG_PROVIDER=lua") == 5
         try:
             backend.save(None, "5", "must fail")
         except HotkeyError as error:
-            assert "clipboard history" in str(error)
+            assert "action macros" in str(error)
         else:
             raise AssertionError("numeric saved hotkey was accepted")
         updated = backend.save("alt-a", "B", "line 1\nline 2")
@@ -1065,7 +1066,7 @@ def self_test() -> None:
         assert not (snippets / "alt-a.txt").exists()
         backend.delete("alt-b")
         assert backend.load_entries() == []
-        assert "history-9" in config.read_text()
+        assert "history-4" in config.read_text()
 
         backend.save(None, "C", "original")
         original_snippet = (snippets / "alt-c.txt").read_bytes()

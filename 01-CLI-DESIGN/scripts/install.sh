@@ -41,6 +41,9 @@ safe_link "$WORKSPACE_ROOT/05-HOTKEY-TO-TEXT/bin/cliphist-store-filter" \
 safe_link "$WORKSPACE_ROOT/03-SCREEN-TO-TEXT/bin/screen-to-text" \
   "$HOME/.local/bin/screen-to-text"
 
+safe_link "$WORKSPACE_ROOT/16-MACRO-RECORDER/bin/yesko-macro" \
+  "$HOME/.local/bin/yesko-macro"
+
 safe_link "$WORKSPACE_ROOT/05-HOTKEY-TO-TEXT/config/runtime/snippets" \
   "$HOME/.config/text-hotkeys/snippets"
 
@@ -48,10 +51,13 @@ HOTKEY_LUA="$WORKSPACE_ROOT/05-HOTKEY-TO-TEXT/hypr/text-hotkeys.lua"
 HYPR_USER_FILE="$HOME/.config/caelestia/hypr-user.lua"
 SESSION_LUA="$YESKO_RUNTIME/hypr/session-environment.lua"
 SCREENSHOT_LUA="$ROOT/hypr/screenshot-hotkeys.lua"
+ACTION_MACRO_LUA="$WORKSPACE_ROOT/16-MACRO-RECORDER/hypr/action-macros.lua"
 SCREENSHOT_COMMENT='-- YESKO DASHBOARD: screenshot hotkeys.'
+ACTION_MACRO_COMMENT='-- YESKO ACTION MACROS: six timed local macro slots.'
 SESSION_SOURCE_LINE="dofile(\"$SESSION_LUA\")"
 HOTKEY_SOURCE_LINE="dofile(\"$HOTKEY_LUA\")"
 SCREENSHOT_SOURCE_LINE="dofile(\"$SCREENSHOT_LUA\")"
+ACTION_MACRO_SOURCE_LINE="dofile(\"$ACTION_MACRO_LUA\")"
 mkdir -p "$(dirname "$HYPR_USER_FILE")"
 touch "$HYPR_USER_FILE"
 for stale_source in \
@@ -79,6 +85,9 @@ fi
 if ! grep -Fxq "$HOTKEY_SOURCE_LINE" "$HYPR_USER_FILE"; then
   printf '\n-- YESKO HOTKEY-TO-TEXT: project-local generated bindings.\n%s\n' \
     "$HOTKEY_SOURCE_LINE" >> "$HYPR_USER_FILE"
+fi
+if ! grep -Fxq "$ACTION_MACRO_SOURCE_LINE" "$HYPR_USER_FILE"; then
+  printf '\n%s\n%s\n' "$ACTION_MACRO_COMMENT" "$ACTION_MACRO_SOURCE_LINE" >> "$HYPR_USER_FILE"
 fi
 temporary_config="$(mktemp "$(dirname "$HYPR_USER_FILE")/.terminal-dashboard-screenshot.XXXXXX")"
 awk -v marker="$SCREENSHOT_COMMENT" -v source="$SCREENSHOT_SOURCE_LINE" \

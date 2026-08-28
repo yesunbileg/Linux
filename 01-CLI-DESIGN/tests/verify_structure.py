@@ -20,6 +20,7 @@ required_children = (
     "13-CAELESTIA-CONTROL",
     "14-WALLPAPER-CONTROL",
     "15-CALCULATOR",
+    "16-MACRO-RECORDER",
     "07-YESKO-RUNTIME",
 )
 
@@ -55,6 +56,7 @@ screen_to_text = WORKSPACE_ROOT / "03-SCREEN-TO-TEXT"
 yesko_runtime = WORKSPACE_ROOT / "07-YESKO-RUNTIME"
 caelestia_control = WORKSPACE_ROOT / "13-CAELESTIA-CONTROL"
 calculator = WORKSPACE_ROOT / "15-CALCULATOR"
+macro_recorder = WORKSPACE_ROOT / "16-MACRO-RECORDER"
 hotkey_snippets = terminal_hotkeys / "config" / "runtime" / "snippets"
 
 required = (
@@ -91,6 +93,10 @@ required = (
     terminal_hotkeys / "bin" / "text-hotkey",
     terminal_hotkeys / "lib" / "yesko" / "hotkey.py",
     terminal_hotkeys / "hypr" / "text-hotkeys.lua",
+    macro_recorder / "bin" / "yesko-macro",
+    macro_recorder / "lib" / "yesko_macro.py",
+    macro_recorder / "hypr" / "action-macros.lua",
+    macro_recorder / "tests" / "test_macro.py",
     WORKSPACE_ROOT / "09-YOUTUBE-DOWNLOADER" / "bin" / "ytd",
     WORKSPACE_ROOT / "10-BATTERY-CONTROL" / "bin" / "bat",
     WORKSPACE_ROOT / "11-SYSTEM-DOCTOR" / "bin" / "doc",
@@ -151,8 +157,8 @@ for obsolete in (
 if not hotkey_snippets.is_dir():
     raise SystemExit(f"Missing mutable hotkey snippet directory: {hotkey_snippets}")
 
-if any(hotkey_snippets.glob("alt-[1-9].txt")):
-    raise SystemExit("Numeric saved snippets must not replace Alt+1-9 clipboard history")
+if any(hotkey_snippets.glob("alt-[0-9].txt")):
+    raise SystemExit("Numeric saved snippets must not replace clipboard history or macro slots")
 
 for path in (
     ROOT / "src" / "yesko_dashboard" / "dashboard.py",
@@ -236,6 +242,9 @@ for token in (
 
 if "touchpad-four-finger-tap.service" not in installer:
     raise SystemExit("Installer must clean the removed touchpad service")
+for token in ("16-MACRO-RECORDER", "yesko-macro", "action-macros.lua"):
+    if token not in installer:
+        raise SystemExit(f"Installer lacks action macro integration: {token}")
 
 dashboard = (ROOT / "src" / "yesko_dashboard" / "dashboard.py").read_text(
     encoding="utf-8"

@@ -97,7 +97,7 @@ def validate() -> dict[str, object]:
         page_registry_text = page_registry.read_text(encoding="utf-8").split("readonly property list<var> commands", 1)[0]
         labels = re.findall(r'label\s*:\s*"([^"]+)"', page_registry_text)
         expected_labels = [
-            "Media", "Input", "Power", "DNS Protection", "Syncthing",
+            "Media", "Input", "Macros", "Power", "DNS Protection", "Syncthing",
             "Commits", "Others",
         ]
         if labels != expected_labels:

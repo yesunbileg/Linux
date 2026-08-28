@@ -22,6 +22,7 @@ REQUIRED_COMMANDS = (
     "doctor",
     "lyrics_library",
     "screen_to_text",
+    "macro_recorder",
 )
 REQUIRED_INTEGRATION_PATHS = (
     "qml_source",

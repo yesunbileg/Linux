@@ -60,10 +60,11 @@ class IntegrationTests(unittest.TestCase):
 
     def test_user_navigation_and_safety_contract(self) -> None:
         registry = (GUI_ROOT / "qml/yesko/PageRegistry.qml").read_text(encoding="utf-8")
-        self.assertEqual(registry.count("category:"), 7)
+        self.assertEqual(registry.count("category:"), 8)
         self.assertNotIn('label: "Home"', registry)
         self.assertIn('label: "Media"', registry)
         self.assertIn('label: "Input"', registry)
+        self.assertIn('label: "Macros", icon: "automation", description: "Record and play action sequences", category: "input"', registry)
         self.assertNotIn('label: "Maintenance"', registry)
         self.assertNotIn('label: "Utilities"', registry)
         self.assertIn('label: "Syncthing", icon: "sync", description: "Local file synchronization", category: "syncthing"', registry)
@@ -103,6 +104,7 @@ class IntegrationTests(unittest.TestCase):
         self.assertNotIn('page: 7', registry)
         manifest = json.loads((ROOT / "manifest.json").read_text(encoding="utf-8"))
         self.assertEqual(manifest["commands"]["screen_to_text"], "../03-SCREEN-TO-TEXT/bin/screen-to-text")
+        self.assertEqual(manifest["commands"]["macro_recorder"], "../16-MACRO-RECORDER/bin/yesko-macro")
         self.assertNotIn("sudo", registry.lower())
         self.assertNotIn("sudo", (GUI_ROOT / "qml/yesko/Backend.qml").read_text(encoding="utf-8").lower())
         self.assertFalse((GUI_ROOT / "qml/yesko/pages/ToolsPage.qml").exists())
@@ -294,12 +296,29 @@ class IntegrationTests(unittest.TestCase):
         self.assertNotIn("focus: true", toggle)
         self.assertIn('label: "Screen to Text"', input_page)
         self.assertIn('runAction("tools", "screen_to_text", {})', input_page)
+        self.assertNotIn('text: "Action macros"', input_page)
+        self.assertNotIn('moduleData("macros")', input_page)
+        components = (GUI_ROOT / "qml/yesko/PageCompRegistry.qml").read_text(encoding="utf-8")
+        self.assertIn("MacroPage", components)
+        self.assertIn("MacroDetailPage", components)
+        macro_root = (GUI_ROOT / "qml/yesko/pages/MacroPage.qml").read_text(encoding="utf-8")
+        self.assertIn('title: "Macros"', macro_root)
+        self.assertIn('text: "Action macros"', macro_root)
+        self.assertIn("sampled mouse/touchpad cursor paths", macro_root)
+        self.assertIn("Scroll is ignored", macro_root)
+        self.assertIn("openSubPage(1)", macro_root)
+        self.assertIn('moduleData("macros")', macro_root)
+        macro_page = (GUI_ROOT / "qml/yesko/pages/MacroDetailPage.qml").read_text(encoding="utf-8")
+        self.assertIn('runTask("macros", "record"', macro_page)
+        self.assertIn("Alt+F9 starts and saves recording", macro_page)
+        self.assertIn('runAction("macros", "play"', macro_page)
+        self.assertIn('"macros", "delete"', macro_page)
         self.assertFalse((GUI_ROOT / "qml/yesko/pages/ScreenToTextPage.qml").exists())
 
     def test_hotkey_save_validation_and_draft_preservation(self) -> None:
         page = (GUI_ROOT / "qml/yesko/pages/HotkeyDetailPage.qml").read_text(encoding="utf-8")
         self.assertIn("F(?:[1-9]|1[0-2])", page)
-        self.assertIn("reserved for clipboard history", page)
+        self.assertIn("Alt+1…4 are clipboard history", page)
         self.assertIn("savePending", page)
         self.assertIn("root.nState.closeSubPage()", page)
         self.assertIn("result.ok === true", page)
@@ -367,12 +386,14 @@ class IntegrationTests(unittest.TestCase):
     def test_pagebase_root_children_follow_single_visual_host_contract(self) -> None:
         registry = (GUI_ROOT / "qml/yesko/PageCompRegistry.qml").read_text(encoding="utf-8")
         page_names = re.findall(r"^        Component\s*\{\s*([A-Za-z0-9_]+)\s*\{", registry, re.M)
-        self.assertEqual(len(page_names), 7)
+        self.assertEqual(len(page_names), 8)
         invalid = {"Timer", "Connections", "FolderDialog", "QtObject", "Instantiator",
                    "ListModel", "Action", "Shortcut", "Process", "FileDialog"}
-        for page_name in page_names:
-            # SettingsStack is the visual host for the cached InputPage and its
-            # HotkeyDetailPage subpage; it is intentionally not a page file.
+        for page_name in [*page_names, "MacroPage"]:
+            # SettingsStack is the visual host for cached root/detail pages and
+            # is intentionally not itself a page file. MacroPage is checked
+            # explicitly because the registry regex sees both stacks by their
+            # shared wrapper type.
             wrapper_targets = {"SettingsStack": "InputPage", "PowerPage": "ModulePage", "DnsPage": "ModulePage"}
             path = GUI_ROOT / "qml/yesko/pages" / f"{wrapper_targets.get(page_name, page_name)}.qml"
             self.assertTrue(path.exists(), page_name)

@@ -28,7 +28,8 @@ environment variables for compatibility.
     ├── 12-DNS-NETWORK-CONTROL/
     ├── 13-CAELESTIA-CONTROL/
     ├── 14-WALLPAPER-CONTROL/
-    └── 15-CALCULATOR/
+    ├── 15-CALCULATOR/
+    └── 16-MACRO-RECORDER/
 
 `01-CLI-DESIGN/` is the central terminal entrance and router. It owns only the
 menu, routing, tests, documentation, and installer. It resolves every
@@ -58,6 +59,14 @@ Caelestia's stock toggle. YCC installs no touchpad reader, service, or helper.
 opens from the physical `KEY_CALC` / `XF86Calculator` key, including its
 engine, UI, converter, tests, desktop entry, and Hyprland audit. The GUI
 `Others` page only documents its presence and does not duplicate or launch it.
+
+`16-MACRO-RECORDER/` owns six local action macro slots on `Alt+5…0`. YCC arms
+recording, `Alt+F9` starts/stops it, and the same shortcut aborts playback. The
+feature stores timing, physical keys, click coordinates, a movement-active
+60 Hz maximum screen cursor path, and semantic touchpad actions without raw
+touch coordinates, scroll capture, or an idle daemon. Metadata stays in an
+atomic index while each slot owns a checksum-addressed, delta-event gzip file;
+legacy single-file state migrates once with its original retained as backup.
 
 `07-YESKO-RUNTIME/` owns the UI-independent Hyprland session cache and native IPC
 shared by hotkey actions. Session variables are captured once at
