@@ -1,0 +1,14 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+SCRIPT_PATH="$(readlink -f -- "${BASH_SOURCE[0]}")"
+PROJECT_ROOT="$(cd "$(dirname "$SCRIPT_PATH")/.." && pwd)"
+SOURCE="$PROJECT_ROOT/src/four_finger_ocr.c"
+BINARY="$PROJECT_ROOT/bin/four-finger-ocr"
+
+mkdir -p "$PROJECT_ROOT/bin"
+if [[ -x "$BINARY" && "$BINARY" -nt "$SOURCE" ]]; then
+  exit 0
+fi
+
+cc -O2 -std=c11 -Wall -Wextra -Werror "$SOURCE" -o "$BINARY"

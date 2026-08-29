@@ -2,7 +2,6 @@ __pycache__/
 *.py[cod]
 *.swp
 .DS_Store
-/12-DNS-NETWORK-CONTROL/state/last-dropin.state
-/13-CAELESTIA-CONTROL/config/.*
-/13-CAELESTIA-CONTROL/config/floating-lyrics.json.*
-/06-TOUCHPAD-GESTURES/runtime/
+/01-YCC-CORE/05-SYSTEM-DOCTOR/06-DNS-NETWORK-CONTROL/state/last-dropin.state
+/04-TOUCHPAD-GESTURES/runtime/
+/04-TOUCHPAD-GESTURES/bin/four-finger-ocr

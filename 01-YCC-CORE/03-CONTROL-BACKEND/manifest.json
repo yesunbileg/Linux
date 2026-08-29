@@ -1,0 +1,47 @@
+{
+  "schema": 1,
+  "name": "YESKO Control Center",
+  "version": "1.0.0",
+  "caelestia": {
+    "minimum_shell": "2.2.0",
+    "stock_root": "/etc/xdg/quickshell/caelestia",
+    "required_qml": [
+      "modules/nexus/Nexus.qml",
+      "modules/nexus/common/PageBase.qml",
+      "modules/nexus/common/ToggleRow.qml",
+      "components/controls/SearchBar.qml"
+    ]
+  },
+  "integration": {
+    "qml_source": "../02-GUI-DESIGN/qml/yesko",
+    "qml_target": "~/.config/quickshell/caelestia/modules/yesko",
+    "shell": "~/.config/quickshell/caelestia/shell.qml",
+    "hyprland": "~/.config/hypr/hyprland/keybinds.conf",
+    "hyprland_lua": "~/.config/hypr/hyprland/keybinds.lua",
+    "launcher": "~/.local/bin/yesko-control",
+    "auth_broker": "~/.local/libexec/yesko-control/auth-broker",
+    "project_link": "~/YESKO-CONTROL-CENTER",
+    "shortcut": "bind = Super, Y, global, caelestia:yesko"
+  },
+  "commands": {
+    "hotkeys": "../../03-HOTKEY-TO-TEXT/bin/thk",
+    "hotkey_module": "../../03-HOTKEY-TO-TEXT/lib/yesko/hotkey.py",
+    "battery": "../../06-BATTERY-CONTROL/bin/bat",
+    "dns": "../05-SYSTEM-DOCTOR/06-DNS-NETWORK-CONTROL/bin/dnsctl",
+    "doctor": "../05-SYSTEM-DOCTOR/bin/doc",
+    "screen_to_text": "../../02-SCREEN-TO-TEXT/bin/screen-to-text",
+    "macro_recorder": "../../09-MACRO-RECORDER/bin/yesko-macro"
+  },
+  "snapshot": {
+    "root": "/mnt/work/ARCHIVE/system/custom-layer",
+    "paths": [
+      "~/.config/quickshell/caelestia",
+      "~/.config/caelestia",
+      "~/.config/hypr",
+      "~/.config/systemd/user",
+      "manifest.json",
+      "patches",
+      "data"
+    ]
+  }
+}

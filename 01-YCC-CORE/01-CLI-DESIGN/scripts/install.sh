@@ -1,0 +1,246 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+SCRIPT_PATH="$(readlink -f -- "${BASH_SOURCE[0]}")"
+ROOT="$(cd "$(dirname "$SCRIPT_PATH")/.." && pwd)"
+CORE_ROOT="$(cd "$ROOT/.." && pwd)"
+WORKSPACE_ROOT="$(cd "$CORE_ROOT/.." && pwd)"
+
+safe_link() {
+  local target="$1"
+  local link="$2"
+
+  if [[ -e "$link" && ! -L "$link" ]]; then
+    printf 'Refusing to replace regular file: %s\n' "$link" >&2
+    exit 73
+  fi
+
+  mkdir -p "$(dirname "$link")"
+  rm -f -- "$link"
+  ln -s "$target" "$link"
+}
+
+safe_link "$ROOT/bin/yesko" \
+  "$HOME/.local/bin/yesko"
+
+YESKO_RUNTIME="$CORE_ROOT/04-YESKO-RUNTIME"
+"$YESKO_RUNTIME/scripts/build-hyprland-ipc"
+safe_link "$YESKO_RUNTIME/bin/yesko-hypr-ipc" \
+  "$HOME/.local/bin/yesko-hypr-ipc"
+safe_link "$YESKO_RUNTIME/bin/capture-hyprland-session" \
+  "$HOME/.local/bin/capture-hyprland-session"
+
+safe_link "$WORKSPACE_ROOT/03-HOTKEY-TO-TEXT/bin/thk" \
+  "$HOME/.local/bin/thk"
+
+safe_link "$WORKSPACE_ROOT/03-HOTKEY-TO-TEXT/bin/text-hotkey" \
+  "$HOME/.local/bin/text-hotkey"
+
+safe_link "$WORKSPACE_ROOT/03-HOTKEY-TO-TEXT/bin/cliphist-store-filter" \
+  "$HOME/.local/bin/cliphist-store-filter"
+
+safe_link "$WORKSPACE_ROOT/02-SCREEN-TO-TEXT/bin/screen-to-text" \
+  "$HOME/.local/bin/screen-to-text"
+
+safe_link "$WORKSPACE_ROOT/09-MACRO-RECORDER/bin/yesko-macro" \
+  "$HOME/.local/bin/yesko-macro"
+
+safe_link "$WORKSPACE_ROOT/03-HOTKEY-TO-TEXT/config/runtime/snippets" \
+  "$HOME/.config/text-hotkeys/snippets"
+
+HOTKEY_LUA="$WORKSPACE_ROOT/03-HOTKEY-TO-TEXT/hypr/text-hotkeys.lua"
+HYPR_USER_FILE="$HOME/.config/caelestia/hypr-user.lua"
+SESSION_LUA="$YESKO_RUNTIME/hypr/session-environment.lua"
+SCREENSHOT_LUA="$ROOT/hypr/screenshot-hotkeys.lua"
+SCREEN_TO_TEXT_LUA="$WORKSPACE_ROOT/02-SCREEN-TO-TEXT/hypr/screen-to-text.lua"
+ACTION_MACRO_LUA="$WORKSPACE_ROOT/09-MACRO-RECORDER/hypr/action-macros.lua"
+POWER_PROFILE_LUA="$WORKSPACE_ROOT/06-BATTERY-CONTROL/hypr/power-profile.lua"
+SCREENSHOT_COMMENT='-- YESKO DASHBOARD: screenshot hotkeys.'
+SCREEN_TO_TEXT_COMMENT='-- YESKO SCREEN-TO-TEXT: project-local OCR binding.'
+ACTION_MACRO_COMMENT='-- YESKO ACTION MACROS: six timed local macro slots.'
+POWER_PROFILE_COMMENT='-- YESKO POWER PROFILE: F9 cycle for the Lua provider.'
+SESSION_SOURCE_LINE="dofile(\"$SESSION_LUA\")"
+HOTKEY_SOURCE_LINE="dofile(\"$HOTKEY_LUA\")"
+SCREENSHOT_SOURCE_LINE="dofile(\"$SCREENSHOT_LUA\")"
+SCREEN_TO_TEXT_SOURCE_LINE="dofile(\"$SCREEN_TO_TEXT_LUA\")"
+ACTION_MACRO_SOURCE_LINE="dofile(\"$ACTION_MACRO_LUA\")"
+POWER_PROFILE_SOURCE_LINE="dofile(\"$POWER_PROFILE_LUA\")"
+mkdir -p "$(dirname "$HYPR_USER_FILE")"
+touch "$HYPR_USER_FILE"
+for stale_source in \
+  'dofile("/mnt/work/PROJECTS/LINUX/TERMINAL-DASHBOARD/5-HOTKEY-TO-TEXT/hypr/text-hotkeys.lua")' \
+  'dofile("/mnt/work/PROJECTS/LINUX/TERMINAL-DASHBOARD/DASHBOARD/hypr/screenshot-hotkeys.lua")' \
+  'dofile("/mnt/work/PROJECTS/LINUX/screen-to-text/hypr/screen-to-text.lua")' \
+  'dofile("/mnt/work/PROJECTS/LINUX/TERMINAL-DASHBOARD/7-YESKO-RUNTIME/hypr/session-environment.lua")' \
+  'dofile("/mnt/work/PROJECTS/YESKO-CONTROL-CENTER/CLI/hypr/screenshot-hotkeys.lua")' \
+  "dofile(\"$WORKSPACE_ROOT/01-CLI-DESIGN/hypr/screenshot-hotkeys.lua\")" \
+  "dofile(\"$WORKSPACE_ROOT/07-YESKO-RUNTIME/hypr/session-environment.lua\")" \
+  "dofile(\"$WORKSPACE_ROOT/CLI/DASHBOARD/hypr/screenshot-hotkeys.lua\")" \
+  "dofile(\"$WORKSPACE_ROOT/CLI/TERMINAL-HOTKEYS/hypr/text-hotkeys.lua\")" \
+  "dofile(\"$WORKSPACE_ROOT/CLI/YESKO-RUNTIME/hypr/session-environment.lua\")" \
+  "dofile(\"$WORKSPACE_ROOT/YESKO-RUNTIME/hypr/session-environment.lua\")" \
+  "dofile(\"$WORKSPACE_ROOT/HOTKEY-TO-TEXT/hypr/text-hotkeys.lua\")"; do
+  if grep -Fxq "$stale_source" "$HYPR_USER_FILE"; then
+    temporary_config="$(mktemp "$(dirname "$HYPR_USER_FILE")/.terminal-dashboard-user.XXXXXX")"
+    awk -v source="$stale_source" '$0 != source' "$HYPR_USER_FILE" > "$temporary_config"
+    chmod --reference="$HYPR_USER_FILE" "$temporary_config"
+    mv "$temporary_config" "$HYPR_USER_FILE"
+  fi
+done
+if ! grep -Fxq "$SESSION_SOURCE_LINE" "$HYPR_USER_FILE"; then
+  printf '\n-- YESKO RUNTIME: on-demand Hyprland session cache.\n%s\n' \
+    "$SESSION_SOURCE_LINE" >> "$HYPR_USER_FILE"
+fi
+if ! grep -Fxq "$HOTKEY_SOURCE_LINE" "$HYPR_USER_FILE"; then
+  printf '\n-- YESKO HOTKEY-TO-TEXT: project-local generated bindings.\n%s\n' \
+    "$HOTKEY_SOURCE_LINE" >> "$HYPR_USER_FILE"
+fi
+if ! grep -Fxq "$SCREEN_TO_TEXT_SOURCE_LINE" "$HYPR_USER_FILE"; then
+  printf '\n%s\n%s\n' "$SCREEN_TO_TEXT_COMMENT" "$SCREEN_TO_TEXT_SOURCE_LINE" >> "$HYPR_USER_FILE"
+fi
+if ! grep -Fxq "$ACTION_MACRO_SOURCE_LINE" "$HYPR_USER_FILE"; then
+  printf '\n%s\n%s\n' "$ACTION_MACRO_COMMENT" "$ACTION_MACRO_SOURCE_LINE" >> "$HYPR_USER_FILE"
+fi
+if ! grep -Fxq "$POWER_PROFILE_SOURCE_LINE" "$HYPR_USER_FILE"; then
+  printf '\n%s\n%s\n' "$POWER_PROFILE_COMMENT" "$POWER_PROFILE_SOURCE_LINE" >> "$HYPR_USER_FILE"
+fi
+temporary_config="$(mktemp "$(dirname "$HYPR_USER_FILE")/.terminal-dashboard-screenshot.XXXXXX")"
+awk -v marker="$SCREENSHOT_COMMENT" -v source="$SCREENSHOT_SOURCE_LINE" \
+  '$0 != marker && $0 != source { print }' "$HYPR_USER_FILE" > "$temporary_config"
+chmod --reference="$HYPR_USER_FILE" "$temporary_config"
+printf '\n%s\n%s\n' "$SCREENSHOT_COMMENT" "$SCREENSHOT_SOURCE_LINE" >> "$temporary_config"
+mv "$temporary_config" "$HYPR_USER_FILE"
+
+# The Lua provider above is the canonical hotkey source. Remove only the
+# obsolete plain-Hyprland include that routes keys to legacy action IDs.
+LEGACY_HOTKEY_PARENT="$HOME/.config/hypr/hyprland/keybinds.conf"
+LEGACY_HOTKEY_SOURCE="source = $HOME/.config/hypr/hyprland/text-hotkeys.conf"
+if [[ -f "$LEGACY_HOTKEY_PARENT" ]] && grep -Fxq "$LEGACY_HOTKEY_SOURCE" "$LEGACY_HOTKEY_PARENT"; then
+  temporary_config="$(mktemp "$(dirname "$LEGACY_HOTKEY_PARENT")/.terminal-dashboard-hotkeys.XXXXXX")"
+  awk -v source="$LEGACY_HOTKEY_SOURCE" '$0 != source' "$LEGACY_HOTKEY_PARENT" > "$temporary_config"
+  chmod --reference="$LEGACY_HOTKEY_PARENT" "$temporary_config"
+  mv "$temporary_config" "$LEGACY_HOTKEY_PARENT"
+fi
+
+LEGACY_FOUR_FINGER_UNIT_TARGET="$HOME/.config/systemd/user/touchpad-four-finger-tap.service"
+# Keep swipe ownership in Caelestia/Hyprland and remove the obsolete reader
+# that also handled three-finger actions. The replacement below observes only
+# a stationary four-finger tap and leaves every native gesture/input override
+# untouched.
+systemctl --user disable --now touchpad-four-finger-tap.service >/dev/null 2>&1 || true
+rm -f -- \
+  "$HOME/.local/bin/tpg" \
+  "$HOME/.local/bin/touchpad-action" \
+  "$HOME/.local/bin/touchpad-four-finger-tap" \
+  "$LEGACY_FOUR_FINGER_UNIT_TARGET" \
+  "$HOME/.config/hypr/hyprland/yesko-touchpad-gestures.conf"
+
+for gestures_config in \
+  "$HOME/.config/hypr/hyprland/gestures.lua" \
+  "$HOME/.config/hypr/hyprland/gestures.conf"; do
+  [[ -f "$gestures_config" ]] || continue
+  temporary_config="$(mktemp "$(dirname "$gestures_config")/.yesko-touchpad-cleanup.XXXXXX")"
+  awk '!/YESKO-CONTROL-CENTER\/04-TOUCHPAD-GESTURES/ && !/touchpad-gestures\.(lua|conf)/ && !/Project-local three-finger navigation/' \
+    "$gestures_config" > "$temporary_config"
+  chmod --reference="$gestures_config" "$temporary_config"
+  mv "$temporary_config" "$gestures_config"
+done
+
+# Keep gesture ownership in Caelestia/Hyprland. The only YCC preference is a
+# native Caelestia action: three-finger up focuses the most recently used open
+# special workspace. Three-finger down remains Caelestia's stock toggle. Only
+# patch an unmodified upstream Lua file so unrelated user edits are preserved.
+UPSTREAM_GESTURES="$HOME/.local/state/caelestia/dots/hypr/hyprland/gestures.lua"
+ACTIVE_GESTURES="$HOME/.config/hypr/hyprland/gestures.lua"
+UPSTREAM_THREE_FINGER_UP='hl.gesture({ fingers = vars.gestureFingers, direction = "up", action = "special", workspace_name = "special" })'
+if [[ -f "$ACTIVE_GESTURES" && -f "$UPSTREAM_GESTURES" ]] && cmp -s "$ACTIVE_GESTURES" "$UPSTREAM_GESTURES"; then
+  temporary_config="$(mktemp "$(dirname "$ACTIVE_GESTURES")/.yesko-native-gesture.XXXXXX")"
+  awk -v stock="$UPSTREAM_THREE_FINGER_UP" '
+    $0 == stock {
+      print "hl.gesture({"
+      print "    fingers   = vars.gestureFingers,"
+      print "    direction = \"up\","
+      print "    action    = function()"
+      print "        hl.exec_cmd(\"caelestia shell hypr cycleSpecialWorkspace previous\")"
+      print "    end,"
+      print "})"
+      next
+    }
+    { print }
+  ' "$ACTIVE_GESTURES" > "$temporary_config"
+  chmod --reference="$ACTIVE_GESTURES" "$temporary_config"
+  mv "$temporary_config" "$ACTIVE_GESTURES"
+fi
+
+FOUR_FINGER_OCR="$WORKSPACE_ROOT/04-TOUCHPAD-GESTURES"
+"$FOUR_FINGER_OCR/scripts/build-four-finger-ocr"
+safe_link "$FOUR_FINGER_OCR/bin/four-finger-ocr" \
+  "$HOME/.local/bin/yesko-four-finger-ocr"
+safe_link "$FOUR_FINGER_OCR/systemd/yesko-four-finger-ocr.service" \
+  "$HOME/.config/systemd/user/yesko-four-finger-ocr.service"
+systemctl --user daemon-reload
+systemctl --user enable --now yesko-four-finger-ocr.service
+
+safe_link "$WORKSPACE_ROOT/06-BATTERY-CONTROL/bin/bat" \
+  "$HOME/.local/bin/bat"
+
+safe_link "$WORKSPACE_ROOT/06-BATTERY-CONTROL/bin/cycle-power-profile" \
+  "$HOME/.local/bin/yesko-cycle-power-profile"
+
+POWER_BIND_FILE="$HOME/.config/hypr/hyprland/keybinds.conf"
+if [[ -f "$POWER_BIND_FILE" ]]; then
+  temporary_config="$(mktemp "$(dirname "$POWER_BIND_FILE")/.yesko-power-profile.XXXXXX")"
+  awk '
+    /^bind = , F9, exec, / {
+      print "bind = , F9, exec, ~/.local/bin/yesko-cycle-power-profile"
+      next
+    }
+    { print }
+  ' "$POWER_BIND_FILE" > "$temporary_config"
+  chmod --reference="$POWER_BIND_FILE" "$temporary_config"
+  mv "$temporary_config" "$POWER_BIND_FILE"
+fi
+
+safe_link "$CORE_ROOT/05-SYSTEM-DOCTOR/06-DNS-NETWORK-CONTROL/bin/dnsctl" \
+  "$HOME/.local/bin/dnsctl"
+
+safe_link "$WORKSPACE_ROOT/07-WALLPAPER-CONTROL/bin/caelestia-reapply-wallpaper-loop" \
+  "$HOME/.local/bin/caelestia-reapply-wallpaper-loop"
+
+safe_link "$CORE_ROOT/05-SYSTEM-DOCTOR/bin/doc" \
+  "$HOME/.local/bin/doc"
+
+for legacy_link in \
+  "$HOME/.local/bin/hk" \
+  "$HOME/.local/bin/yt" \
+  "$HOME/.local/bin/ytd" \
+  "$HOME/.local/bin/100" \
+  "$HOME/.local/bin/syn" \
+  "$HOME/.local/bin/zugeer-align" \
+  "$HOME/.local/bin/sudo-session" \
+  "$HOME/.local/bin/yesko-touchpad-action" \
+  "$HOME/.local/lib/yesko/dashboard.py" \
+  "$HOME/.local/lib/yesko/hotkey.py"; do
+  if [[ -L "$legacy_link" ]]; then
+    rm -f -- "$legacy_link"
+  fi
+done
+rmdir "$HOME/.local/lib/yesko" 2>/dev/null || true
+
+# Keep the shared session cache aware of the active Hyprland provider. This is
+# runtime metadata only; gesture definitions remain owned by Caelestia.
+YESKO_HYPRLAND_CONFIG_PROVIDER=plain
+if hyprctl systeminfo 2>/dev/null | grep -Fq 'configProvider: lua'; then
+  YESKO_HYPRLAND_CONFIG_PROVIDER=lua
+fi
+export YESKO_HYPRLAND_CONFIG_PROVIDER
+
+hyprctl reload
+if hyprctl configerrors | grep -q .; then
+  printf 'Hyprland rejected the gesture configuration.\n' >&2
+  exit 75
+fi
+
+"$YESKO_RUNTIME/bin/capture-hyprland-session"
+
+printf 'PASS: TERMINAL-DASHBOARD runtime links installed\n'

@@ -1,0 +1,21 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+current="$(powerprofilesctl get)"
+case "$current" in
+  power-saver) next="balanced" ;;
+  balanced) next="performance" ;;
+  performance) next="balanced" ;;
+  *) next="balanced" ;;
+esac
+
+powerprofilesctl set "$next"
+confirmed="$(powerprofilesctl get)"
+if [[ "$confirmed" != "$next" ]]; then
+  notify-send -a "YESKO Power" -u critical "Power profile failed" "Expected $next, still $confirmed"
+  printf 'Power profile did not change: expected %s, got %s\n' "$next" "$confirmed" >&2
+  exit 1
+fi
+
+notify-send -a "YESKO Power" "Power profile" "$confirmed"
+printf '%s\n' "$confirmed"

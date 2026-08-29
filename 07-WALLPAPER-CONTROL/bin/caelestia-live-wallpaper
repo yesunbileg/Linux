@@ -1,0 +1,50 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+config_file="${XDG_CONFIG_HOME:-${HOME}/.config}/caelestia/shell.json"
+live_dir="${YESKO_LIVE_WALLPAPER_DIR:-${CAELESTIA_WALLPAPERS_DIR:-}}"
+state_dir="${XDG_STATE_HOME:-${HOME}/.local/state}/caelestia/live-wallpaper"
+state_file="$state_dir/path.txt"
+
+die() {
+    printf 'ERROR: %s\n' "$*" >&2
+    exit 1
+}
+
+find_default_video() {
+    if [[ -z "$live_dir" && -r "$config_file" ]] && command -v jq >/dev/null; then
+        live_dir="$(jq -r '.paths.wallpaperDir // empty' "$config_file")"
+    fi
+    live_dir="${live_dir/#\~/$HOME}"
+    live_dir="${live_dir:-${HOME}/Pictures/Wallpapers}"
+
+    [[ -d "$live_dir" ]] || return 0
+
+    find "$live_dir" -type f \
+        \( -iname '*.mp4' -o -iname '*.webm' -o -iname '*.mkv' -o -iname '*.mov' \) \
+        -print -quit
+}
+
+case "${1:-}" in
+    --clear)
+        rm -f "$state_file"
+        exit 0
+        ;;
+    "")
+        if [[ -r "$state_file" ]]; then
+            video_path="$(head -n 1 "$state_file")"
+        fi
+        if [[ ! -f "${video_path:-}" ]]; then
+            video_path="$(find_default_video || true)"
+        fi
+        ;;
+    *)
+        video_path="$1"
+        ;;
+esac
+
+[[ -n "${video_path:-}" ]] || die "no live video found in $live_dir"
+[[ -f "$video_path" ]] || die "live video does not exist: $video_path"
+
+mkdir -p "$state_dir"
+printf '%s\n' "$video_path" > "$state_file"

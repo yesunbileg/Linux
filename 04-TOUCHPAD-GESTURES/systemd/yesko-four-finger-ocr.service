@@ -1,0 +1,13 @@
+[Unit]
+Description=YESKO four-finger tap OCR trigger
+After=graphical-session.target
+PartOf=graphical-session.target
+
+[Service]
+Type=simple
+ExecStart=%h/.local/bin/yesko-four-finger-ocr
+Restart=on-failure
+RestartSec=2
+
+[Install]
+WantedBy=default.target

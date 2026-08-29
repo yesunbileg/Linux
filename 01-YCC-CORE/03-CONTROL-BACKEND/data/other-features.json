@@ -1,0 +1,69 @@
+{
+  "version": 1,
+  "features": [
+    {
+      "key": "calculator",
+      "icon": "calculate",
+      "title": "Calculator",
+      "summary": "Keyboard Calculator key opens the native Standard Calculator",
+      "folder": "08-CALCULATOR",
+      "details": "This feature is documented here for visibility. Press the dedicated keyboard Calculator key to open it; this card has no GUI launch button or execution control."
+    },
+    {
+      "key": "screen-to-text",
+      "icon": "text_snippet",
+      "title": "Screen to Text",
+      "summary": "Copy recognized text from a selected screen region",
+      "folder": "02-SCREEN-TO-TEXT",
+      "details": "This feature is documented here for visibility. OCR capture remains available from Input and the dedicated keyboard shortcut Super+Shift+T, plus a stationary four-finger tap."
+    },
+    {
+      "key": "touchpad-gestures",
+      "icon": "gesture",
+      "title": "Touchpad Gestures",
+      "summary": "Native workspace gestures plus four-finger OCR tap",
+      "folder": "04-TOUCHPAD-GESTURES",
+      "details": "3-finger up reopens the last closed special workspace when it still has windows; 3-finger down toggles special workspace. 4-finger horizontal swipes switch workspaces, 4-finger down locks the session, and a stationary 4-finger tap opens Screen to Text."
+    },
+    {
+      "key": "system-doctor",
+      "icon": "health_and_safety",
+      "title": "System Doctor",
+      "summary": "Audit YESKO and host integration health",
+      "folder": "01-YCC-CORE/05-SYSTEM-DOCTOR",
+      "details": "This feature provides read-only diagnostics for the system, YESKO integrations, and runtime dependencies."
+    },
+    {
+      "key": "wallpaper-control",
+      "icon": "wallpaper",
+      "title": "Wallpaper Control",
+      "summary": "Update-safe wallpaper navigation and local override",
+      "folder": "07-WALLPAPER-CONTROL",
+      "details": "This feature documents the local wallpaper scroll and update-safe patch behavior; it has no launch button here."
+    },
+    {
+      "key": "power",
+      "icon": "battery_charging_full",
+      "title": "Power",
+      "summary": "Choose the battery charging policy",
+      "folder": "06-BATTERY-CONTROL",
+      "details": "Choose Safe 80%, Full 100%, or Auto 100 to 80. The selected charging policy is applied through the battery backend."
+    },
+    {
+      "key": "nextdns",
+      "icon": "security",
+      "title": "NextDNS",
+      "summary": "Turn protected DNS on or off",
+      "folder": "01-YCC-CORE/05-SYSTEM-DOCTOR/06-DNS-NETWORK-CONTROL",
+      "details": "The toggle enables encrypted NextDNS through systemd-resolved or returns to the normal system DNS configuration."
+    },
+    {
+      "key": "syncthing",
+      "icon": "sync",
+      "title": "Syncthing",
+      "summary": "Open the local synchronization interface",
+      "folder": "05-SYNCTHING-MANAGER",
+      "details": "Open starts the user Syncthing service when needed and launches its local Web interface."
+    }
+  ]
+}

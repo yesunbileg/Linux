@@ -1,38 +1,38 @@
 # YESKO CONTROL CENTER
 
-YESKO is split by responsibility: `01-CLI-DESIGN/` and `02-GUI-DESIGN/` contain
-presentation/design code, while every owned operational backend is a sibling
-folder at this level.
+YESKO keeps its application shell in `01-YCC-CORE/` and each independent feature
+in one numbered root folder. Core relocation never changes a feature's logic.
 
 ```text
 YESKO-CONTROL-CENTER/
-├── 01-CLI-DESIGN/                    terminal menu, routing, and CLI presentation
-├── 02-GUI-DESIGN/                    Quickshell/QML presentation (tracked in this repo)
-├── 03-SCREEN-TO-TEXT/         OCR capture backend
-├── 04-CONTROL-BACKEND/        Python actions, manifest, updater, native broker
-├── 05-HOTKEY-TO-TEXT/         text hotkey backend and generated bindings
-├── 07-YESKO-RUNTIME/          shared Hyprland session/IPC runtime
-├── 08-SYNCTHING-MANAGER/      Syncthing terminal backend
-├── 09-YOUTUBE-DOWNLOADER/     video/audio download backend
-├── 10-BATTERY-CONTROL/       battery limit and auto-switch backend
-├── 11-SYSTEM-DOCTOR/         system diagnostics backend
-├── 12-DNS-NETWORK-CONTROL/   DNS policy and failover backend
-├── 13-CAELESTIA-CONTROL/     lyrics and Caelestia integration backend
-├── 14-WALLPAPER-CONTROL/     wallpaper patch and restore backend
-├── 15-CALCULATOR/            native keyboard Calculator app and source
-└── 16-MACRO-RECORDER/        timed keyboard, click, and touchpad-action macros
+├── 01-YCC-CORE/
+│   ├── 01-CLI-DESIGN/         terminal presentation and routing
+│   ├── 02-GUI-DESIGN/         Quickshell/QML presentation
+│   ├── 03-CONTROL-BACKEND/    Python adapter, manifest and updater
+│   ├── 04-YESKO-RUNTIME/      shared on-demand Hyprland session/IPC
+│   └── 05-SYSTEM-DOCTOR/      on-demand diagnostics
+│       └── 06-DNS-NETWORK-CONTROL/
+├── 02-SCREEN-TO-TEXT/         OCR capture backend
+├── 03-HOTKEY-TO-TEXT/         text hotkey backend and generated bindings
+├── 04-TOUCHPAD-GESTURES/      stationary four-finger OCR gesture
+├── 05-SYNCTHING-MANAGER/      Syncthing terminal backend
+├── 06-BATTERY-CONTROL/        battery limit and auto-switch backend
+├── 07-WALLPAPER-CONTROL/      wallpaper patch and restore backend
+├── 08-CALCULATOR/             native keyboard Calculator app and source
+├── 09-MACRO-RECORDER/         timed keyboard, click, and touchpad-action macros
+└── 10-YESKO-BROWSER-SCRIFTS/  browser userscripts for copy, download, and export
 ```
 
-The backend folders are intentionally siblings of the two presentation
-folders. This keeps design code easy to find while preserving one checkout for
-the tools that the Control Center launches. The only files outside this tree
-are required host integrations such as `~/.local/bin` links, Quickshell's
-installed overlay, Hyprland configuration, systemd units, and user state.
+`01-YCC-CORE` contains only the shell shared by the whole application. A root
+feature keeps its own backend, runtime, tests and documentation. Media and the
+in-app Git/Commits feature are intentionally absent.
 
-Install the terminal/runtime links from `01-CLI-DESIGN/scripts/install.sh`; install or
-reapply the GUI and Python control backend with `04-CONTROL-BACKEND/bin/yesko-control`.
+Install terminal/runtime links from `01-YCC-CORE/01-CLI-DESIGN/scripts/install.sh`;
+reapply the GUI and Python adapter with
+`01-YCC-CORE/03-CONTROL-BACKEND/bin/yesko-control`.
 
-System Doctor is on-demand only: `11-SYSTEM-DOCTOR/bin/doc --json` emits a
+System Doctor is on-demand only:
+`01-YCC-CORE/05-SYSTEM-DOCTOR/bin/doc --json` emits a
 machine-readable health report, and `doc --ai [codex|gemini|hermes]` sends that
 report to one read-only AI CLI for diagnosis. It creates no daemon, timer,
 watcher, or idle AI process.
