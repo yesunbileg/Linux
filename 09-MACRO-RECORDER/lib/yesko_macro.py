@@ -232,7 +232,7 @@ def validate_macro(item: Any) -> None:
         elif kind == "action":
             if event.get("action") not in {
                 "workspace_previous", "workspace_next", "special_previous",
-                "special_toggle", "lock_session", "screen_to_text",
+                "special_toggle", "lock_session",
             }:
                 raise MacroError("saved semantic action is invalid")
         else:
@@ -835,7 +835,6 @@ class TouchGestureDetector:
         return None
 
     def _finish(self, now_ns: int) -> str | None:
-        started = self.gesture_started_ns or now_ns
         points = [point for point in self.completed if None not in (point.start_x, point.start_y, point.x, point.y)]
         fingers = self.max_fingers
         self.gesture_started_ns = None
@@ -849,9 +848,6 @@ class TouchGestureDetector:
         range_y = max(1, self.max_y - self.min_y)
         dx_ratio, dy_ratio = dx / range_x, dy / range_y
         movement = max(abs(dx_ratio), abs(dy_ratio))
-        elapsed_ms = (now_ns - started) / 1_000_000
-        if fingers == 4 and elapsed_ms <= 250 and movement <= 0.04:
-            return "screen_to_text"
         if fingers == 4 and abs(dx_ratio) >= 0.08 and abs(dx_ratio) > abs(dy_ratio):
             return "workspace_next" if dx_ratio < 0 else "workspace_previous"
         if abs(dy_ratio) >= 0.06 and abs(dy_ratio) > abs(dx_ratio):
@@ -1276,7 +1272,6 @@ def run_semantic_action(action: str) -> None:
             "special_previous": ["caelestia", "shell", "hypr", "cycleSpecialWorkspace", "previous"],
             "special_toggle": ["caelestia", "toggle", "specialws"],
             "lock_session": ["loginctl", "lock-session"],
-            "screen_to_text": [str(Path.home() / ".local/bin/screen-to-text")],
         }
         command = commands.get(action)
         if not command:
@@ -1447,8 +1442,8 @@ def self_test() -> None:
     for slot in range(4):
         detector.feed(ABS_MT_SLOT, slot, now + 150_000_000)
         action = detector.feed(ABS_MT_TRACKING_ID, -1, now + 150_000_000) or action
-    if action != "screen_to_text":
-        raise MacroError("four-finger tap classifier self-test failed")
+    if action is not None:
+        raise MacroError("stationary four-finger tap must remain unowned by macro recording")
     print("PASS: YESKO macro recorder self-test")
 
 

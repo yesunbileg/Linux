@@ -17,8 +17,6 @@ PageBase {
     property int restoreFocusIndex: -1
     readonly property var hotkeys: backend.moduleData("hotkeys")
     readonly property var snippets: hotkeys.snippets ?? []
-    readonly property var tools: backend.moduleData("tools")
-    readonly property bool screenToTextAvailable: tools.tools?.screen_to_text === true
     readonly property var touchpad: backend.moduleData("touchpad")
     readonly property string tapShortcut: touchpad.four_finger_tap?.shortcut ?? ""
 
@@ -137,20 +135,10 @@ PageBase {
             actionEnabled: root.touchpad.four_finger_tap?.available === true && !root.backend.busy
             onTriggered: root.backend.runTask("touchpad", "record_shortcut", {})
         }
-        ActionRow {
-            visible: root.screenToTextAvailable
-            label: "Screen to Text"
-            description: "Super+Shift+T · Select an area once"
-            icon: "text_snippet"
-            buttonText: "Capture"
-            actionEnabled: !root.backend.busy
-            onTriggered: root.backend.runAction("tools", "screen_to_text", {})
-        }
         ActionRow { label: "Rebuild hotkeys"; description: "Refresh keyboard shortcuts"; icon: "refresh"; buttonText: "Rebuild"; actionEnabled: !root.backend.busy; onTriggered: root.backend.runAction("hotkeys", "regenerate", {}) }
         ActionRow { last: true; label: "Safe hotkey test"; description: "Check without inserting text"; icon: "troubleshoot"; buttonText: "Test"; actionEnabled: !root.backend.busy; onTriggered: root.backend.runAction("hotkeys", "probe", {}) }
 
         OutputCard { backend: root.backend; moduleName: "hotkeys" }
-        OutputCard { backend: root.backend; moduleName: "tools"; successText: "Screen to Text capture started" }
 
         Connections {
             target: root.backend

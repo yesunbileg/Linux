@@ -19,7 +19,6 @@ REQUIRED_COMMANDS = (
     "battery",
     "dns",
     "doctor",
-    "screen_to_text",
     "macro_recorder",
 )
 REQUIRED_INTEGRATION_PATHS = (

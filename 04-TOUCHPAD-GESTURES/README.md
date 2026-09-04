@@ -1,9 +1,8 @@
 # FOUR-FINGER OCR
 
 A minimal raw-touchpad reader maps one stationary four-finger tap to a shortcut
-recorded and saved from YCC's Input page. The initial `Super+Shift+T` value
-preserves the Screen to Text action, and can be replaced with combinations such
-as `Alt+T` or `Super+T`.
+recorded and saved from YCC's Input page. The initial value is `Super+T`, and it
+can be replaced with combinations such as `Alt+T`.
 
 It blocks in `poll(2)` while idle, does not grab the input device, and does not
 modify Caelestia/Hyprland gestures. Three-finger gestures, four-finger swipes,

@@ -36,7 +36,6 @@ QtObject {
             SettingsStack {
                 Component { OthersPage {} }
                 Component { OtherFeatureDetailPage { featureKey: "calculator" } }
-                Component { OtherFeatureDetailPage { featureKey: "screen-to-text" } }
                 Component { OtherFeatureDetailPage { featureKey: "touchpad-gestures" } }
                 Component { OtherFeatureDetailPage { featureKey: "wallpaper-control" } }
                 Component { OtherFeatureDetailPage { featureKey: "thunar" } }

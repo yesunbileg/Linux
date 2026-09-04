@@ -7,7 +7,6 @@
 | `01-YCC-CORE/03-CONTROL-BACKEND/` | Allowlisted GUI adapter, manifest, update/rollback |
 | `01-YCC-CORE/04-YESKO-RUNTIME/` | On-demand Hyprland session and IPC helpers |
 | `01-YCC-CORE/05-SYSTEM-DOCTOR/` | Read-only diagnostics and nested DNS control |
-| `02-SCREEN-TO-TEXT/` | One-off selected-region OCR capture |
 | `03-HOTKEY-TO-TEXT/` | Text hotkeys and clipboard history |
 | `04-TOUCHPAD-GESTURES/` | Isolated gesture extensions |
 | `06-BATTERY-CONTROL/` | Charging policies and auto-switch timer |

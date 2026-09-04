@@ -68,7 +68,7 @@ def read_shortcut() -> str:
                 return normalize(line.split("=", 1)[1])
     except (OSError, ValueError):
         pass
-    return "SUPER+SHIFT+T"
+    return "SUPER+T"
 
 
 def save_shortcut(shortcut: str) -> None:

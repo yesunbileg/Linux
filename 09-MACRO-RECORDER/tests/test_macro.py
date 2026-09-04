@@ -40,7 +40,7 @@ def gesture(fingers: int, dx: int, dy: int, duration_ms: int = 400) -> str | Non
 
 class MacroTests(unittest.TestCase):
     def test_touchpad_actions_are_semantic(self) -> None:
-        self.assertEqual(gesture(4, 0, 0, 180), "screen_to_text")
+        self.assertIsNone(gesture(4, 0, 0, 180))
         self.assertEqual(gesture(4, -150, 10), "workspace_next")
         self.assertEqual(gesture(4, 150, 10), "workspace_previous")
         self.assertEqual(gesture(3, 5, -100), "special_previous")
