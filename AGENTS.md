@@ -26,8 +26,8 @@ source, GitHub нь backup + version history.
 - Canonical flow: `GUI → ~/.local/bin/yesko-control → Python backend → feature
   backend`. GUI system command шууд ажиллуулахгүй. `PageRegistry` ба
   `PageCompRegistry` ижил дараалалтай байна.
-- Top-level дараалал: `Input`, `Macros`, `Browser Scripts`, `Anime English`,
-  `Others`. Media болон in-app Git/Commits action байхгүй.
+- Top-level дараалал: `Input`, `Macros`, `Phone`, `Browser Scripts`,
+  `Anime English`, `Others`. Media болон in-app Git/Commits action байхгүй.
 - `Browser Scripts` fixed userscript бүрийг editable reference card болгоно;
   script logic GUI дотор ажиллуулахгүй. `Others` нь `Features`/`Hotkeys`-тай:
   Power = 3 charging mode, NextDNS = нэг toggle, Syncthing = нэг Open action.

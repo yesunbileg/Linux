@@ -21,6 +21,7 @@ REQUIRED_COMMANDS = (
     "doctor",
     "screen_to_text",
     "macro_recorder",
+    "phone_control",
 )
 REQUIRED_INTEGRATION_PATHS = (
     "qml_source",

@@ -63,11 +63,12 @@ class IntegrationTests(unittest.TestCase):
 
     def test_user_navigation_and_safety_contract(self) -> None:
         registry = (GUI_ROOT / "qml/yesko/PageRegistry.qml").read_text(encoding="utf-8")
-        self.assertEqual(registry.count("category:"), 5)
+        self.assertEqual(registry.count("category:"), 6)
         self.assertNotIn('label: "Home"', registry)
         self.assertNotIn('label: "Media"', registry)
         self.assertIn('label: "Input"', registry)
         self.assertIn('label: "Macros", icon: "automation", description: "Record and play action sequences", category: "input"', registry)
+        self.assertIn('label: "Phone", icon: "smartphone", description: "Four phone connection modes", category: "tools"', registry)
         self.assertIn('label: "Browser Scripts", icon: "web", description: "Editable userscript reference cards", category: "tools"', registry)
         self.assertNotIn('label: "Maintenance"', registry)
         self.assertNotIn('label: "Utilities"', registry)
@@ -84,6 +85,7 @@ class IntegrationTests(unittest.TestCase):
         self.assertIn("OthersPage", components)
         self.assertIn("OtherFeatureDetailPage", components)
         self.assertIn("BrowserScriptsPage", components)
+        self.assertIn("PhonePage", components)
         self.assertIn("BrowserScriptDetailPage", components)
         self.assertNotIn('featureKey: "browser-scripts"', components)
         others = (GUI_ROOT / "qml/yesko/pages/OthersPage.qml").read_text(encoding="utf-8")
@@ -140,6 +142,7 @@ class IntegrationTests(unittest.TestCase):
         self.assertEqual(manifest["commands"]["screen_to_text"], "../../02-SCREEN-TO-TEXT/bin/screen-to-text")
         self.assertEqual(manifest["commands"]["four_finger_tap"], "../../04-TOUCHPAD-GESTURES/bin/four-finger-tap-control")
         self.assertEqual(manifest["commands"]["macro_recorder"], "../../09-MACRO-RECORDER/bin/yesko-macro")
+        self.assertEqual(manifest["commands"]["phone_control"], "../../13-TERMINA-HOTKEYS/bin/phone-control")
         self.assertNotIn("sudo", registry.lower())
         self.assertNotIn("sudo", (GUI_ROOT / "qml/yesko/Backend.qml").read_text(encoding="utf-8").lower())
         self.assertFalse((GUI_ROOT / "qml/yesko/pages/ToolsPage.qml").exists())
@@ -397,11 +400,11 @@ class IntegrationTests(unittest.TestCase):
     def test_pagebase_root_children_follow_single_visual_host_contract(self) -> None:
         registry = (GUI_ROOT / "qml/yesko/PageCompRegistry.qml").read_text(encoding="utf-8")
         page_names = re.findall(r"^        Component\s*\{\s*([A-Za-z0-9_]+)\s*\{", registry, re.M)
-        self.assertEqual(len(page_names), 5)
+        self.assertEqual(len(page_names), 6)
         invalid = {"Timer", "Connections", "FolderDialog", "QtObject", "Instantiator",
                    "ListModel", "Action", "Shortcut", "Process", "FileDialog"}
         for page_name in (
-            "InputPage", "MacroPage", "BrowserScriptsPage", "BrowserScriptDetailPage",
+            "InputPage", "MacroPage", "PhonePage", "BrowserScriptsPage", "BrowserScriptDetailPage",
             "OthersPage", "OtherFeatureDetailPage",
         ):
             path = GUI_ROOT / "qml/yesko/pages" / f"{page_name}.qml"

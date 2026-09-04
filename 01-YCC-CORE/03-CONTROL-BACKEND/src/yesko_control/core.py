@@ -49,6 +49,7 @@ def _status_human_summary(payload: Mapping[str, Any]) -> str:
         labels = {
             "hotkeys": "Text shortcuts could not be checked.",
             "macros": "Action macros could not be checked.",
+            "phone": "Phone launcher availability could not be checked.",
             "touchpad": "Touchpad settings could not be checked.",
             "battery": "Battery status could not be read.",
             "network": "Network and security status could not be checked.",
@@ -62,6 +63,9 @@ def _status_human_summary(payload: Mapping[str, Any]) -> str:
     if module == "macros":
         slots = payload.get("slots", []) if isinstance(payload.get("slots"), list) else []
         return f"{sum(item.get('saved') is True for item in slots)} of 6 action macros saved."
+    if module == "phone":
+        tools = payload.get("tools", {}) if isinstance(payload.get("tools"), dict) else {}
+        return f"{sum(bool(value) for value in tools.values())} of 3 phone tools available."
     if module == "touchpad":
         tap = payload.get("four_finger_tap", {}) if isinstance(payload.get("four_finger_tap"), dict) else {}
         shortcut = str(tap.get("shortcut", ""))
@@ -118,6 +122,7 @@ def _action_human_summary(payload: Mapping[str, Any]) -> str:
         "network": "The DNS change was not confirmed. The previous resolver state remains active.",
         "hotkeys": "The text shortcut was not saved. Your unsaved text remains in the editor.",
         "macros": "The macro action did not complete. The previous saved macro remains unchanged.",
+        "phone": "The phone launcher did not start. Review tool availability and technical details.",
         "touchpad": "Touchpad settings were not changed. Review details, then try again.",
         "updates": "Maintenance did not complete. Review the safety backup and technical details before retrying.",
         "health": "Diagnostics did not complete. No repair was applied automatically.",
@@ -663,9 +668,24 @@ def macros_status() -> dict[str, Any]:
     return payload
 
 
+def phone_status() -> dict[str, Any]:
+    result = run_command([_command("phone_control"), "status", "--json"], timeout=5)
+    if not result.ok:
+        return command_payload(result, module="phone", action="status")
+    try:
+        payload = json.loads(result.stdout)
+    except json.JSONDecodeError as error:
+        raise ControlError("phone controller returned invalid JSON") from error
+    if not isinstance(payload, dict) or payload.get("ok") is not True or not isinstance(payload.get("tools"), dict):
+        raise ControlError("phone controller returned an invalid response")
+    payload.setdefault("updated_at", utc_now())
+    return payload
+
+
 STATUS_HANDLERS = {
     "hotkeys": hotkeys_status,
     "macros": macros_status,
+    "phone": phone_status,
     "touchpad": touchpad_status,
     "battery": battery_status,
     "network": network_status,
@@ -1005,6 +1025,25 @@ def _tools_action(name: str, params: Mapping[str, str]) -> dict[str, Any]:
     raise ControlError(f"unsupported action: tools/{name}")
 
 
+def _phone_action(name: str, params: Mapping[str, str]) -> dict[str, Any]:
+    if name != "open":
+        raise ControlError(f"unsupported action: phone/{name}")
+    mode = str(params.get("mode", ""))
+    if mode not in {"1", "2", "3", "4"}:
+        raise ControlError("phone mode must be 1, 2, 3, or 4")
+    requirements = {
+        "1": ("scrcpy",),
+        "2": ("adb",),
+        "3": ("adb", "scrcpy"),
+        "4": ("adb", "scrcpy", "wpctl"),
+    }
+    missing = [command for command in requirements[mode] if shutil.which(command) is None]
+    if missing:
+        raise ControlError("required phone tools are unavailable: " + ", ".join(missing))
+    result = run_command([_command("phone_control"), "launch", mode], timeout=5)
+    return command_payload(result, module="phone", action="open")
+
+
 def _action_raw(module: str, name: str, params: Mapping[str, str], *, auth_stdin: bool = False) -> dict[str, Any]:
     if (module, name) in PRIVILEGED_ACTIONS:
         if not auth_stdin:
@@ -1015,6 +1054,7 @@ def _action_raw(module: str, name: str, params: Mapping[str, str], *, auth_stdin
         "hotkeys": _hotkeys_action,
         "anime": _anime_action,
         "macros": _macro_action,
+        "phone": _phone_action,
         "touchpad": _touchpad_action,
         "tools": _tools_action,
     }

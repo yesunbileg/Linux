@@ -32,7 +32,8 @@
     "screen_to_text": "../../02-SCREEN-TO-TEXT/bin/screen-to-text",
     "four_finger_tap": "../../04-TOUCHPAD-GESTURES/bin/four-finger-tap-control",
     "macro_recorder": "../../09-MACRO-RECORDER/bin/yesko-macro",
-    "anime_learning": "../../11-ANIME-ENGLISH/bin/anime-learning"
+    "anime_learning": "../../11-ANIME-ENGLISH/bin/anime-learning",
+    "phone_control": "../../13-TERMINA-HOTKEYS/bin/phone-control"
   },
   "snapshot": {
     "root": "/mnt/work/ARCHIVE/SYSTEM/custom-layers/snapshots",

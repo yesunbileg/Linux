@@ -22,6 +22,7 @@ required_feature_children = (
     "07-WALLPAPER-CONTROL",
     "08-CALCULATOR",
     "09-MACRO-RECORDER",
+    "13-TERMINA-HOTKEYS",
 )
 
 for name in required_core_children:
@@ -70,6 +71,7 @@ touchpad_gestures = WORKSPACE_ROOT / "04-TOUCHPAD-GESTURES"
 yesko_runtime = CORE_ROOT / "04-YESKO-RUNTIME"
 calculator = WORKSPACE_ROOT / "08-CALCULATOR"
 macro_recorder = WORKSPACE_ROOT / "09-MACRO-RECORDER"
+terminal_launchers = WORKSPACE_ROOT / "13-TERMINA-HOTKEYS"
 hotkey_snippets = terminal_hotkeys / "config" / "runtime" / "snippets"
 
 required = (
@@ -113,6 +115,16 @@ required = (
     macro_recorder / "lib" / "yesko_macro.py",
     macro_recorder / "hypr" / "action-macros.lua",
     macro_recorder / "tests" / "test_macro.py",
+    terminal_launchers / "README.md",
+    terminal_launchers / "bin" / "on",
+    terminal_launchers / "bin" / "off",
+    terminal_launchers / "bin" / "phone1",
+    terminal_launchers / "bin" / "phone2",
+    terminal_launchers / "bin" / "phone3",
+    terminal_launchers / "bin" / "phone4",
+    terminal_launchers / "bin" / "phone-control",
+    terminal_launchers / "libexec" / "sudo-password-mode",
+    terminal_launchers / "tests" / "test_terminal_hotkeys.sh",
     WORKSPACE_ROOT / "06-BATTERY-CONTROL" / "bin" / "bat",
     CORE_ROOT / "05-SYSTEM-DOCTOR" / "bin" / "doc",
     CORE_ROOT / "05-SYSTEM-DOCTOR" / "06-DNS-NETWORK-CONTROL" / "bin" / "dnsctl",
@@ -264,6 +276,10 @@ for token in (
 for token in ("09-MACRO-RECORDER", "yesko-macro", "action-macros.lua"):
     if token not in installer:
         raise SystemExit(f"Installer lacks action macro integration: {token}")
+
+for token in ("13-TERMINA-HOTKEYS", "phone1", "phone4", "migrate_known_launcher"):
+    if token not in installer:
+        raise SystemExit(f"Installer lacks terminal launcher integration: {token}")
 
 dashboard = (ROOT / "src" / "yesko_dashboard" / "dashboard.py").read_text(
     encoding="utf-8"

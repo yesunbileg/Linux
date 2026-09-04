@@ -1,0 +1,77 @@
+#!/usr/bin/env bash
+set -u
+
+phone_serial="${PHONE_USE_SERIAL:-313ef5b9}"
+adb_port="${PHONE_USE_PORT:-5555}"
+endpoint="${PHONE4_IP:-192.168.65.121}:${adb_port}"
+
+usage() {
+  cat <<'EOF'
+Usage: phone4
+
+Connect to the fixed Phone 4 Wi-Fi ADB endpoint, open scrcpy with duplicated
+phone audio, and mute only the new laptop-side scrcpy audio stream.
+EOF
+}
+
+case "${1:-}" in
+  -h|--help) usage; exit 0 ;;
+  "") ;;
+  *) usage >&2; printf 'phone4: танихгүй сонголт: %s\n' "$1" >&2; exit 2 ;;
+esac
+
+die() { printf 'phone4: %s\n' "$*" >&2; exit 1; }
+command -v adb >/dev/null 2>&1 || die "'adb' command олдсонгүй."
+command -v scrcpy >/dev/null 2>&1 || die "'scrcpy' command олдсонгүй."
+command -v wpctl >/dev/null 2>&1 || die "'wpctl' command олдсонгүй."
+
+device_ready() { timeout 3 adb -s "$1" shell 'exit 0' >/dev/null 2>&1; }
+
+find_scrcpy_nodes() {
+  local id
+  while read -r id; do
+    [[ "$id" =~ ^[0-9]+$ ]] || continue
+    if wpctl inspect "$id" 2>/dev/null | grep -q 'application.name = "scrcpy"'; then
+      printf '%s\n' "$id"
+    fi
+  done < <(wpctl status 2>/dev/null | awk '/scrcpy/ && $1 ~ /^[0-9]+\./ {gsub(/\./,"",$1); print $1}')
+}
+
+adb start-server >/dev/null
+timeout 5 adb connect "$endpoint" >/dev/null 2>&1 || true
+device_ready "$endpoint" || die "$endpoint руу ADB холбогдсонгүй."
+
+mapfile -t before_nodes < <(find_scrcpy_nodes)
+before_set=" ${before_nodes[*]} "
+printf 'Phone4: %s руу холбогдлоо.\n' "$endpoint"
+printf 'Phone audio: утсан дээрээ үлдэнэ. Laptop scrcpy audio: mute.\n'
+
+SDL_MOUSE_RELATIVE_SPEED_SCALE=2 scrcpy -s "$endpoint" --mouse=uhid --audio-dup &
+scrcpy_pid=$!
+trap 'kill "$scrcpy_pid" 2>/dev/null || true' INT TERM
+
+audio_node=""
+for _ in {1..50}; do
+  while read -r node; do
+    [[ -n "$node" ]] || continue
+    [[ "$before_set" == *" $node "* ]] && continue
+    if wpctl inspect "$node" 2>/dev/null | grep -q 'media.class = "Stream/Output/Audio"'; then
+      audio_node="$node"
+      break 2
+    fi
+  done < <(find_scrcpy_nodes)
+  kill -0 "$scrcpy_pid" 2>/dev/null || break
+  sleep 0.1
+done
+
+if [[ -n "$audio_node" ]]; then
+  wpctl set-mute "$audio_node" 1
+  printf 'Phone4: scrcpy audio node %s laptop талд mute боллоо.\n' "$audio_node"
+else
+  printf 'phone4: шинэ scrcpy audio node олдсонгүй.\n' >&2
+fi
+
+wait "$scrcpy_pid"
+status=$?
+trap - INT TERM
+exit "$status"

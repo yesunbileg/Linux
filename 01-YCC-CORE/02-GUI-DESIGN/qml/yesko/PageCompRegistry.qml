@@ -21,6 +21,11 @@ QtObject {
         },
         Component {
             SettingsStack {
+                Component { PhonePage {} }
+            }
+        },
+        Component {
+            SettingsStack {
                 Component { BrowserScriptsPage {} }
                 Component { BrowserScriptDetailPage { scriptKey: "subtitle-copy" } }
                 Component { BrowserScriptDetailPage { scriptKey: "yt-dlp-builder" } }

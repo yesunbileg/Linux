@@ -1,0 +1,91 @@
+#!/usr/bin/env bash
+set -u
+
+phone_serial="${PHONE_USE_SERIAL:-313ef5b9}"
+adb_port="${PHONE_USE_PORT:-5555}"
+cache_root="${XDG_CACHE_HOME:-$HOME/.cache}/phone-use"
+ip_cache="$cache_root/last-ip"
+default_ip="192.168.12.161"
+requested_ip=""
+ever_connected=false
+
+usage() {
+  cat <<'EOF'
+Usage:
+  phone3                 Connect over Wi-Fi ADB and open the phone screen
+  phone3 --ip ADDRESS    Use a specific phone Wi-Fi address
+  phone3 --status        Show USB and Wi-Fi ADB devices
+  phone3 --disconnect    Disconnect the saved Wi-Fi ADB endpoint
+  phone3 --help          Show this help
+EOF
+}
+
+die() { printf 'phone3: %s\n' "$*" >&2; exit 1; }
+require_command() { command -v "$1" >/dev/null 2>&1 || die "'$1' command олдсонгүй."; }
+device_ready() { timeout 3 adb -s "$1" shell 'exit 0' >/dev/null 2>&1; }
+remember_ip() { mkdir -p "$cache_root"; printf '%s\n' "$1" > "$ip_cache"; }
+
+open_over_wifi() {
+  local phone_ip="$1" endpoint="${1}:${adb_port}"
+  printf 'Wi-Fi ADB оролдож байна: %s\n' "$endpoint"
+  timeout 5 adb connect "$endpoint" >/dev/null 2>&1 || true
+  if device_ready "$endpoint"; then
+    remember_ip "$phone_ip"
+    ever_connected=true
+    printf 'Холбогдлоо. scrcpy нээж байна...\n'
+    printf 'Android cursor идэвхтэй (mouse speed: 2x). Mouse-оо компьютерт буцаах: Left Alt\n'
+    SDL_MOUSE_RELATIVE_SPEED_SCALE=2 scrcpy -s "$endpoint" --mouse=uhid
+    scrcpy_status=$?
+    ((scrcpy_status == 0)) && return 0
+    printf 'Холболт тасарлаа. Автоматаар сэргээж байна...\n' >&2
+  fi
+  adb disconnect "$endpoint" >/dev/null 2>&1 || true
+  return 1
+}
+
+while (($#)); do
+  case "$1" in
+    --ip) shift; (($#)) || die "--ip-ийн дараа IP хаяг өгнө үү."; requested_ip="$1" ;;
+    --status) require_command adb; adb devices -l; exit 0 ;;
+    --disconnect) require_command adb; if [[ -s "$ip_cache" ]]; then adb disconnect "$(<"$ip_cache"):${adb_port}"; else adb disconnect; fi; exit 0 ;;
+    -h|--help) usage; exit 0 ;;
+    *) usage >&2; die "танихгүй сонголт: $1" ;;
+  esac
+  shift
+done
+
+require_command adb
+require_command scrcpy
+adb start-server >/dev/null
+
+while true; do
+  candidate_ips=()
+  [[ -n "$requested_ip" ]] && candidate_ips+=("$requested_ip")
+  [[ -s "$ip_cache" ]] && candidate_ips+=("$(<"$ip_cache")")
+  candidate_ips+=("$default_ip")
+  previous=""
+  for phone_ip in "${candidate_ips[@]}"; do
+    [[ -n "$phone_ip" && "$phone_ip" != "$previous" ]] || continue
+    open_over_wifi "$phone_ip" && exit 0
+    previous="$phone_ip"
+  done
+
+  if device_ready "$phone_serial"; then
+    printf 'USB ADB танигдлаа. Wi-Fi IP-г олж TCP/IP горимд шилжүүлж байна...\n'
+    route_output="$(adb -s "$phone_serial" shell ip -4 route 2>/dev/null || true)"
+    phone_ip="$(awk '/dev wlan/ {for (i=1; i<=NF; i++) if ($i == "src") {print $(i+1); exit}}' <<<"$route_output")"
+    [[ -n "$phone_ip" ]] || die "Утас Wi-Fi-д холбогдоогүй эсвэл IP нь олдсонгүй."
+    adb -s "$phone_serial" tcpip "$adb_port" || die "ADB TCP/IP горимд шилжсэнгүй."
+    sleep 1
+    open_over_wifi "$phone_ip" && exit 0
+  elif adb devices 2>/dev/null | grep -q "^${phone_serial}[[:space:]]*unauthorized"; then
+    die "USB debugging зөвшөөрөгдөөгүй байна. Утсан дээрх RSA зөвшөөрлийг батална уу."
+  fi
+
+  if "$ever_connected"; then
+    printf 'Утас түр олдсонгүй. 2 секундын дараа дахин оролдоно (зогсоох: Ctrl+C)...\n' >&2
+    sleep 2
+    continue
+  fi
+  die "Wi-Fi ADB болон зөвшөөрөгдсөн USB ADB олдсонгүй. Эхлээд 'phone2' ажиллуулах эсвэл ADB-гүй удирдлагад 'phone1' ашигла."
+done

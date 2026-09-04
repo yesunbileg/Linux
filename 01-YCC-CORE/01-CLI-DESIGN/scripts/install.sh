@@ -20,6 +20,23 @@ safe_link() {
   ln -s "$target" "$link"
 }
 
+migrate_known_launcher() {
+  local link="$1"
+  shift
+  [[ -e "$link" && ! -L "$link" ]] || return 0
+  local actual
+  actual="$(sha256sum "$link" | awk '{print $1}')"
+  local allowed
+  for allowed in "$@"; do
+    if [[ "$actual" == "$allowed" ]]; then
+      rm -f -- "$link"
+      return 0
+    fi
+  done
+  printf 'Refusing to replace modified launcher: %s\n' "$link" >&2
+  exit 73
+}
+
 safe_link "$ROOT/bin/yesko" \
   "$HOME/.local/bin/yesko"
 
@@ -44,6 +61,23 @@ safe_link "$WORKSPACE_ROOT/02-SCREEN-TO-TEXT/bin/screen-to-text" \
 
 safe_link "$WORKSPACE_ROOT/09-MACRO-RECORDER/bin/yesko-macro" \
   "$HOME/.local/bin/yesko-macro"
+
+TERMINAL_HOTKEYS="$WORKSPACE_ROOT/13-TERMINA-HOTKEYS"
+migrate_known_launcher "$HOME/.local/bin/on" \
+  189622db3f1df2e0c8e8da4c1c31606bad72166957f619784421cf0f0e7596bc
+migrate_known_launcher "$HOME/.local/bin/off" \
+  200b7660f93adabba941e068a2af2ec5a61a2f2094985be069565c742adb4825
+migrate_known_launcher "$HOME/.local/bin/phone1" \
+  13b9e111f3801a17f7e326f9541d790f619f2fe3f5af6b01067e2c7163299cba
+migrate_known_launcher "$HOME/.local/bin/phone2" \
+  f0716f717601a57fbfae0edeb896c0acd22e382ffcccb823039b2f8301ff1fc6
+migrate_known_launcher "$HOME/.local/bin/phone3" \
+  cb39e160ebff922907db58bfc9590c6027339a020a7107f989a2f8118a0cc7ee
+migrate_known_launcher "$HOME/.local/bin/phone4" \
+  247540565eddd50bf3adc7091bcfc1c0c76e92fbec6df0708026f3a7321623a0
+for launcher in on off phone1 phone2 phone3 phone4; do
+  safe_link "$TERMINAL_HOTKEYS/bin/$launcher" "$HOME/.local/bin/$launcher"
+done
 
 safe_link "$WORKSPACE_ROOT/03-HOTKEY-TO-TEXT/config/runtime/snippets" \
   "$HOME/.config/text-hotkeys/snippets"

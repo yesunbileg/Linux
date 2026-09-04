@@ -15,13 +15,25 @@ ROOT = Path(__file__).resolve().parents[1]
 CLI = ROOT / "bin" / "yesko-control"
 sys.path.insert(0, str(ROOT / "src"))
 
-from yesko_control.core import _hotkey_mutation, redact, run_command, task_command
+from yesko_control.core import _hotkey_mutation, _phone_action, redact, run_command, task_command
 from yesko_control.config import command_path, load_manifest
 from yesko_control.errors import ControlError
 from unittest.mock import patch
 
 
 class BackendContractTests(unittest.TestCase):
+    def test_phone_action_uses_allowlisted_feature_backend(self) -> None:
+        with tempfile.TemporaryDirectory() as temp:
+            helper = Path(temp) / "phone-control"
+            helper.write_text("#!/bin/sh\n[ \"$1:$2\" = launch:3 ]\n", encoding="utf-8")
+            helper.chmod(0o755)
+            with patch("yesko_control.core._command", return_value=str(helper)), \
+                 patch("yesko_control.core.shutil.which", return_value="/usr/bin/tool"):
+                payload = _phone_action("open", {"mode": "3"})
+            self.assertTrue(payload["ok"])
+            self.assertEqual(payload["module"], "phone")
+            self.assertEqual(payload["action"], "open")
+
     def test_four_finger_record_task_uses_feature_backend(self) -> None:
         with patch("yesko_control.core._command", return_value="/tmp/four-finger-tap-control"):
             self.assertEqual(
@@ -99,7 +111,7 @@ class BackendContractTests(unittest.TestCase):
                               stderr=subprocess.PIPE, env=merged, check=False, timeout=30)
 
     def test_every_status_has_json_contract(self) -> None:
-        for module in ("hotkeys", "macros", "touchpad", "battery", "network", "updates", "tools", "health"):
+        for module in ("hotkeys", "macros", "phone", "touchpad", "battery", "network", "updates", "tools", "health"):
             with self.subTest(module=module):
                 result = self.run_cli("status", module, "--json")
                 payload = json.loads(result.stdout)
@@ -111,7 +123,7 @@ class BackendContractTests(unittest.TestCase):
         result = self.run_cli("snapshot", "--json")
         payload = json.loads(result.stdout)
         self.assertEqual(payload["contract"], 1)
-        self.assertEqual(set(payload["modules"]), {"hotkeys", "macros", "touchpad", "battery", "network", "updates", "tools", "health"})
+        self.assertEqual(set(payload["modules"]), {"hotkeys", "macros", "phone", "touchpad", "battery", "network", "updates", "tools", "health"})
         self.assertIsNone(payload["overview"]["running_task"])
 
     def test_macro_status_exposes_six_fixed_slots(self) -> None:
