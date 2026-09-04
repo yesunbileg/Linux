@@ -1,6 +1,6 @@
 # YESKO Control Center — Agent Rules
 
-**Version: 2026-09-04 · v11**
+**Version: 2026-09-04 · v10**
 
 YCC бол YESKO Linux-ийн personal feature/tool system; энэ repo нь canonical
 source, GitHub нь backup + version history.
@@ -41,6 +41,9 @@ source, GitHub нь backup + version history.
   ашиглана. Swipe ownership Caelestia/Hyprland-д үлдэнэ: 3-up last-special,
   3-down default. `04-TOUCHPAD-GESTURES` зөвхөн stationary 4-finger tap;
   ажиллуулах shortcut-ийг хэрэглэгч GUI-ээс record хийгээд atomic хадгална.
+- `02-SCREEN-TO-TEXT`: зөвхөн silent one-off `Super+Shift+T → slurp → grim →
+  padding → 1.5x → Tesseract eng+mon → normalize → wl-copy`; saved area болон
+  `Super+R` байхгүй.
 - `09-MACRO-RECORDER` input device-г зөвхөн armed record/playback үед нээнэ;
   raw touch coordinates хадгалахгүй, gesture semantic байна, moving cursor
   path ≤60 Hz. State нь atomic index + checksum-тай per-slot payload; rename/

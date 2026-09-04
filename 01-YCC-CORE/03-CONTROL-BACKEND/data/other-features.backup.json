@@ -10,12 +10,20 @@
       "details": "This feature is documented here for visibility. Press the dedicated keyboard Calculator key to open it; this card has no GUI launch button or execution control."
     },
     {
+      "key": "screen-to-text",
+      "icon": "text_snippet",
+      "title": "Screen to Text",
+      "summary": "Copy recognized text from a selected screen region",
+      "folder": "02-SCREEN-TO-TEXT",
+      "details": "This feature is documented here for visibility. OCR capture remains available from Input and the dedicated keyboard shortcut Super+Shift+T; the stationary four-finger tap can be assigned to any supported shortcut from Input."
+    },
+    {
       "key": "touchpad-gestures",
       "icon": "gesture",
       "title": "Touchpad Gestures",
       "summary": "Native workspace gestures plus configurable four-finger tap",
       "folder": "04-TOUCHPAD-GESTURES",
-      "details": "3-finger up reopens the last closed special workspace when it still has windows; 3-finger down toggles special workspace. 4-finger horizontal swipes switch workspaces, 4-finger down locks the session, and a stationary 4-finger tap runs the shortcut recorded in Input."
+      "details": "3-finger up reopens the last closed special workspace when it still has windows; 3-finger down toggles special workspace. 4-finger horizontal swipes switch workspaces, 4-finger down locks the session, and a stationary 4-finger tap opens Screen to Text."
     },
     {
       "key": "wallpaper-control",

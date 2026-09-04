@@ -12,6 +12,7 @@ YESKO-CONTROL-CENTER/
 │   ├── 04-YESKO-RUNTIME/      shared on-demand Hyprland session/IPC
 │   └── 05-SYSTEM-DOCTOR/      AI-only on-demand diagnostics and Codex skill
 │       └── 06-DNS-NETWORK-CONTROL/
+├── 02-SCREEN-TO-TEXT/         OCR capture backend
 ├── 03-HOTKEY-TO-TEXT/         text hotkey backend and generated bindings
 ├── 04-TOUCHPAD-GESTURES/      configurable stationary four-finger tap
 ├── 06-BATTERY-CONTROL/        battery limit and auto-switch backend

@@ -39,6 +39,9 @@ safe_link "$WORKSPACE_ROOT/03-HOTKEY-TO-TEXT/bin/text-hotkey" \
 safe_link "$WORKSPACE_ROOT/03-HOTKEY-TO-TEXT/bin/cliphist-store-filter" \
   "$HOME/.local/bin/cliphist-store-filter"
 
+safe_link "$WORKSPACE_ROOT/02-SCREEN-TO-TEXT/bin/screen-to-text" \
+  "$HOME/.local/bin/screen-to-text"
+
 safe_link "$WORKSPACE_ROOT/09-MACRO-RECORDER/bin/yesko-macro" \
   "$HOME/.local/bin/yesko-macro"
 
@@ -49,18 +52,22 @@ HOTKEY_LUA="$WORKSPACE_ROOT/03-HOTKEY-TO-TEXT/hypr/text-hotkeys.lua"
 HYPR_USER_FILE="$HOME/.config/caelestia/hypr-user.lua"
 SESSION_LUA="$YESKO_RUNTIME/hypr/session-environment.lua"
 SCREENSHOT_LUA="$ROOT/hypr/screenshot-hotkeys.lua"
+SCREEN_TO_TEXT_LUA="$WORKSPACE_ROOT/02-SCREEN-TO-TEXT/hypr/screen-to-text.lua"
 ACTION_MACRO_LUA="$WORKSPACE_ROOT/09-MACRO-RECORDER/hypr/action-macros.lua"
 SCREENSHOT_COMMENT='-- YESKO DASHBOARD: screenshot hotkeys.'
+SCREEN_TO_TEXT_COMMENT='-- YESKO SCREEN-TO-TEXT: project-local OCR binding.'
 ACTION_MACRO_COMMENT='-- YESKO ACTION MACROS: six timed local macro slots.'
 SESSION_SOURCE_LINE="dofile(\"$SESSION_LUA\")"
 HOTKEY_SOURCE_LINE="dofile(\"$HOTKEY_LUA\")"
 SCREENSHOT_SOURCE_LINE="dofile(\"$SCREENSHOT_LUA\")"
+SCREEN_TO_TEXT_SOURCE_LINE="dofile(\"$SCREEN_TO_TEXT_LUA\")"
 ACTION_MACRO_SOURCE_LINE="dofile(\"$ACTION_MACRO_LUA\")"
 mkdir -p "$(dirname "$HYPR_USER_FILE")"
 touch "$HYPR_USER_FILE"
 for stale_source in \
   'dofile("/mnt/work/PROJECTS/LINUX/TERMINAL-DASHBOARD/5-HOTKEY-TO-TEXT/hypr/text-hotkeys.lua")' \
   'dofile("/mnt/work/PROJECTS/LINUX/TERMINAL-DASHBOARD/DASHBOARD/hypr/screenshot-hotkeys.lua")' \
+  'dofile("/mnt/work/PROJECTS/LINUX/screen-to-text/hypr/screen-to-text.lua")' \
   'dofile("/mnt/work/PROJECTS/LINUX/TERMINAL-DASHBOARD/7-YESKO-RUNTIME/hypr/session-environment.lua")' \
   'dofile("/mnt/work/PROJECTS/YESKO-CONTROL-CENTER/CLI/hypr/screenshot-hotkeys.lua")' \
   "dofile(\"$WORKSPACE_ROOT/01-CLI-DESIGN/hypr/screenshot-hotkeys.lua\")" \
@@ -84,6 +91,9 @@ fi
 if ! grep -Fxq "$HOTKEY_SOURCE_LINE" "$HYPR_USER_FILE"; then
   printf '\n-- YESKO HOTKEY-TO-TEXT: project-local generated bindings.\n%s\n' \
     "$HOTKEY_SOURCE_LINE" >> "$HYPR_USER_FILE"
+fi
+if ! grep -Fxq "$SCREEN_TO_TEXT_SOURCE_LINE" "$HYPR_USER_FILE"; then
+  printf '\n%s\n%s\n' "$SCREEN_TO_TEXT_COMMENT" "$SCREEN_TO_TEXT_SOURCE_LINE" >> "$HYPR_USER_FILE"
 fi
 if ! grep -Fxq "$ACTION_MACRO_SOURCE_LINE" "$HYPR_USER_FILE"; then
   printf '\n%s\n%s\n' "$ACTION_MACRO_COMMENT" "$ACTION_MACRO_SOURCE_LINE" >> "$HYPR_USER_FILE"

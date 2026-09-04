@@ -121,7 +121,7 @@ static int settings_path(const char *program, char *output, size_t output_size) 
 static void load_settings(const char *program, Settings *settings) {
     settings->max_tap_ms = DEFAULT_MAX_TAP_MS;
     settings->movement_percent = DEFAULT_MOVEMENT_PERCENT;
-    snprintf(settings->shortcut, sizeof(settings->shortcut), "SUPER+T");
+    snprintf(settings->shortcut, sizeof(settings->shortcut), "SUPER+SHIFT+T");
 
     char path[PATH_MAX];
     if (settings_path(program, path, sizeof(path)) != 0) {
@@ -597,8 +597,8 @@ static int self_test(void) {
         return 1;
     }
     int keys[6];
-    if (parse_shortcut("SUPER+T", keys, 6) != 2 ||
-        keys[0] != KEY_LEFTMETA || keys[1] != KEY_T) {
+    if (parse_shortcut("SUPER+SHIFT+T", keys, 6) != 3 ||
+        keys[0] != KEY_LEFTMETA || keys[1] != KEY_LEFTSHIFT || keys[2] != KEY_T) {
         fprintf(stderr, "FAIL: four-finger shortcut parser self-test\n");
         return 1;
     }

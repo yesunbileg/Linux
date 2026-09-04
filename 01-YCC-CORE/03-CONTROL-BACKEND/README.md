@@ -6,8 +6,8 @@ regression tests. It is launched through `bin/yesko-control` and supplies the
 stable launcher used by the GUI.
 
 Presentation code stays in the sibling `01-CLI-DESIGN/` and `02-GUI-DESIGN/`
-folders. Independent tool implementations such as `03-HOTKEY-TO-TEXT/` stay
-at the repository root.
+folders. Independent tool implementations stay at the repository root,
+including `02-SCREEN-TO-TEXT/` and `03-HOTKEY-TO-TEXT/`.
 
 ```bash
 make check

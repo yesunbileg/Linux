@@ -15,6 +15,7 @@ required_core_children = (
     "05-SYSTEM-DOCTOR",
 )
 required_feature_children = (
+    "02-SCREEN-TO-TEXT",
     "03-HOTKEY-TO-TEXT",
     "04-TOUCHPAD-GESTURES",
     "06-BATTERY-CONTROL",
@@ -64,6 +65,7 @@ if (WORKSPACE_ROOT / "AI").exists():
     raise SystemExit("AI must not be a workspace project")
 
 terminal_hotkeys = WORKSPACE_ROOT / "03-HOTKEY-TO-TEXT"
+screen_to_text = WORKSPACE_ROOT / "02-SCREEN-TO-TEXT"
 touchpad_gestures = WORKSPACE_ROOT / "04-TOUCHPAD-GESTURES"
 yesko_runtime = CORE_ROOT / "04-YESKO-RUNTIME"
 calculator = WORKSPACE_ROOT / "08-CALCULATOR"
@@ -88,6 +90,8 @@ required = (
     ROOT / "assets" / "audio" / "session.m4a",
     ROOT / "config" / "runtime" / "other-checklist.json",
     ROOT / "lib" / "hyprland-session.sh",
+    screen_to_text / "bin" / "screen-to-text",
+    screen_to_text / "README.md",
     touchpad_gestures / "README.md",
     touchpad_gestures / "src" / "four_finger_ocr.c",
     touchpad_gestures / "bin" / "four-finger-tap-control",

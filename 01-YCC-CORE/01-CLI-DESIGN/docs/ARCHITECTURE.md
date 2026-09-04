@@ -20,6 +20,7 @@ daemon, watcher or polling loop. System diagnostics and DNS control live under
 
 Independent root features own their own runtime and tests:
 
+- `02-SCREEN-TO-TEXT`: OCR
 - `03-HOTKEY-TO-TEXT`: Alt text hotkeys and clipboard history
 - `04-TOUCHPAD-GESTURES`: isolated gesture additions
 - `06-BATTERY-CONTROL`: charging modes and optional auto-switch timer
