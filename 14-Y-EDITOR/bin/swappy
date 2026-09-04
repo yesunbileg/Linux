@@ -1,0 +1,11 @@
+#!/bin/sh
+set -eu
+
+flag="${Y_EDITOR_CONFIG:-$HOME/.config/yesko/swappy-enabled}"
+custom="${Y_EDITOR_BINARY:-$HOME/.local/bin/y-editor}"
+
+if [ -x "$custom" ] && [ -f "$flag" ] && [ "$(cat "$flag")" = "1" ]; then
+    exec "$custom" "$@"
+fi
+
+exec /usr/bin/swappy "$@"

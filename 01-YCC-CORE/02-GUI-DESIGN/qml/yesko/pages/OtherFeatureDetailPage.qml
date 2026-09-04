@@ -24,7 +24,7 @@ PageBase {
     property string draftDetails: ""
     property bool loaded: false
     property string saveError: ""
-    readonly property bool hasCompactControl: ["power", "nextdns", "syncthing"].includes(root.featureKey)
+    readonly property bool hasCompactControl: ["power", "nextdns", "syncthing", "y-editor"].includes(root.featureKey)
     readonly property var batteryData: backend.moduleData("battery")
     readonly property string batteryMode: batteryData.mode ?? (batteryData.auto_mode === true ? "auto" : batteryData.full_mode === true ? "full" : batteryData.end_threshold !== undefined ? "safe" : "unknown")
     readonly property var networkData: backend.moduleData("network")
@@ -32,6 +32,8 @@ PageBase {
     readonly property bool dnsManaged: dnsData.managed === true
     readonly property var toolsData: backend.moduleData("tools")
     readonly property bool syncthingAvailable: toolsData.tools?.syncthing === true
+    readonly property bool yEditorAvailable: toolsData.tools?.y_editor === true
+    readonly property bool yEditorEnabled: toolsData.y_editor_enabled === true
 
     title: root.card.title ?? "Feature"
     isSubPage: true
@@ -91,7 +93,7 @@ PageBase {
             root.backend.refreshStatus("battery");
         else if (root.featureKey === "nextdns")
             root.backend.refreshStatus("network");
-        else if (root.featureKey === "syncthing")
+        else if (root.featureKey === "syncthing" || root.featureKey === "y-editor")
             root.backend.refreshStatus("tools");
     }
 
@@ -153,6 +155,7 @@ PageBase {
             sourceComponent: root.featureKey === "power" ? root.powerControl
                 : root.featureKey === "nextdns" ? root.nextDnsControl
                 : root.featureKey === "syncthing" ? root.syncthingControl
+                : root.featureKey === "y-editor" ? root.yEditorControl
                 : undefined
         }
 
@@ -374,6 +377,23 @@ PageBase {
                 buttonText: "Open"
                 actionEnabled: root.syncthingAvailable && !root.backend.busy
                 onTriggered: root.backend.runAction("tools", "syncthing", {})
+            }
+        }
+    }
+
+    property Component yEditorControl: Component {
+        ColumnLayout {
+            spacing: Tokens.spacing.extraSmall / 2
+
+            SectionHeader { first: true; text: "Screenshot editor" }
+            StableToggleRow {
+                first: true
+                last: true
+                text: "Use Y Editor"
+                subtext: !root.yEditorAvailable ? "Y Editor is not built" : root.yEditorEnabled ? "On · screenshots open in Y Editor" : "Off · screenshots open in standard Swappy"
+                checked: root.yEditorEnabled
+                enabled: root.yEditorAvailable && !root.backend.busy
+                onToggled: value => root.backend.runAction("tools", "y_editor_set", { enabled: value ? "true" : "false" })
             }
         }
     }

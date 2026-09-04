@@ -33,7 +33,8 @@
     "four_finger_tap": "../../04-TOUCHPAD-GESTURES/bin/four-finger-tap-control",
     "macro_recorder": "../../09-MACRO-RECORDER/bin/yesko-macro",
     "anime_learning": "../../11-ANIME-ENGLISH/bin/anime-learning",
-    "phone_control": "../../13-TERMINA-HOTKEYS/bin/phone-control"
+    "phone_control": "../../13-TERMINA-HOTKEYS/bin/phone-control",
+    "y_editor_control": "../../14-Y-EDITOR/bin/y-editor-control"
   },
   "snapshot": {
     "root": "/mnt/work/ARCHIVE/SYSTEM/custom-layers/snapshots",

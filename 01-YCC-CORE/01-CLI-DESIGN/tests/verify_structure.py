@@ -23,6 +23,7 @@ required_feature_children = (
     "08-CALCULATOR",
     "09-MACRO-RECORDER",
     "13-TERMINA-HOTKEYS",
+    "14-Y-EDITOR",
 )
 
 for name in required_core_children:
@@ -72,6 +73,7 @@ yesko_runtime = CORE_ROOT / "04-YESKO-RUNTIME"
 calculator = WORKSPACE_ROOT / "08-CALCULATOR"
 macro_recorder = WORKSPACE_ROOT / "09-MACRO-RECORDER"
 terminal_launchers = WORKSPACE_ROOT / "13-TERMINA-HOTKEYS"
+y_editor = WORKSPACE_ROOT / "14-Y-EDITOR"
 hotkey_snippets = terminal_hotkeys / "config" / "runtime" / "snippets"
 
 required = (
@@ -125,6 +127,16 @@ required = (
     terminal_launchers / "bin" / "phone-control",
     terminal_launchers / "libexec" / "sudo-password-mode",
     terminal_launchers / "tests" / "test_terminal_hotkeys.sh",
+    terminal_launchers / "bin" / "yesko-auto-copy-shell",
+    terminal_launchers / "lib" / "yesko-auto-copy-shell.py",
+    y_editor / "README.md",
+    y_editor / "bin" / "swappy",
+    y_editor / "bin" / "y-editor-control",
+    y_editor / "scripts" / "build-y-editor",
+    y_editor / "tests" / "test_y_editor.sh",
+    y_editor / "upstream" / "LICENSE",
+    y_editor / "upstream" / "meson.build",
+    y_editor / "upstream" / "src" / "application.c",
     WORKSPACE_ROOT / "06-BATTERY-CONTROL" / "bin" / "bat",
     CORE_ROOT / "05-SYSTEM-DOCTOR" / "bin" / "doc",
     CORE_ROOT / "05-SYSTEM-DOCTOR" / "06-DNS-NETWORK-CONTROL" / "bin" / "dnsctl",
@@ -280,6 +292,13 @@ for token in ("09-MACRO-RECORDER", "yesko-macro", "action-macros.lua"):
 for token in ("13-TERMINA-HOTKEYS", "phone1", "phone4", "migrate_known_launcher"):
     if token not in installer:
         raise SystemExit(f"Installer lacks terminal launcher integration: {token}")
+
+for token in ("14-Y-EDITOR", "build-y-editor", "y-editor-control"):
+    if token not in installer:
+        raise SystemExit(f"Installer lacks Y Editor integration: {token}")
+
+if (terminal_hotkeys / "bin" / "yesko-auto-copy-shell").exists():
+    raise SystemExit("HOTKEY-TO-TEXT must not own the auto-copy shell")
 
 dashboard = (ROOT / "src" / "yesko_dashboard" / "dashboard.py").read_text(
     encoding="utf-8"

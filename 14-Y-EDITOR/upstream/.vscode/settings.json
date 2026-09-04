@@ -1,0 +1,7 @@
+{
+  "mesonbuild.configureOnOpen": true,
+  "files.associations": {
+    "*.h": "c",
+    "*.c": "c"
+  }
+}

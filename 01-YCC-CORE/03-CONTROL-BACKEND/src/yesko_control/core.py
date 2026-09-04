@@ -557,6 +557,11 @@ def tools_status() -> dict[str, Any]:
                 line.strip() for line in language_result.stdout.splitlines()
                 if re.fullmatch(r"[a-z]{3}(?:_[a-z]{4})?", line.strip())
             })
+    y_editor_result = run_command([_command("y_editor_control"), "status", "--json"], timeout=5)
+    try:
+        y_editor = json.loads(y_editor_result.stdout) if y_editor_result.ok else {}
+    except json.JSONDecodeError:
+        y_editor = {}
     tools = {"doctor": Path(_command("doctor")).exists()}
     tools.update(
         syncthing=shutil.which("syncthing") is not None,
@@ -564,6 +569,7 @@ def tools_status() -> dict[str, Any]:
         screen_to_text_languages=installed_ocr_languages,
         pacman=shutil.which("pacman") is not None,
         terminal=(shutil.which("foot") or shutil.which("kitty")) is not None,
+        y_editor=y_editor.get("available") is True,
     )
     required_ok = tools["doctor"]
     return {
@@ -574,6 +580,7 @@ def tools_status() -> dict[str, Any]:
         "health": "pass" if required_ok else "warn",
         "tools": tools,
         "required_ok": required_ok,
+        "y_editor_enabled": y_editor.get("enabled") is True,
         "updated_at": utc_now(),
     }
 
@@ -1008,6 +1015,12 @@ def _tools_action(name: str, params: Mapping[str, str]) -> dict[str, Any]:
                          stderr=subprocess.DEVNULL, start_new_session=True)
         return {"ok": True, "module": module, "action": name, "state": "success",
                 "output": "Screen to Text capture started; select a region.", "updated_at": utc_now()}
+    elif name == "y_editor_set":
+        enabled = str(params.get("enabled", "")).lower()
+        if enabled not in {"true", "false"}:
+            raise ControlError("Y Editor enabled state must be true or false")
+        result = run_command([_command("y_editor_control"), "set", "on" if enabled == "true" else "off"], timeout=5)
+        return command_payload(result, module=module, action=name)
     elif name == "install_screen_text_language":
         language = str(params.get("language", "")).strip().lower()
         if not re.fullmatch(r"[a-z]{3}(?:_[a-z]{4})?", language):

@@ -22,6 +22,7 @@ REQUIRED_COMMANDS = (
     "screen_to_text",
     "macro_recorder",
     "phone_control",
+    "y_editor_control",
 )
 REQUIRED_INTEGRATION_PATHS = (
     "qml_source",

@@ -45,6 +45,7 @@ QtObject {
                 Component { OtherFeatureDetailPage { featureKey: "touchpad-gestures" } }
                 Component { OtherFeatureDetailPage { featureKey: "wallpaper-control" } }
                 Component { OtherFeatureDetailPage { featureKey: "thunar" } }
+                Component { OtherFeatureDetailPage { featureKey: "y-editor" } }
                 Component { OtherFeatureDetailPage { featureKey: "power" } }
                 Component { OtherFeatureDetailPage { featureKey: "nextdns" } }
                 Component { OtherFeatureDetailPage { featureKey: "syncthing" } }

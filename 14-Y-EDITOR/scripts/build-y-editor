@@ -1,0 +1,17 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+root="$(cd "$(dirname "$(readlink -f -- "${BASH_SOURCE[0]}")")/.." && pwd)"
+cache_root="${XDG_CACHE_HOME:-$HOME/.cache}"
+mkdir -p "$cache_root"
+build_root="$(mktemp -d "$cache_root/y-editor-build.XXXXXX")"
+temporary="${HOME}/.local/bin/.y-editor.temporary.$$"
+cleanup() { rm -rf -- "$build_root"; rm -f -- "$temporary"; }
+trap cleanup EXIT
+
+meson setup "$build_root" "$root/upstream" -Dman-pages=disabled
+meson compile -C "$build_root"
+mkdir -p "$HOME/.local/bin"
+install -m 0755 "$build_root/swappy" "$temporary"
+mv -f -- "$temporary" "$HOME/.local/bin/y-editor"
+printf 'PASS: Y Editor built and installed\n'

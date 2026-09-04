@@ -1,6 +1,7 @@
 # Terminal hotkeys and phone launchers
 
-This feature owns the small `on`, `off`, and `phone1` … `phone4` commands.
+This feature owns the small `on`, `off`, `phone1` … `phone4`, and
+`yesko-auto-copy-shell` commands.
 The files under `~/.local/bin` are generated symlinks installed by YCC; this
 folder is the canonical source.
 
@@ -13,6 +14,8 @@ folder is the canonical source.
 - `phone3` opens Wi-Fi scrcpy and reconnects only after a successful session.
 - `phone4` uses its fixed Wi-Fi endpoint and mutes the duplicated laptop-side
   scrcpy audio stream.
+- `yesko-auto-copy-shell` opens an interactive Bash and copies each completed
+  command's plain-text output to the clipboard while preserving a real PTY.
 
 Phone authentication remains Android-owned. These launchers never bypass the
 device RSA confirmation.

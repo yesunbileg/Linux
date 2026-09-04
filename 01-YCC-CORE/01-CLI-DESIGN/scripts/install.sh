@@ -78,6 +78,17 @@ migrate_known_launcher "$HOME/.local/bin/phone4" \
 for launcher in on off phone1 phone2 phone3 phone4; do
   safe_link "$TERMINAL_HOTKEYS/bin/$launcher" "$HOME/.local/bin/$launcher"
 done
+migrate_known_launcher "$HOME/.local/bin/yesko-auto-copy-shell" \
+  a18731f3ba334a4fda63c75bbe7cb3d4af8a44ba49ad6d2b25d6081f92645f80
+safe_link "$TERMINAL_HOTKEYS/bin/yesko-auto-copy-shell" \
+  "$HOME/.local/bin/yesko-auto-copy-shell"
+
+Y_EDITOR="$WORKSPACE_ROOT/14-Y-EDITOR"
+"$Y_EDITOR/scripts/build-y-editor"
+migrate_known_launcher "$HOME/.local/bin/swappy" \
+  052962f3ea543dc83f311317f0298d3a8aa0e565702b14c960a6eb011b375267
+safe_link "$Y_EDITOR/bin/swappy" "$HOME/.local/bin/swappy"
+safe_link "$Y_EDITOR/bin/y-editor-control" "$HOME/.local/bin/y-editor-control"
 
 safe_link "$WORKSPACE_ROOT/03-HOTKEY-TO-TEXT/config/runtime/snippets" \
   "$HOME/.config/text-hotkeys/snippets"
