@@ -3,17 +3,18 @@
 Before a system update, keep a backup and run:
 
 ```bash
-doc --full
+doc --agent-report
 ```
 
-After a Caelestia update, validate the wallpaper patch before applying it:
+After a Caelestia update, rebuild a missing/incompatible local layer from the
+current stock source, then validate the wallpaper patch before applying it:
 
 ```bash
 caelestia-reapply-wallpaper-loop --check
 caelestia-reapply-wallpaper-loop --apply
 hyprctl configerrors
 caelestia-reapply-wallpaper-loop --status
-doc --full
+doc --agent-report
 ```
 
 The wallpaper command rebuilds from the installed package source, modifies only

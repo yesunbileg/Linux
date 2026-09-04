@@ -1,0 +1,55 @@
+#!/usr/bin/env python3
+
+import os
+
+# Force GTK to prefer the desktop portal/native chooser.
+os.environ["GTK_USE_PORTAL"] = "1"
+
+import gi
+
+gi.require_version("Gtk", "4.0")
+
+from gi.repository import Gtk, GLib
+
+
+Gtk.init()
+
+loop = GLib.MainLoop()
+
+dialog = Gtk.FileChooserNative.new(
+    "Select Anime English learning file",
+    None,
+    Gtk.FileChooserAction.OPEN,
+    "_Open",
+    "_Cancel",
+)
+
+learning_filter = Gtk.FileFilter()
+learning_filter.set_name(
+    "Anime learning files (*.learning.json, *.json)"
+)
+learning_filter.add_pattern("*.learning.json")
+learning_filter.add_pattern("*.json")
+
+dialog.add_filter(learning_filter)
+dialog.set_filter(learning_filter)
+
+
+def on_response(native, response):
+    if response == Gtk.ResponseType.ACCEPT:
+        selected = native.get_file()
+
+        if selected is not None:
+            path = selected.get_path()
+
+            if path:
+                print(path, flush=True)
+
+    native.hide()
+    loop.quit()
+
+
+dialog.connect("response", on_response)
+dialog.show()
+
+loop.run()

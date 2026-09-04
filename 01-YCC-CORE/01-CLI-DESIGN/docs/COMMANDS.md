@@ -5,7 +5,7 @@ yesko                         # terminal control center
 thk --probe                   # hotkey configuration and session bridge
 yesko-hypr-ipc probe          # read-only Hyprland IPC probe
 yesko-hypr-ipc latency-probe  # bounded socket latency test
-doc --full                    # full read-only System Doctor audit
+doc --agent-report            # compact AI-only System Doctor hand-off
 dnsctl status                 # DNS policy status
 bat status                    # battery policy status
 ```

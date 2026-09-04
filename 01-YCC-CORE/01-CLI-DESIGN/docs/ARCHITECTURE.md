@@ -23,10 +23,11 @@ Independent root features own their own runtime and tests:
 - `02-SCREEN-TO-TEXT`: OCR
 - `03-HOTKEY-TO-TEXT`: Alt text hotkeys and clipboard history
 - `04-TOUCHPAD-GESTURES`: isolated gesture additions
-- `05-SYNCTHING-MANAGER`: Syncthing portal helper
 - `06-BATTERY-CONTROL`: charging modes and optional auto-switch timer
 - `07-WALLPAPER-CONTROL`: update-safe wallpaper patch
 - `08-CALCULATOR`: native calculator
 - `09-MACRO-RECORDER`: on-demand macro recording/playback
+- `10-YESKO-BROWSER`: browser userscripts and their source
+- `11-ANIME-ENGLISH`: anime-learning backend, data, config and tests
 
 No feature source is duplicated in the CLI design folder.

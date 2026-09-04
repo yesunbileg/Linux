@@ -1,0 +1,20 @@
+{
+  "schema": 1,
+  "format": "study-table",
+  "translation_panel": {
+    "visible": true,
+    "x": 240,
+    "y": 850,
+    "width": 1440,
+    "height": 120,
+    "font_scale": 1.0
+  },
+  "study_panel": {
+    "visible": true,
+    "x": 260,
+    "y": 80,
+    "width": 1400,
+    "height": 360,
+    "font_scale": 1.0
+  }
+}

@@ -3,7 +3,7 @@
 This feature owns the update-safe Caelestia wallpaper picker integration:
 smooth scroll/wrap and live-video tiles. It never
 modifies `/etc/xdg/quickshell/caelestia` directly: apply rebuilds a user-local
-tree, installs a symlinked controller, and keeps rollback snapshots.
+tree, installs a symlinked controller, and keeps rollback snapshots as inert compressed payloads. Archived symlinks are never left as live filesystem links; they exist only inside the payload and are recreated during an explicit restore.
 
 ```bash
 caelestia-reapply-wallpaper-loop --status

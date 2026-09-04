@@ -1,0 +1,32 @@
+{
+  "schema": 1,
+  "date": "2026-08-31",
+  "items": [
+    {
+      "id": "05a474427ea42bc18898cf19",
+      "cue_key": "/mnt/work/MEDIA/LYRICS/ANIME/subtitle.learning(1).json\u001f102\u001f615.878000\u001f619.317000\u001fwith a little blood, you're right as reign again.",
+      "saved_at": "2026-08-31T02:58:31+08:00",
+      "learning_file": "/mnt/work/MEDIA/LYRICS/ANIME/subtitle.learning(1).json",
+      "cue_index": 102,
+      "start": 615.878,
+      "end": 619.317,
+      "english": "with a little blood, you're right as reign again.",
+      "mongolian": "жаахан цустай байхад чи дахиад л бүрэн зүгээр болчихно.",
+      "vocabulary": [
+        {
+          "english": "with a little blood,",
+          "mongolian": "жаахан цустай байхад"
+        },
+        {
+          "english": "you're",
+          "mongolian": "чи бол"
+        },
+        {
+          "english": "right as reign again.",
+          "mongolian": "дахиад бүрэн зүгээр болно"
+        }
+      ],
+      "grammar": []
+    }
+  ]
+}

@@ -10,17 +10,18 @@ YESKO-CONTROL-CENTER/
 │   ├── 02-GUI-DESIGN/         Quickshell/QML presentation
 │   ├── 03-CONTROL-BACKEND/    Python adapter, manifest and updater
 │   ├── 04-YESKO-RUNTIME/      shared on-demand Hyprland session/IPC
-│   └── 05-SYSTEM-DOCTOR/      on-demand diagnostics
+│   └── 05-SYSTEM-DOCTOR/      AI-only on-demand diagnostics and Codex skill
 │       └── 06-DNS-NETWORK-CONTROL/
 ├── 02-SCREEN-TO-TEXT/         OCR capture backend
 ├── 03-HOTKEY-TO-TEXT/         text hotkey backend and generated bindings
 ├── 04-TOUCHPAD-GESTURES/      stationary four-finger OCR gesture
-├── 05-SYNCTHING-MANAGER/      Syncthing terminal backend
 ├── 06-BATTERY-CONTROL/        battery limit and auto-switch backend
 ├── 07-WALLPAPER-CONTROL/      wallpaper patch and restore backend
 ├── 08-CALCULATOR/             native keyboard Calculator app and source
 ├── 09-MACRO-RECORDER/         timed keyboard, click, and touchpad-action macros
-└── 10-YESKO-BROWSER-SCRIFTS/  browser userscripts for copy, download, and export
+├── 10-YESKO-BROWSER/          browser userscripts for copy, download, and export
+├── 11-ANIME-ENGLISH/          timeline-aware anime English learning overlay
+└── 12-THUNAR/   Thunar custom actions, hotkeys, plugins and file-manager enhancements
 ```
 
 `01-YCC-CORE` contains only the shell shared by the whole application. A root
@@ -31,8 +32,14 @@ Install terminal/runtime links from `01-YCC-CORE/01-CLI-DESIGN/scripts/install.s
 reapply the GUI and Python adapter with
 `01-YCC-CORE/03-CONTROL-BACKEND/bin/yesko-control`.
 
-System Doctor is on-demand only:
-`01-YCC-CORE/05-SYSTEM-DOCTOR/bin/doc --json` emits a
-machine-readable health report, and `doc --ai [codex|gemini|hermes]` sends that
-report to one read-only AI CLI for diagnosis. It creates no daemon, timer,
-watcher, or idle AI process.
+System Doctor is AI-only and on-demand:
+`01-YCC-CORE/05-SYSTEM-DOCTOR/bin/doc --agent-report` emits compact,
+failure-first audit evidence for the System Doctor Codex skill. It creates no
+daemon, timer, watcher, or idle AI process.
+
+## Archive policy
+
+Historical project backups and source history are stored outside the checkout
+under `/mnt/work/ARCHIVE/PROJECTS/YESKO-CONTROL-CENTER/`, preserving their
+repository-relative paths. Runtime recovery copies required by a feature's
+atomic data contract remain with that feature.

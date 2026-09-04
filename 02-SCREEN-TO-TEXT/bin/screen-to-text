@@ -3,17 +3,14 @@ set -Eeuo pipefail
 umask 077
 
 # Deterministic OCR paths:
-# Super+Shift+T -> slurp -> grim, or Super+R -> saved geometry -> grim.
-# Both continue through constant padding -> 1.5x upscale ->
+# Super+Shift+T -> slurp -> grim -> constant padding -> 1.5x upscale ->
 # Tesseract TSV -> overall-confidence/layout processing -> normalization ->
-# wl-copy -> one minimal notification.
+# wl-copy. Normal capture, cancellation, and unreadable text stay silent.
 script_path="$(readlink -f -- "${BASH_SOURCE[0]}")"
 script_dir="$(cd -- "$(dirname -- "$script_path")" && pwd)"
 preprocess_script="$script_dir/preprocess-image.py"
 tsv_to_text_script="$script_dir/tsv-to-text.py"
-area_config_script="$script_dir/area-config.py"
 
-app_name="Screen to Text"
 runtime_dir="${XDG_RUNTIME_DIR:-/tmp}"
 lock_dir="${runtime_dir%/}/screen-to-text.lock.d"
 lock_pid_file="$lock_dir/pid"
@@ -33,15 +30,11 @@ usage() {
     cat <<'EOF'
 Usage:
   screen-to-text [--select]
-  screen-to-text --saved-area
-  screen-to-text --area-status
-  screen-to-text --area-save X Y WIDTH HEIGHT
-  screen-to-text --area-select-save
   screen-to-text --self-test
 
-Super+Shift+T selects a screen region with slurp. Super+R captures the one
-area saved by YCC. Both capture with grim, add constant padding, upscale 1.5x,
-run Tesseract TSV with eng+mon, normalize the result, and copy it with wl-copy.
+Super+Shift+T selects one screen region with slurp, captures it with grim,
+adds constant padding, upscales 1.5x, runs Tesseract TSV with eng+mon,
+normalizes the result, and copies it with wl-copy.
 
 Environment overrides:
   SCREEN_TO_TEXT_LANGUAGES              default: eng+mon
@@ -56,38 +49,24 @@ Environment overrides:
 EOF
 }
 
-notify_user() {
-    local urgency="$1" summary="$2" body="${3:-}"
-    if command -v notify-send >/dev/null 2>&1; then
-        notify-send -a "$app_name" -u "$urgency" "$summary" "$body" >/dev/null 2>&1 || true
-    fi
-}
-
 die() {
     local message="$*"
-    notify_user critical "Screen to Text failed" "$message"
     printf 'screen-to-text: %s\n' "$message" >&2
     exit 1
 }
 
 check_dependencies() {
-    local capture_mode="${1:-select}"
     local required=(grim tesseract wl-copy awk grep mktemp timeout wc tr mkdir rmdir stat date readlink python3 rm)
     local missing=() command_name
-    [[ "$capture_mode" != "select" ]] || required+=(slurp)
+    required+=(slurp)
     for command_name in "${required[@]}"; do
         command -v "$command_name" >/dev/null 2>&1 || missing+=("$command_name")
     done
     ((${#missing[@]} == 0)) || die "missing dependency: ${missing[*]}"
-    [[ -f "$preprocess_script" && -f "$tsv_to_text_script" && -f "$area_config_script" ]] \
+    [[ -f "$preprocess_script" && -f "$tsv_to_text_script" ]] \
         || die "OCR helper files are missing"
     python3 -c 'from PIL import Image, ImageOps' 2>/dev/null \
         || die "missing Python Pillow module (python-pillow)"
-}
-
-check_area_helper() {
-    command -v python3 >/dev/null 2>&1 || die "missing dependency: python3"
-    [[ -f "$area_config_script" ]] || die "saved-area helper is missing"
 }
 
 lock_is_active() {
@@ -149,38 +128,10 @@ validate_languages() {
     done
 }
 
-capture_mode="select"
 case "${1:-}" in
 --help|-h)
     usage
     exit 0
-    ;;
---area-status)
-    [[ "$#" -eq 1 ]] || { usage >&2; exit 2; }
-    check_area_helper
-    exec python3 "$area_config_script" status
-    ;;
---area-save)
-    [[ "$#" -eq 5 ]] || { usage >&2; exit 2; }
-    check_area_helper
-    exec python3 "$area_config_script" save "$2" "$3" "$4" "$5"
-    ;;
---area-select-save)
-    [[ "$#" -eq 1 ]] || { usage >&2; exit 2; }
-    check_area_helper
-    command -v slurp >/dev/null 2>&1 || die "missing dependency: slurp"
-    command -v timeout >/dev/null 2>&1 || die "missing dependency: timeout"
-    validate_positive_integer SCREEN_TO_TEXT_SELECTION_TIMEOUT "$selection_timeout"
-    if ! geometry="$(timeout --foreground --kill-after=2s "${selection_timeout}s" slurp 2>/dev/null)"; then
-        printf 'screen-to-text: area selection cancelled\n' >&2
-        exit 130
-    fi
-    [[ -n "${geometry//[[:space:]]/}" ]] || exit 130
-    exec python3 "$area_config_script" save-geometry "$geometry"
-    ;;
---saved-area)
-    capture_mode="saved"
-    shift
     ;;
 --select)
     shift
@@ -188,15 +139,14 @@ case "${1:-}" in
 --self-test)
     shift
     [[ "$#" -eq 0 ]] || { usage >&2; exit 2; }
-    check_dependencies select
+    check_dependencies
     validate_timeouts
     validate_preprocessing
     validate_psm
     validate_confidence
     validate_languages
     python3 "$preprocess_script" --self-test >/dev/null
-    python3 "$area_config_script" self-test >/dev/null
-    printf 'PASS: OCR prerequisites and saved-area storage available (%s, %sx preprocessing, confidence %s)\n' "$languages" "$scale" "$min_conf"
+    printf 'PASS: OCR prerequisites available (%s, %sx preprocessing, confidence %s)\n' "$languages" "$scale" "$min_conf"
     exit 0
     ;;
 "")
@@ -221,7 +171,7 @@ cleanup() {
 }
 trap cleanup EXIT HUP INT TERM
 
-check_dependencies "$capture_mode"
+check_dependencies
 validate_timeouts
 validate_preprocessing
 validate_psm
@@ -240,20 +190,7 @@ fi
 lock_acquired=1
 printf '%s\n' "$$" >"$lock_pid_file" || exit 1
 
-if [[ "$capture_mode" == "saved" ]]; then
-    if geometry="$(python3 "$area_config_script" geometry 2>/dev/null)"; then
-        :
-    else
-        geometry_status="$?"
-        if [[ "$geometry_status" -eq 3 ]]; then
-            notify_user normal "Saved OCR area is not configured" "Set the area in YCC Input settings."
-            exit 1
-        fi
-        die "saved OCR area could not be read"
-    fi
-else
-    geometry="$(timeout --foreground --kill-after=2s "${selection_timeout}s" slurp 2>/dev/null)" || exit 0
-fi
+geometry="$(timeout --foreground --kill-after=2s "${selection_timeout}s" slurp 2>/dev/null)" || exit 0
 [[ -n "${geometry//[[:space:]]/}" ]] || exit 0
 
 tmp_dir="$(mktemp -d "${runtime_dir%/}/screen-to-text.XXXXXX")"
@@ -303,12 +240,9 @@ END {
 }' "$raw_file" >"$clean_file"
 
 if ! grep -q '[^[:space:]]' "$clean_file"; then
-    notify_user normal "No readable text found" ""
     exit 0
 fi
 
 timeout --foreground --kill-after=2s "${clipboard_timeout}s" \
     wl-copy --type 'text/plain;charset=utf-8' <"$clean_file" \
     || die "recognized text could not be copied to the clipboard"
-
-notify_user normal "Text copied" ""

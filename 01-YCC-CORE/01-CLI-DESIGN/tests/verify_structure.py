@@ -16,7 +16,6 @@ required_core_children = (
 )
 required_feature_children = (
     "02-SCREEN-TO-TEXT",
-    "05-SYNCTHING-MANAGER",
     "03-HOTKEY-TO-TEXT",
     "04-TOUCHPAD-GESTURES",
     "06-BATTERY-CONTROL",
@@ -86,7 +85,6 @@ required = (
     ROOT / "config" / "paths.json",
     ROOT / "config" / "tools.json",
     ROOT / "tests" / "test_resize_reflow.py",
-    ROOT / "tests" / "test_doctor_loading_feedback.py",
     ROOT / "tests" / "test_caelestia_dashboard_route.py",
     ROOT / "assets" / "pet" / "source" / "sprite-sheet.png",
     ROOT / "assets" / "audio" / "session.m4a",
@@ -297,7 +295,6 @@ for token in (
     "TERMINAL-DASHBOARD",
     "HOTKEY-TO-TEXT",
     "BATTERY-CONTROL",
-    "SYSTEM-DOCTOR",
     "DNS-NETWORK-CONTROL",
     "DNS_TOOL",
     "WALLPAPER_CONTROL_PROJECT",
@@ -310,7 +307,6 @@ for token in (
     "PORTAL",
     "SYNCTHING_WEB_GUI",
     "table_section",
-    "run_doctor",
 ):
     if token not in dashboard:
         raise SystemExit(f"Missing Dashboard route: {token}")
@@ -361,6 +357,77 @@ for token in (
 for token in ("kitten", "icat", "YESKO_PET_DISABLE", "KittyPet"):
     if token not in branding:
         raise SystemExit(f"Missing shared Kitty branding integration: {token}")
+
+
+# YCC cleanup regression guards — 2026-08-30
+
+# Generated/runtime source must stay portable.
+dns_service = (
+    CORE_ROOT
+    / "05-SYSTEM-DOCTOR"
+    / "06-DNS-NETWORK-CONTROL"
+    / "systemd"
+    / "yesko-nextdns-failover.service"
+)
+dns_service_text = dns_service.read_text(encoding="utf-8")
+
+if 'ExecStart="@DNSCTL_EXEC@" fallback-probe' not in dns_service_text:
+    raise SystemExit(
+        "DNS fallback service lost its portable dnsctl placeholder"
+    )
+
+if (
+    "/mnt/work/PROJECTS/YESKO-CONTROL-CENTER"
+    in dns_service_text
+):
+    raise SystemExit(
+        "DNS fallback source unit contains a checkout-specific path"
+    )
+
+
+# The obsolete pre-canonical saved-snippet directory must not return.
+legacy_snippet_dir = (
+    WORKSPACE_ROOT
+    / "03-HOTKEY-TO-TEXT"
+    / "snippets"
+)
+
+if legacy_snippet_dir.exists():
+    raise SystemExit(
+        "legacy HOTKEY-TO-TEXT snippets directory returned"
+    )
+
+
+# Historical snapshots belong outside active source directories.
+active_backup_roots = [
+    CORE_ROOT
+    / "02-GUI-DESIGN"
+    / "qml"
+    / "yesko",
+
+    WORKSPACE_ROOT
+    / "11-ANIME-ENGLISH"
+    / "config",
+
+    WORKSPACE_ROOT
+    / "11-ANIME-ENGLISH"
+    / "hypr",
+]
+
+for active_root in active_backup_roots:
+    if not active_root.exists():
+        continue
+
+    for path in active_root.rglob("*"):
+        if not path.is_file():
+            continue
+
+        if ".backup-" in path.name or ".bak-" in path.name:
+            raise SystemExit(
+                "ad-hoc backup returned to active source tree: "
+                + str(path.relative_to(WORKSPACE_ROOT))
+            )
+
 
 print("PASS: YESKO Control Center core + independent feature structure")
 print("PASS: legacy workspace folders absent")

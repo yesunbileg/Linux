@@ -141,8 +141,8 @@ Item {
                         first: index === 0
                         last: index === root.notes.length - 1
                         icon: "keyboard"
-                        label: modelData.shortcut
-                        status: modelData.note
+                        text: modelData.shortcut
+                        subtext: modelData.note
                         Accessible.role: Accessible.Button
                         Accessible.name: modelData.shortcut
                         Accessible.description: "Edit saved hotkey note: " + modelData.note

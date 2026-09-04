@@ -1,0 +1,194 @@
+You are editing ONE data file only:
+
+11-ANIME-ENGLISH/data/Chainsaw.Man.S01E10.learning.json
+
+GOAL
+Rewrite the learning data for the entire episode so the study popup
+teaches useful English words and phrases in sentence order.
+
+IMPORTANT
+This is a semantic language-learning rewrite, not a code refactor.
+
+DO NOT edit any other file.
+
+PRESERVE EXACTLY FOR EVERY CUE
+- index
+- start_srt
+- end_srt
+- start
+- end
+- english
+- mongolian
+
+Also preserve all top-level metadata and cue order.
+
+ONLY rewrite:
+- vocabulary
+- grammar
+
+VOCABULARY CONTRACT
+
+For every cue, vocabulary must contain 1 to 4 useful learning chunks.
+
+The chunks must:
+
+1. Appear in the same order as the original English.
+2. Use actual contiguous wording from the English subtitle.
+3. Prefer useful phrases over isolated trivial words.
+4. Have a short, natural Mongolian explanation.
+5. Be understandable to an A2 English learner.
+6. Avoid repeating the entire sentence as one vocabulary item
+   when the sentence can reasonably be split.
+7. Avoid articles such as "a", "an", "the" as standalone rows.
+8. Avoid meaningless isolated pronouns unless they are part of
+   an important expression.
+9. Keep contractions exactly as they appear when useful:
+   let's, don't, I'll, we're, etc.
+10. Use 2-4 chunks for normal/long sentences when possible.
+11. One chunk is fine for genuinely short expressions such as:
+    "Shut up.", "Bye.", "Let go!", "No way!"
+
+The study table should feel like this:
+
+English:
+Let's find you a fitting weapon.
+
+Full Mongolian translation remains:
+Чамд тохирох зэвсэг олъё.
+
+vocabulary MUST be:
+
+[
+  {
+    "english": "Let's",
+    "mongolian": "…-ъя / хамт хийе"
+  },
+  {
+    "english": "find you",
+    "mongolian": "чамд олж өгөх"
+  },
+  {
+    "english": "a fitting weapon",
+    "mongolian": "чамд тохирох зэвсэг"
+  }
+]
+
+Another target style:
+
+English:
+Currently has contracts with two public safety agents.
+
+Prefer:
+
+[
+  {
+    "english": "Currently",
+    "mongolian": "одоогоор"
+  },
+  {
+    "english": "has contracts with",
+    "mongolian": "…-тай гэрээтэй"
+  },
+  {
+    "english": "two public safety agents",
+    "mongolian": "нийтийн аюулгүй байдлын хоёр ажилтан"
+  }
+]
+
+More examples:
+
+"I was just here for the fruit."
+
+Good:
+[
+  {
+    "english": "I was just here",
+    "mongolian": "би зүгээр л энд байсан"
+  },
+  {
+    "english": "for the fruit",
+    "mongolian": "жимсний төлөө"
+  }
+]
+
+"Who else from Division 4 is still alive?"
+
+Good:
+[
+  {
+    "english": "Who else",
+    "mongolian": "өөр хэн"
+  },
+  {
+    "english": "from Division 4",
+    "mongolian": "4-р хэлтсээс"
+  },
+  {
+    "english": "is still alive",
+    "mongolian": "амьд хэвээр байна"
+  }
+]
+
+"Came back for my manga, but caught him crying."
+
+Good:
+[
+  {
+    "english": "Came back",
+    "mongolian": "буцаж ирсэн"
+  },
+  {
+    "english": "for my manga",
+    "mongolian": "мангагаа авахаар"
+  },
+  {
+    "english": "caught him crying",
+    "mongolian": "түүнийг уйлж байхад нь харсан"
+  }
+]
+
+MONGOLIAN STYLE
+
+- Use Mongolian Cyrillic.
+- Keep explanations compact.
+- Explain the meaning in THIS sentence.
+- Natural Mongolian is more important than word-for-word translation.
+- Do not use Latin transliteration for Mongolian.
+- For reusable patterns, ... is allowed:
+  "according to" -> "...-ийн хэлснээр"
+  "has contracts with" -> "...-тай гэрээтэй"
+
+GRAMMAR CONTRACT
+
+Set:
+
+"grammar": []
+
+for EVERY cue.
+
+Do not keep generic rows such as:
+- Simple clause
+- Spoken fragment
+- Past simple
+- Wh-question
+
+The current study UI is intentionally phrase-first.
+Grammar may be redesigned separately later.
+
+QUALITY PASS
+
+Process ALL cues, not only a sample.
+
+Before finishing:
+- inspect all cues
+- make sure every vocabulary array is non-empty
+- make sure normal longer sentences are meaningfully split
+- make sure phrases follow English source order
+- make sure Mongolian explanations are not generic placeholders
+- make sure no English/timestamps/full Mongolian translations changed
+- ensure valid JSON
+
+Do not modify QML, Python, tests, README, state files,
+or any other project file.
+
+When done, simply report that the JSON rewrite is complete.

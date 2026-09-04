@@ -26,14 +26,6 @@
       "details": "3-finger up reopens the last closed special workspace when it still has windows; 3-finger down toggles special workspace. 4-finger horizontal swipes switch workspaces, 4-finger down locks the session, and a stationary 4-finger tap opens Screen to Text."
     },
     {
-      "key": "system-doctor",
-      "icon": "health_and_safety",
-      "title": "System Doctor",
-      "summary": "Audit YESKO and host integration health",
-      "folder": "01-YCC-CORE/05-SYSTEM-DOCTOR",
-      "details": "This feature provides read-only diagnostics for the system, YESKO integrations, and runtime dependencies."
-    },
-    {
       "key": "wallpaper-control",
       "icon": "wallpaper",
       "title": "Wallpaper Control",

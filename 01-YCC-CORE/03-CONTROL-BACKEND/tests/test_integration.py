@@ -63,7 +63,7 @@ class IntegrationTests(unittest.TestCase):
 
     def test_user_navigation_and_safety_contract(self) -> None:
         registry = (GUI_ROOT / "qml/yesko/PageRegistry.qml").read_text(encoding="utf-8")
-        self.assertEqual(registry.count("category:"), 4)
+        self.assertEqual(registry.count("category:"), 5)
         self.assertNotIn('label: "Home"', registry)
         self.assertNotIn('label: "Media"', registry)
         self.assertIn('label: "Input"', registry)
@@ -99,8 +99,10 @@ class IntegrationTests(unittest.TestCase):
         self.assertIn('title: "Power"', catalog)
         self.assertIn('title: "NextDNS"', catalog)
         self.assertIn('title: "Syncthing"', catalog)
+        self.assertIn('title: "Thunar"', catalog)
+        self.assertIn('featureKey: "thunar"', components)
         self.assertIn('folder: "06-BATTERY-CONTROL"', catalog)
-        self.assertIn('folder: "05-SYNCTHING-MANAGER"', catalog)
+        self.assertIn('folder: "01-YCC-CORE/03-CONTROL-BACKEND"', catalog)
         self.assertNotIn('key: "browser-scripts"', catalog)
         self.assertNotIn("StateLayer", others)
         self.assertIn('text: "Features"', others)
@@ -298,22 +300,11 @@ class IntegrationTests(unittest.TestCase):
         self.assertNotIn("focus: true", toggle)
         self.assertIn('label: "Screen to Text"', input_page)
         self.assertIn('runAction("tools", "screen_to_text", {})', input_page)
-        self.assertIn('label: "Saved Area OCR"', input_page)
-        self.assertIn('"Super+R', input_page)
-        self.assertIn("openSubPage(2)", input_page)
-        self.assertIn('runAction("tools", "screen_to_text_area_select", {})', input_page)
-        self.assertIn("WindowFactory.hideForTask()", input_page)
-        self.assertIn("ScreenToTextAreaPage", (GUI_ROOT / "qml/yesko/PageCompRegistry.qml").read_text(encoding="utf-8"))
-        area_page = (GUI_ROOT / "qml/yesko/pages/ScreenToTextAreaPage.qml").read_text(encoding="utf-8")
-        self.assertIn('runAction("tools", "screen_to_text_area_save"', area_page)
-        self.assertIn('text: "Save area"', area_page)
-        self.assertIn('text: "Cancel"', area_page)
-        self.assertIn('label: "Select on screen"', area_page)
-        self.assertIn('runAction("tools", "screen_to_text_area_select", {})', area_page)
-        self.assertIn("WindowFactory.hideForTask()", area_page)
-        self.assertIn("dirty", area_page)
-        self.assertIn("Keys.onEscapePressed", area_page)
-        self.assertIn("screen_to_text_area_save", (ROOT / "src/yesko_control/core.py").read_text(encoding="utf-8"))
+        self.assertNotIn("WindowFactory.hideForTask()", input_page)
+        self.assertNotIn("Saved Area OCR", input_page)
+        self.assertNotIn("screen_to_text_area", input_page)
+        self.assertNotIn("ScreenToTextAreaPage", (GUI_ROOT / "qml/yesko/PageCompRegistry.qml").read_text(encoding="utf-8"))
+        self.assertNotIn("screen_to_text_area", (ROOT / "src/yesko_control/core.py").read_text(encoding="utf-8"))
         self.assertNotIn('text: "Action macros"', input_page)
         self.assertNotIn('moduleData("macros")', input_page)
         components = (GUI_ROOT / "qml/yesko/PageCompRegistry.qml").read_text(encoding="utf-8")
@@ -389,15 +380,21 @@ class IntegrationTests(unittest.TestCase):
         self.assertNotIn('"Done ✓"', output)
         self.assertNotIn('"Action failed"', output)
 
-    def test_backup_payload_is_bounded(self) -> None:
+    def test_normal_update_status_does_not_scan_archive(self) -> None:
         core = (ROOT / "src/yesko_control/core.py").read_text(encoding="utf-8")
-        self.assertIn("snapshot_limit = 100", core)
-        self.assertIn('"snapshot_truncated"', core)
+        start = core.index("def updates_status()")
+        end = core.index("\ndef _natural_sort_key(", start)
+        status_source = core[start:end]
+        self.assertNotIn("YESKO_SNAPSHOT_ROOT", status_source)
+        self.assertNotIn('load_manifest()["snapshot"]["root"]', status_source)
+        self.assertNotIn(".glob(", status_source)
+        self.assertNotIn("_snapshot_status_record", status_source)
+        self.assertIn('"archive_access": "explicit_only"', status_source)
 
     def test_pagebase_root_children_follow_single_visual_host_contract(self) -> None:
         registry = (GUI_ROOT / "qml/yesko/PageCompRegistry.qml").read_text(encoding="utf-8")
         page_names = re.findall(r"^        Component\s*\{\s*([A-Za-z0-9_]+)\s*\{", registry, re.M)
-        self.assertEqual(len(page_names), 4)
+        self.assertEqual(len(page_names), 5)
         invalid = {"Timer", "Connections", "FolderDialog", "QtObject", "Instantiator",
                    "ListModel", "Action", "Shortcut", "Process", "FileDialog"}
         for page_name in (

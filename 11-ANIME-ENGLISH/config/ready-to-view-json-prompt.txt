@@ -1,0 +1,323 @@
+Convert the ENTIRE supplied English subtitle file into one ready-to-view Anime English learning JSON file.
+
+INPUT
+- Accept SRT, VTT, ASS/SSA, or another clearly parseable subtitle format.
+- Process every subtitle cue from beginning to end.
+- Never skip, merge, split, reorder, invent, or retime cues.
+- If the subtitle cannot be parsed reliably, stop and explain the problem instead of fabricating data.
+
+OUTPUT
+Create one downloadable JSON file named:
+
+<original-subtitle-name>.learning.json
+
+Use this schema:
+
+{
+  "schema": 1,
+  "title": "...",
+  "source": "...",
+  "cue_count": 0,
+  "language": {
+    "source": "English",
+    "translation": "Mongolian"
+  },
+  "notes": "Exact subtitle timing and English are preserved.",
+  "cues": [
+    {
+      "index": 1,
+      "start_srt": "00:00:06.320",
+      "end_srt": "00:00:07.759",
+      "start": 6.320,
+      "end": 7.759,
+      "english": "Exact English subtitle text.",
+      "mongolian": "Бүрэн, байгалийн монгол орчуулга.",
+      "vocabulary": [
+        {
+          "english": "Exact contiguous source words",
+          "mongolian": "Тухайн өгүүлбэр дэх утга"
+        }
+      ],
+      "grammar": []
+    }
+  ]
+}
+
+TIMING + SOURCE RULES
+1. Preserve every cue.
+2. Preserve cue order exactly.
+3. Preserve start/end timing exactly.
+4. `start` and `end` must also be numeric seconds.
+5. Preserve the visible English text exactly.
+6. Do not correct, simplify, paraphrase, rewrite, or modernize the English.
+7. Preserve contractions exactly.
+8. Preserve meaningful multiline English.
+9. For VTT, remove only VTT structural metadata that is not visible subtitle dialogue.
+10. For ASS/SSA, remove style/formatting tags that are not visible dialogue and convert visible `\N` line breaks to normal newlines.
+
+MONGOLIAN TRANSLATION
+- Translate every cue completely into natural Mongolian Cyrillic.
+- Keep the meaning and tone of the original.
+- Make it understandable for an A2-level English learner.
+- Do not leave the translation empty.
+- Do not replace the full translation with a vocabulary-style gloss.
+
+VOCABULARY / PHRASE TABLE — 100% WORD COVERAGE + STRUCTURAL SPLITTING
+
+CRITICAL RULES:
+1. Every visible English WORD in every cue must be represented in the `vocabulary` array.
+2. The cue must also be SPLIT into useful learning chunks according to its English structure and meaning.
+3. Do NOT lazily place an entire normal sentence into one vocabulary row.
+
+There is NO fixed 1–4 entry limit.
+
+The vocabulary array must satisfy BOTH requirements at the same time:
+
+A. 100% WORD COVERAGE
+- no English word may be skipped;
+- no English word may disappear;
+- no English word may be duplicated;
+- chunks must remain in exact source order;
+- chunks must not overlap;
+- together, the chunks must cover the complete cue from first visible English word to last visible English word.
+
+B. MEANINGFUL STRUCTURAL SPLITTING
+- break normal sentences into multiple meaningful contiguous chunks;
+- split according to natural English structure, not arbitrary word counts;
+- useful boundaries include:
+  - clauses;
+  - subordinate clauses;
+  - condition phrases;
+  - connector phrases;
+  - noun phrases;
+  - verb phrases;
+  - phrasal verbs;
+  - fixed expressions;
+  - idioms;
+  - useful grammatical patterns.
+- preserve words that naturally belong together.
+- preserve phrasal verbs as one chunk where useful.
+- preserve fixed expressions and idioms as one chunk where useful.
+- preserve contractions exactly.
+
+WHOLE-SENTENCE ROWS ARE RESTRICTED
+
+Do NOT use the complete cue as one `vocabulary` entry merely because doing so
+technically gives 100% word coverage.
+
+A normal sentence containing multiple meaningful structures MUST be divided.
+
+A one-row vocabulary array is acceptable ONLY when the complete cue is genuinely
+one short indivisible expression, for example:
+
+"Wait."
+"Shut up."
+"See ya."
+"Damn it."
+"No, not yet."
+"Thank you."
+
+If a cue can naturally be divided into two or more useful learning units,
+it MUST be divided.
+
+For a multi-clause sentence, clause boundaries MUST normally appear as chunk
+boundaries.
+
+For a longer sentence, continue splitting until each row represents one useful,
+understandable English unit rather than the whole sentence.
+
+DO NOT:
+- split every individual word mechanically;
+- create arbitrary chunks only to increase the row count;
+- combine the whole sentence into one giant row;
+- omit articles, pronouns, auxiliaries, prepositions, conjunctions, particles,
+  or other small words;
+- move small words out of source order;
+- paraphrase or rewrite the English.
+
+Small grammatical words must remain, but they may be attached to the natural
+phrase they belong to.
+
+EXAMPLE 1
+
+English:
+"Many claim to have also seen armed humans fight."
+
+GOOD:
+[
+  {
+    "english": "Many",
+    "mongolian": "олон хүн"
+  },
+  {
+    "english": "claim to have also seen",
+    "mongolian": "мөн харсан гэж мэдүүлэх / хэлэх"
+  },
+  {
+    "english": "armed humans",
+    "mongolian": "зэвсэглэсэн хүмүүс"
+  },
+  {
+    "english": "fight",
+    "mongolian": "тулалдах"
+  }
+]
+
+BAD:
+[
+  {
+    "english": "Many claim to have also seen armed humans fight.",
+    "mongolian": "Олон хүн зэвсэглэсэн хүмүүс тулалдаж байхыг харсан гэж хэлсэн."
+  }
+]
+
+The BAD version has full word coverage but fails the REQUIRED structural split.
+
+EXAMPLE 2
+
+English:
+"It's gonna suck all the fun out of life if this keeps up."
+
+GOOD:
+[
+  {
+    "english": "It's gonna",
+    "mongolian": "ингэх гэж байна / ингэнэ"
+  },
+  {
+    "english": "suck all the fun out of life",
+    "mongolian": "амьдралын бүх зугаа цэнгэлийг үгүй хийх"
+  },
+  {
+    "english": "if this keeps up",
+    "mongolian": "хэрэв энэ хэвээр үргэлжилбэл"
+  }
+]
+
+BAD:
+[
+  {
+    "english": "It's gonna suck all the fun out of life if this keeps up.",
+    "mongolian": "Ингээд байвал амьдралын бүх зугааг үгүй хийнэ."
+  }
+]
+
+EXAMPLE 3
+
+English:
+"I was working hard because I wanted to enjoy living, so dealing with this is a steaming"
+
+GOOD:
+[
+  {
+    "english": "I was working hard",
+    "mongolian": "Би хичээж ажиллаж байсан"
+  },
+  {
+    "english": "because I wanted to enjoy living",
+    "mongolian": "амьдралаа таатай өнгөрөөхийг хүссэн болохоор"
+  },
+  {
+    "english": "so",
+    "mongolian": "тэгэхээр"
+  },
+  {
+    "english": "dealing with this",
+    "mongolian": "ийм зүйлтэй зууралдах"
+  },
+  {
+    "english": "is a steaming",
+    "mongolian": "... гэсэн хүчтэй бүдүүлэг хэллэгийн эхлэл"
+  }
+]
+
+Notice:
+- EVERY source word is present.
+- NOTHING is invented in the English chunks.
+- Chunk order exactly matches the cue.
+- The sentence is divided by structure instead of being copied as one row.
+
+EXAMPLE 4
+
+English:
+"We're better off seeing what Miss Makima wants."
+
+GOOD:
+[
+  {
+    "english": "We're better off",
+    "mongolian": "... нь бидэнд дээр"
+  },
+  {
+    "english": "seeing what Miss Makima wants",
+    "mongolian": "Макима авхай юу хүсэж байгааг очиж мэдэх"
+  }
+]
+
+EXACT CHUNK RULES
+- Each `english` value must be exact contiguous wording from the cue.
+- Do not correct subtitle mistakes inside vocabulary chunks.
+- Do not normalize capitalization.
+- Do not expand contractions.
+- Keep chunks in exact source order.
+- Chunks must not overlap.
+- Every visible English word must occur in exactly one chunk.
+- Punctuation does not require its own row.
+- Give concise contextual Mongolian meanings for each chunk.
+- Meanings must reflect the chunk's meaning in THIS sentence.
+
+MANDATORY PER-CUE INTERNAL CHECK
+
+Before accepting each cue, reconstruct its English from the vocabulary chunks
+in order and verify:
+
+1. First source word is covered.
+2. Last source word is covered.
+3. Every word between them is covered.
+4. No word is missing.
+5. No word occurs in two chunks.
+6. Chunk order equals source order.
+7. Every chunk is contiguous source wording.
+8. A normal sentence was NOT left as one giant vocabulary row.
+9. Clauses and meaningful grammatical structures were split where appropriate.
+10. The result is useful as a learning table, not merely a duplicate of the
+    full subtitle translation.
+
+GRAMMAR
+For this output:
+"grammar": []
+
+for every cue.
+
+VALIDATION — MUST CHECK BEFORE OUTPUT
+Before creating the final file, verify:
+
+1. Every source cue was parsed.
+2. Output cue count equals source cue count.
+3. Every cue contains:
+   - index
+   - start_srt
+   - end_srt
+   - start
+   - end
+   - english
+   - mongolian
+   - vocabulary
+   - grammar
+4. `start` and `end` are numeric.
+5. start <= end.
+6. Cue order/timeline is valid.
+7. Source timing is unchanged.
+8. Source visible English is unchanged.
+9. Every Mongolian translation is non-empty.
+10. `grammar` is exactly [] for every cue.
+11. Vocabulary entries are in source order.
+12. Vocabulary English chunks are exact contiguous source wording.
+13. Vocabulary chunks do not overlap.
+14. EVERY visible English word in the cue is covered.
+15. NO visible English word is missing.
+16. NO visible English word is covered twice.
+17. There is no artificial 1–4 vocabulary-entry limit.
+
+Do not merely paste part of the JSON into the chat.
+Create the COMPLETE downloadable JSON file.

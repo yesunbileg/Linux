@@ -43,7 +43,6 @@ Item {
     property var formState: ({
         hotkeys: { key: "", text: "", id: "" },
         macros: { slot: "5", name: "Macro 5", saved: "false", event_count: "0", duration_us: "0" },
-        screen_to_text_area: { configured: "false", x: "0", y: "0", width: "", height: "" },
         pointer: { profile: "adaptive", sensitivity: "0.30", scroll_factor: "0.30" }
     })
     property bool authVisible

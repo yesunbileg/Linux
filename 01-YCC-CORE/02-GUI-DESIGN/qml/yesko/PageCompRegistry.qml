@@ -11,7 +11,6 @@ QtObject {
             SettingsStack {
                 Component { InputPage {} }
                 Component { HotkeyDetailPage {} }
-                Component { ScreenToTextAreaPage {} }
             }
         },
         Component {
@@ -30,12 +29,17 @@ QtObject {
         },
         Component {
             SettingsStack {
+                Component { AnimeEnglishPage {} }
+            }
+        },
+        Component {
+            SettingsStack {
                 Component { OthersPage {} }
                 Component { OtherFeatureDetailPage { featureKey: "calculator" } }
                 Component { OtherFeatureDetailPage { featureKey: "screen-to-text" } }
                 Component { OtherFeatureDetailPage { featureKey: "touchpad-gestures" } }
-                Component { OtherFeatureDetailPage { featureKey: "system-doctor" } }
                 Component { OtherFeatureDetailPage { featureKey: "wallpaper-control" } }
+                Component { OtherFeatureDetailPage { featureKey: "thunar" } }
                 Component { OtherFeatureDetailPage { featureKey: "power" } }
                 Component { OtherFeatureDetailPage { featureKey: "nextdns" } }
                 Component { OtherFeatureDetailPage { featureKey: "syncthing" } }

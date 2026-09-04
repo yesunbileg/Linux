@@ -115,7 +115,10 @@ PageBase {
             width: sectionLoader.width
             spacing: Tokens.spacing.extraSmall / 2
 
-            SectionHeader { first: true; text: "Features" }
+            SectionHeader {
+                first: true
+                text: "Features"
+            }
 
             StyledText {
                 visible: root.featuresError.length > 0
@@ -134,8 +137,8 @@ PageBase {
                     first: index === 0
                     last: index === root.featureCards.length - 1
                     icon: modelData.icon
-                    label: modelData.title
-                    status: modelData.summary
+                    text: modelData.title
+                    subtext: modelData.summary
                     onClicked: root.openFeature(index)
                 }
             }

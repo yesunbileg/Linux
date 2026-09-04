@@ -154,6 +154,345 @@ class BackendContractTests(unittest.TestCase):
             self.assertTrue(any("Alt+F9" in event.get("message", "") for event in events))
             self.assertEqual(events[-1]["state"], "success")
 
+    def test_anime_star_action_uses_feature_backend_and_daily_storage(self) -> None:
+        with tempfile.TemporaryDirectory() as raw:
+            temp = Path(raw)
+            starred = temp / "starred"
+            cue = {
+                "index": 4,
+                "start": 7.5,
+                "end": 9.25,
+                "english": "Then shall we flee together?",
+                "mongolian": "Тэгвэл хамт зугтах уу?",
+                "vocabulary": [
+                    {"english": "flee", "mongolian": "зугтах"}
+                ],
+                "grammar": [
+                    {
+                        "pattern": "shall we",
+                        "explanation": "санал болгох",
+                    }
+                ],
+            }
+
+            result = self.run_cli(
+                "action",
+                "anime",
+                "star_set",
+                "--param",
+                "learning_file=/tmp/show.learning.json",
+                "--param",
+                "cue_json=" + json.dumps(
+                    cue,
+                    ensure_ascii=False,
+                    separators=(",", ":"),
+                ),
+                "--param",
+                "starred=true",
+                "--request-id",
+                "73",
+                "--json",
+                env={
+                    "YESKO_ANIME_STARRED_DIR": str(starred),
+                },
+            )
+
+            self.assertEqual(result.returncode, 0, result.stdout)
+            payload = json.loads(result.stdout)
+            self.assertTrue(payload["ok"])
+            self.assertTrue(payload["starred"])
+            self.assertEqual(payload["module"], "anime")
+            self.assertEqual(payload["action"], "star_set")
+            self.assertEqual(payload["requestId"], 73)
+
+            daily = list(starred.glob("????-??-??.json"))
+            self.assertEqual(len(daily), 1)
+            saved = json.loads(
+                daily[0].read_text(encoding="utf-8")
+            )
+            self.assertEqual(len(saved["items"]), 1)
+            self.assertEqual(
+                saved["items"][0]["english"],
+                cue["english"],
+            )
+
+    def test_privileged_full_auto_and_dns_off_routes(self) -> None:
+        with tempfile.TemporaryDirectory() as raw:
+            temp = Path(raw)
+            record = temp / "broker-calls.txt"
+            broker = temp / "broker"
+            broker.write_text(
+                "#!/bin/sh\n"
+                "printf '%s/%s\\n' \"$1\" \"$2\" >> \"$BROKER_RECORD\"\n"
+                "printf '%s\\n' authorized\n",
+                encoding="utf-8",
+            )
+            broker.chmod(0o755)
+
+            environment = {
+                "YESKO_AUTH_BROKER": str(broker),
+                "BROKER_RECORD": str(record),
+            }
+
+            for module, action in (
+                ("battery", "full"),
+                ("battery", "auto"),
+                ("network", "dns_off"),
+            ):
+                with self.subTest(module=module, action=action):
+                    result = self.run_cli(
+                        "action",
+                        module,
+                        action,
+                        "--auth-stdin",
+                        "--json",
+                        env=environment,
+                        input_text="test-password\n",
+                    )
+                    payload = json.loads(result.stdout)
+
+                    self.assertEqual(
+                        result.returncode,
+                        0,
+                        result.stdout + result.stderr,
+                    )
+                    self.assertTrue(payload["ok"])
+                    self.assertEqual(payload["module"], module)
+                    self.assertEqual(payload["action"], action)
+
+            self.assertEqual(
+                record.read_text(encoding="utf-8").splitlines(),
+                [
+                    "battery/full",
+                    "battery/auto",
+                    "network/dns_off",
+                ],
+            )
+
+    def test_snippet_delete_routes_to_hotkey_backend(self) -> None:
+        with tempfile.TemporaryDirectory() as raw:
+            temp = Path(raw)
+            marker = temp / "deleted.txt"
+            fake = temp / "hotkey.py"
+            fake.write_text(
+                "import os\n"
+                "from pathlib import Path\n"
+                "class Backend:\n"
+                "    def delete(self, hotkey_id):\n"
+                "        Path(os.environ['HOTKEY_DELETE_MARKER']).write_text(hotkey_id, encoding='utf-8')\n",
+                encoding="utf-8",
+            )
+
+            manifest = json.loads(
+                (ROOT / "manifest.json").read_text(encoding="utf-8")
+            )
+            manifest["commands"]["hotkey_module"] = str(fake)
+            manifest_path = temp / "manifest.json"
+            manifest_path.write_text(
+                json.dumps(manifest),
+                encoding="utf-8",
+            )
+
+            result = self.run_cli(
+                "action",
+                "hotkeys",
+                "snippet_delete",
+                "--param",
+                "id=alt-p",
+                "--json",
+                env={
+                    "YESKO_CONTROL_MANIFEST": str(manifest_path),
+                    "HOTKEY_DELETE_MARKER": str(marker),
+                },
+            )
+            payload = json.loads(result.stdout)
+
+            self.assertEqual(
+                result.returncode,
+                0,
+                result.stdout + result.stderr,
+            )
+            self.assertTrue(payload["ok"])
+            self.assertEqual(payload["action"], "snippet_delete")
+            self.assertEqual(
+                marker.read_text(encoding="utf-8"),
+                "alt-p",
+            )
+
+    def test_hotkeys_enable_disable_round_trip(self) -> None:
+        with tempfile.TemporaryDirectory() as raw:
+            temp = Path(raw)
+            home = temp / "home"
+            config = home / ".config" / "caelestia"
+            config.mkdir(parents=True)
+
+            integration = config / "hypr-user.lua"
+            live_line = (
+                'load("/tmp/03-HOTKEY-TO-TEXT/hypr/'
+                'text-hotkeys.lua")()\n'
+            )
+            integration.write_text(
+                live_line,
+                encoding="utf-8",
+            )
+
+            fake_bin = temp / "bin"
+            fake_bin.mkdir()
+            hyprctl = fake_bin / "hyprctl"
+            hyprctl.write_text(
+                "#!/bin/sh\n"
+                '[ "$1" = "reload" ] || exit 8\n'
+                "exit 0\n",
+                encoding="utf-8",
+            )
+            hyprctl.chmod(0o755)
+
+            environment = {
+                "HOME": str(home),
+                "PATH": (
+                    str(fake_bin)
+                    + os.pathsep
+                    + os.environ["PATH"]
+                ),
+            }
+
+            disabled = self.run_cli(
+                "action",
+                "hotkeys",
+                "disable",
+                "--json",
+                env=environment,
+            )
+            disabled_payload = json.loads(disabled.stdout)
+
+            self.assertEqual(
+                disabled.returncode,
+                0,
+                disabled.stdout + disabled.stderr,
+            )
+            self.assertTrue(disabled_payload["ok"])
+            self.assertTrue(
+                integration.read_text(
+                    encoding="utf-8"
+                ).startswith("-- YESKO_DISABLED ")
+            )
+
+            enabled = self.run_cli(
+                "action",
+                "hotkeys",
+                "enable",
+                "--json",
+                env=environment,
+            )
+            enabled_payload = json.loads(enabled.stdout)
+
+            self.assertEqual(
+                enabled.returncode,
+                0,
+                enabled.stdout + enabled.stderr,
+            )
+            self.assertTrue(enabled_payload["ok"])
+            self.assertEqual(
+                integration.read_text(encoding="utf-8"),
+                live_line,
+            )
+
+    def test_hotkeys_regenerate_runs_allowlisted_helper(self) -> None:
+        with tempfile.TemporaryDirectory() as raw:
+            temp = Path(raw)
+            fake = temp / "text-hotkeys"
+            fake.write_text(
+                "#!/bin/sh\n"
+                '[ "$1" = "--regenerate" ] || exit 9\n'
+                "printf '%s\\n' regenerated\n",
+                encoding="utf-8",
+            )
+            fake.chmod(0o755)
+
+            manifest = json.loads(
+                (ROOT / "manifest.json").read_text(encoding="utf-8")
+            )
+            manifest["commands"]["hotkeys"] = str(fake)
+            manifest_path = temp / "manifest.json"
+            manifest_path.write_text(
+                json.dumps(manifest),
+                encoding="utf-8",
+            )
+
+            result = self.run_cli(
+                "action",
+                "hotkeys",
+                "regenerate",
+                "--json",
+                env={
+                    "YESKO_CONTROL_MANIFEST": str(manifest_path),
+                },
+            )
+            payload = json.loads(result.stdout)
+
+            self.assertEqual(
+                result.returncode,
+                0,
+                result.stdout + result.stderr,
+            )
+            self.assertTrue(payload["ok"])
+            self.assertEqual(payload["module"], "hotkeys")
+            self.assertEqual(payload["action"], "regenerate")
+            self.assertIn("regenerated", payload["output"])
+
+    def test_macro_rename_routes_to_recorder_backend(self) -> None:
+        with tempfile.TemporaryDirectory() as raw:
+            temp = Path(raw)
+            fake = temp / "yesko-macro"
+            fake.write_text(
+                "#!/bin/sh\n"
+                '[ "$1" = "rename" ] || exit 8\n'
+                '[ "$2" = "--slot" ] || exit 9\n'
+                '[ "$3" = "5" ] || exit 10\n'
+                '[ "$4" = "--name" ] || exit 11\n'
+                '[ "$5" = "Study Session" ] || exit 12\n'
+                "printf '%s\\n' "
+                '\'{"ok":true,"slot":5,"name":"Study Session"}\''
+                "\n",
+                encoding="utf-8",
+            )
+            fake.chmod(0o755)
+
+            manifest = json.loads(
+                (ROOT / "manifest.json").read_text(encoding="utf-8")
+            )
+            manifest["commands"]["macro_recorder"] = str(fake)
+            manifest_path = temp / "manifest.json"
+            manifest_path.write_text(
+                json.dumps(manifest),
+                encoding="utf-8",
+            )
+
+            result = self.run_cli(
+                "action",
+                "macros",
+                "rename",
+                "--param",
+                "slot=5",
+                "--param",
+                "name=Study Session",
+                "--json",
+                env={
+                    "YESKO_CONTROL_MANIFEST": str(manifest_path),
+                },
+            )
+            payload = json.loads(result.stdout)
+
+            self.assertEqual(
+                result.returncode,
+                0,
+                result.stdout + result.stderr,
+            )
+            self.assertTrue(payload["ok"])
+            self.assertEqual(payload["module"], "macros")
+            self.assertEqual(payload["action"], "rename")
+            self.assertEqual(payload["name"], "Study Session")
+
     def test_request_id_is_retained_on_validation_error(self) -> None:
         result = self.run_cli("action", "hotkeys", "snippet_save", "--param", "key=1",
                               "--param", "text=reserved", "--request-id", "91", "--json")
@@ -192,65 +531,6 @@ class BackendContractTests(unittest.TestCase):
         self.assertEqual(result.returncode, 2)
         self.assertFalse(payload["ok"])
         self.assertIn("invalid OCR language selection", payload["error"])
-
-    def test_screen_to_text_saved_area_round_trip_and_backup(self) -> None:
-        with tempfile.TemporaryDirectory() as temp:
-            area_file = Path(temp) / "capture-area.json"
-            environment = {"SCREEN_TO_TEXT_AREA_FILE": str(area_file)}
-            saved = self.run_cli(
-                "action", "tools", "screen_to_text_area_save",
-                "--param", "x=-12", "--param", "y=34",
-                "--param", "width=640", "--param", "height=240", "--json",
-                env=environment,
-            )
-            payload = json.loads(saved.stdout)
-            self.assertEqual(saved.returncode, 0, saved.stderr)
-            self.assertTrue(payload["ok"])
-            self.assertEqual(payload["humanSummary"], "Saved OCR area updated.")
-            self.assertEqual(payload["screen_to_text_area"]["x"], -12)
-            self.assertEqual(payload["screen_to_text_area"]["width"], 640)
-            self.assertTrue((Path(temp) / "capture-area.backup.json").is_file())
-
-            status = json.loads(self.run_cli("status", "tools", "--json", env=environment).stdout)
-            self.assertTrue(status["screen_to_text_area"]["configured"])
-            self.assertEqual(status["screen_to_text_area"]["y"], 34)
-            self.assertEqual(status["screen_to_text_area"]["height"], 240)
-
-            rejected = self.run_cli(
-                "action", "tools", "screen_to_text_area_save",
-                "--param", "x=0", "--param", "y=0",
-                "--param", "width=0", "--param", "height=240", "--json",
-                env=environment,
-            )
-            rejected_payload = json.loads(rejected.stdout)
-            self.assertNotEqual(rejected.returncode, 0)
-            self.assertFalse(rejected_payload["ok"])
-            self.assertEqual(json.loads(area_file.read_text(encoding="utf-8"))["width"], 640)
-
-    def test_screen_to_text_area_selector_uses_configured_backend(self) -> None:
-        with tempfile.TemporaryDirectory() as temp:
-            temp_path = Path(temp)
-            fake = temp_path / "screen-to-text"
-            fake.write_text(
-                "#!/bin/sh\n"
-                "[ \"$1\" = \"--area-select-save\" ] || exit 9\n"
-                "printf '%s\\n' '{\"version\":1,\"configured\":true,\"x\":20,\"y\":30,\"width\":500,\"height\":180,\"updated_at\":null}'\n",
-                encoding="utf-8",
-            )
-            fake.chmod(0o755)
-            manifest = json.loads((ROOT / "manifest.json").read_text(encoding="utf-8"))
-            manifest["commands"]["screen_to_text"] = str(fake)
-            manifest_path = temp_path / "manifest.json"
-            manifest_path.write_text(json.dumps(manifest), encoding="utf-8")
-            result = self.run_cli(
-                "action", "tools", "screen_to_text_area_select", "--json",
-                env={"YESKO_CONTROL_MANIFEST": str(manifest_path)},
-            )
-            payload = json.loads(result.stdout)
-            self.assertEqual(result.returncode, 0, result.stderr)
-            self.assertTrue(payload["ok"])
-            self.assertEqual(payload["humanSummary"], "Screen area selected and saved.")
-            self.assertEqual(payload["screen_to_text_area"]["width"], 500)
 
     def test_invalid_task_returns_error_without_shell_execution(self) -> None:
         result = self.run_cli("task", "unknown", "$(touch /tmp/should-not-exist)", "--json-lines")

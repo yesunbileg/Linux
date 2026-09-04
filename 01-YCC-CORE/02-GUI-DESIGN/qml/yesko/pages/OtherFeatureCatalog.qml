@@ -35,20 +35,20 @@ QtObject {
             details: "3-finger up reopens the last closed special workspace when it still has windows; 3-finger down toggles special workspace. 4-finger horizontal swipes switch workspaces, 4-finger down locks the session, and a stationary 4-finger tap opens Screen to Text."
         },
         {
-            key: "system-doctor",
-            icon: "health_and_safety",
-            title: "System Doctor",
-            summary: "Audit YESKO and host integration health",
-            folder: "01-YCC-CORE/05-SYSTEM-DOCTOR",
-            details: "This feature provides read-only diagnostics for the system, YESKO integrations, and runtime dependencies."
-        },
-        {
             key: "wallpaper-control",
             icon: "wallpaper",
             title: "Wallpaper Control",
             summary: "Update-safe wallpaper navigation and local override",
             folder: "07-WALLPAPER-CONTROL",
             details: "This feature documents the local wallpaper scroll and update-safe patch behavior; it has no launch button here."
+        },
+        {
+            key: "thunar",
+            icon: "folder",
+            title: "Thunar",
+            summary: "Thunar custom actions, hotkeys, plugins and file-manager enhancements",
+            folder: "12-THUNAR",
+            details: "YCC-managed Thunar integrations and enhancements. Current feature: Ctrl+Shift+C copies selected item paths; with no selection it copies the current folder path. This card is informational only and has no GUI button or toggle."
         },
         {
             key: "power",
@@ -71,7 +71,7 @@ QtObject {
             icon: "sync",
             title: "Syncthing",
             summary: "Open the local synchronization interface",
-            folder: "05-SYNCTHING-MANAGER",
+            folder: "01-YCC-CORE/03-CONTROL-BACKEND",
             details: "Open starts the user Syncthing service when needed and launches its local Web interface."
         }
     ]

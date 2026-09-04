@@ -10,4 +10,4 @@ test:
 validate:
 	PYTHONDONTWRITEBYTECODE=1 $(PYTHON) ../02-GUI-DESIGN/tools/validate_qml_source.py
 	PYTHONDONTWRITEBYTECODE=1 $(PYTHON) ../02-GUI-DESIGN/tools/validate_qml_imports.py
-	git -C ../.. diff --check
+	git -C ../.. --no-pager diff --check

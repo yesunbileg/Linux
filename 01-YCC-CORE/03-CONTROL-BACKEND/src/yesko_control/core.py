@@ -106,8 +106,6 @@ def _action_human_summary(payload: Mapping[str, Any]) -> str:
             ("macros", "delete"): "Macro deleted.",
             ("macros", "play"): "Macro playback started.",
             ("tools", "screen_to_text"): "Screen to Text capture started.",
-            ("tools", "screen_to_text_area_save"): "Saved OCR area updated.",
-            ("tools", "screen_to_text_area_select"): "Screen area selected and saved.",
             ("tools", "install_screen_text_language"): "Language installer opened.",
             ("updates", "backup"): "Safety backup created.",
             ("updates", "rollback"): "Selected backup restored.",
@@ -441,67 +439,9 @@ def integration_check() -> dict[str, Any]:
     return {"ok": all(checks.values()), "checks": checks}
 
 
-def _snapshot_status_record(path: Path) -> dict[str, Any]:
-    metadata_path = path / "snapshot.json"
-    try:
-        metadata = json.loads(metadata_path.read_text(encoding="utf-8"))
-    except (OSError, json.JSONDecodeError):
-        return {
-            "id": path.name,
-            "path": str(path),
-            "created_at": None,
-            "complete": False,
-            "size_bytes": None,
-            "size_reliable": False,
-            "affected_paths": [],
-            "missing_archives": 1,
-        }
-
-    records = metadata.get("paths")
-    valid_schema = metadata.get("schema") in {1, 2} and isinstance(records, list)
-    affected_paths: list[str] = []
-    missing_archives = 0
-    if valid_schema:
-        for record in records:
-            if not isinstance(record, dict) or not isinstance(record.get("source"), str):
-                valid_schema = False
-                continue
-            source = record["source"]
-            affected_paths.append(source)
-            if record.get("present"):
-                archived = path / "files" / source.lstrip("/")
-                if not archived.exists() and not archived.is_symlink():
-                    missing_archives += 1
-    size = metadata.get("size_bytes")
-    size_reliable = isinstance(size, int) and size >= 0
-    return {
-        "id": path.name,
-        "path": str(path),
-        "created_at": metadata.get("created_at"),
-        "complete": bool(valid_schema and missing_archives == 0),
-        "size_bytes": size if size_reliable else None,
-        "size_reliable": size_reliable,
-        "affected_paths": affected_paths,
-        "categories": metadata.get("category_summary", {}),
-        "missing_archives": missing_archives,
-    }
-
-
 def updates_status() -> dict[str, Any]:
+    """Return live update compatibility without touching backup storage."""
     check = integration_check()
-    configured_root = os.environ.get("YESKO_SNAPSHOT_ROOT", load_manifest()["snapshot"]["root"])
-    snapshot_root = Path(os.path.expanduser(configured_root))
-    snapshot_paths = sorted(
-        (path for path in snapshot_root.glob("*") if path.is_dir() and (path / "snapshot.json").is_file()),
-        reverse=True,
-    ) if snapshot_root.exists() else []
-    all_snapshots = [_snapshot_status_record(path) for path in snapshot_paths]
-    # Bound the status payload as well as the delegate count.  Recovery still
-    # accepts an explicit snapshot path, while the UI receives the newest
-    # practical window and can explain when older records are omitted.
-    snapshot_limit = 100
-    snapshots = all_snapshots[:snapshot_limit]
-    complete_snapshots = [item for item in all_snapshots if item["complete"]]
     return {
         "ok": check["ok"],
         "module": "updates",
@@ -510,14 +450,15 @@ def updates_status() -> dict[str, Any]:
         "health": "pass" if check["ok"] else "fail",
         "versions": _package_versions(),
         "compatibility": check,
-        "snapshots": snapshots,
-        "snapshot_total": len(all_snapshots),
-        "snapshot_limit": snapshot_limit,
-        "snapshot_truncated": len(all_snapshots) > len(snapshots),
-        "last_backup": snapshots[0]["path"] if snapshots else None,
-        "last_complete_backup": complete_snapshots[0]["path"] if complete_snapshots else None,
-        "rollback_available": bool(complete_snapshots),
-        "snapshot_root": str(snapshot_root),
+        "snapshots": [],
+        "snapshot_total": None,
+        "snapshot_limit": 0,
+        "snapshot_truncated": False,
+        "last_backup": None,
+        "last_complete_backup": None,
+        "rollback_available": False,
+        "snapshot_root": None,
+        "archive_access": "explicit_only",
         "updated_at": utc_now(),
     }
 
@@ -583,45 +524,6 @@ def frame_list(source: str, *, limit: int = 500) -> dict[str, Any]:
     }
 
 
-def _parse_screen_to_text_area(raw: str) -> dict[str, Any]:
-    try:
-        payload = json.loads(raw)
-    except json.JSONDecodeError as error:
-        raise ControlError("Screen to Text returned invalid saved-area data") from error
-    if not isinstance(payload, dict) or payload.get("version") != 1 or not isinstance(payload.get("configured"), bool):
-        raise ControlError("Screen to Text returned invalid saved-area data")
-    for key in ("x", "y", "width", "height"):
-        if isinstance(payload.get(key), bool) or not isinstance(payload.get(key), int):
-            raise ControlError("Screen to Text returned invalid saved-area data")
-    return {
-        "version": 1,
-        "configured": payload["configured"],
-        "x": payload["x"],
-        "y": payload["y"],
-        "width": payload["width"],
-        "height": payload["height"],
-        "updated_at": payload.get("updated_at"),
-    }
-
-
-def _screen_to_text_area_status(command_path: str) -> dict[str, Any]:
-    fallback: dict[str, Any] = {
-        "version": 1, "configured": False, "x": 0, "y": 0,
-        "width": 0, "height": 0, "updated_at": None,
-    }
-    if not os.access(command_path, os.X_OK):
-        return fallback
-    result = run_command([command_path, "--area-status"], timeout=5)
-    if not result.ok:
-        fallback["error"] = result.stderr.strip() or "Saved OCR area is unavailable"
-        return fallback
-    try:
-        return _parse_screen_to_text_area(result.stdout)
-    except ControlError as error:
-        fallback["error"] = str(error)
-        return fallback
-
-
 def tools_status() -> dict[str, Any]:
     screen_to_text_command = _command("screen_to_text")
     installed_ocr_languages: list[str] = []
@@ -636,15 +538,11 @@ def tools_status() -> dict[str, Any]:
     tools = {"doctor": Path(_command("doctor")).exists()}
     tools.update(
         syncthing=shutil.which("syncthing") is not None,
-        codex=shutil.which("codex") is not None,
-        claude=shutil.which("claude") is not None,
-        gemini=shutil.which("gemini") is not None,
         screen_to_text=Path(screen_to_text_command).is_file() and os.access(screen_to_text_command, os.X_OK),
         screen_to_text_languages=installed_ocr_languages,
         pacman=shutil.which("pacman") is not None,
         terminal=(shutil.which("foot") or shutil.which("kitty")) is not None,
     )
-    tools["ai_cli"] = any(tools[name] for name in ("codex", "claude", "gemini"))
     required_ok = tools["doctor"]
     return {
         "ok": required_ok,
@@ -653,7 +551,6 @@ def tools_status() -> dict[str, Any]:
         "state": "ready" if required_ok else "degraded",
         "health": "pass" if required_ok else "warn",
         "tools": tools,
-        "screen_to_text_area": _screen_to_text_area_status(screen_to_text_command),
         "required_ok": required_ok,
         "updated_at": utc_now(),
     }
@@ -929,62 +826,140 @@ def privileged_action(module: str, action: str, params: Mapping[str, str] | None
     return command_payload(result, module=module, action=action)
 
 
-def _action_raw(module: str, name: str, params: Mapping[str, str], *, auth_stdin: bool = False) -> dict[str, Any]:
-    if (module, name) in PRIVILEGED_ACTIONS:
-        if not auth_stdin:
-            raise ControlError("this action requires --auth-stdin")
-        return privileged_action(module, name, params)
+def _anime_action(name: str, params: Mapping[str, str]) -> dict[str, Any]:
+    if name != "star_set":
+        raise ControlError(f"unsupported action: anime/{name}")
 
-    command: list[str] | None = None
-    if module == "hotkeys" and name in {"snippet_save", "snippet_delete"}:
+    module = "anime"
+    learning_file = str(params.get("learning_file", "")).strip()
+    cue_json = str(params.get("cue_json", ""))
+    starred = str(params.get("starred", "")).strip().lower()
+
+    if not learning_file or "\x00" in learning_file or len(learning_file) > 4096:
+        raise ControlError("Anime learning file path is invalid")
+    if not cue_json or len(cue_json) > 131072:
+        raise ControlError("Anime cue payload is invalid")
+    if starred not in {"true", "false"}:
+        raise ControlError("Anime star state must be true or false")
+
+    result = run_command(
+        [
+            _command("anime_learning"),
+            "star-set",
+            "--learning-file",
+            learning_file,
+            "--cue-json",
+            cue_json,
+            "--starred",
+            starred,
+        ],
+        timeout=8,
+    )
+    if not result.ok:
+        return command_payload(result, module=module, action=name)
+
+    try:
+        payload = json.loads(result.stdout)
+    except json.JSONDecodeError as error:
+        raise ControlError("Anime star backend returned invalid JSON") from error
+
+    if not isinstance(payload, dict) or payload.get("ok") is not True:
+        raise ControlError("Anime star backend returned an invalid result")
+
+    payload.update(
+        {
+            "module": module,
+            "action": name,
+            "state": "success",
+            "output": (
+                "Anime sentence starred."
+                if payload.get("starred") is True
+                else "Anime sentence unstarred."
+            ),
+            "updated_at": utc_now(),
+        }
+    )
+    return payload
+
+
+def _macro_action(name: str, params: Mapping[str, str]) -> dict[str, Any]:
+    module = "macros"
+    slot = str(params.get("slot", "")).strip()
+    if slot not in {"5", "6", "7", "8", "9", "0"}:
+        raise ControlError("macro slot must be one of 5, 6, 7, 8, 9, 0")
+    helper = _command("macro_recorder")
+    if name == "rename":
+        macro_name = " ".join(str(params.get("name", "")).split()).strip()
+        if not macro_name or len(macro_name) > 80:
+            raise ControlError("macro name must be 1 to 80 characters")
+        return _macro_payload(run_command([helper, "rename", "--slot", slot, "--name", macro_name], timeout=5), action_name=name)
+    if name == "delete":
+        return _macro_payload(run_command([helper, "delete", "--slot", slot], timeout=5), action_name=name)
+    if name == "play":
+        try:
+            subprocess.Popen([helper, "play", "--slot", slot], stdin=subprocess.DEVNULL,
+                             stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
+        except OSError as error:
+            raise ControlError(f"macro playback could not start: {error}") from error
+        return {"ok": True, "module": module, "action": name, "state": "success",
+                "slot": int(slot), "output": f"Alt+{slot} playback started", "updated_at": utc_now()}
+    raise ControlError(f"unsupported action: {module}/{name}")
+
+
+def _hotkeys_action(name: str, params: Mapping[str, str]) -> dict[str, Any]:
+    if name in {"snippet_save", "snippet_delete"}:
         return _hotkey_mutation(name, params)
-    if module == "macros":
-        slot = str(params.get("slot", "")).strip()
-        if slot not in {"5", "6", "7", "8", "9", "0"}:
-            raise ControlError("macro slot must be one of 5, 6, 7, 8, 9, 0")
-        helper = _command("macro_recorder")
-        if name == "rename":
-            macro_name = " ".join(str(params.get("name", "")).split()).strip()
-            if not macro_name or len(macro_name) > 80:
-                raise ControlError("macro name must be 1 to 80 characters")
-            return _macro_payload(run_command([helper, "rename", "--slot", slot, "--name", macro_name], timeout=5), action_name=name)
-        if name == "delete":
-            return _macro_payload(run_command([helper, "delete", "--slot", slot], timeout=5), action_name=name)
-        if name == "play":
-            try:
-                subprocess.Popen([helper, "play", "--slot", slot], stdin=subprocess.DEVNULL,
-                                 stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
-            except OSError as error:
-                raise ControlError(f"macro playback could not start: {error}") from error
-            return {"ok": True, "module": module, "action": name, "state": "success",
-                    "slot": int(slot), "output": f"Alt+{slot} playback started", "updated_at": utc_now()}
-        raise ControlError(f"unsupported action: {module}/{name}")
-    if module == "hotkeys" and name in {"enable", "disable"}:
+
+    if name in {"enable", "disable"}:
         return _set_hotkeys_enabled(name == "enable")
-    if module == "hotkeys" and name in {"regenerate", "probe"}:
-        command = [_command("hotkeys"), f"--{name}"]
-    if module == "touchpad" and name == "pointer_set":
+
+    if name in {"regenerate", "probe"}:
+        result = run_command(
+            [_command("hotkeys"), f"--{name}"],
+            timeout=40,
+        )
+        return command_payload(
+            result,
+            module="hotkeys",
+            action=name,
+        )
+
+    raise ControlError(f"unsupported action: hotkeys/{name}")
+
+
+def _touchpad_action(name: str, params: Mapping[str, str]) -> dict[str, Any]:
+    if name == "pointer_set":
         try:
             sensitivity = float(params.get("sensitivity", "0"))
         except ValueError as error:
             raise ControlError("pointer sensitivity must be numeric") from error
-        return _set_pointer_settings(params.get("profile", "adaptive"), sensitivity)
-    elif module == "touchpad" and name == "scroll_set":
+        return _set_pointer_settings(
+            params.get("profile", "adaptive"),
+            sensitivity,
+        )
+
+    if name == "scroll_set":
         try:
             factor = float(params.get("factor", "0.3"))
         except ValueError as error:
             raise ControlError("scroll factor must be numeric") from error
         return _set_scroll_factor(factor)
-    elif module == "tools" and name == "frame_list":
+
+    raise ControlError(f"unsupported action: touchpad/{name}")
+
+
+def _tools_action(name: str, params: Mapping[str, str]) -> dict[str, Any]:
+    module = "tools"
+    if name == "frame_list":
         return frame_list(params.get("source", ""))
-    elif module == "tools" and name == "syncthing":
+    elif name == "syncthing":
         service = run_command(["systemctl", "--user", "start", "syncthing.service"], timeout=15)
         if not service.ok:
             return command_payload(service, module=module, action=name)
         subprocess.Popen(["xdg-open", "http://127.0.0.1:8384"], stdin=subprocess.DEVNULL,
                          stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
         return {"ok": True, "module": module, "action": name, "state": "success", "output": "Syncthing Web UI opened", "updated_at": utc_now()}
-    elif module == "tools" and name == "screen_to_text":
+    elif name == "screen_to_text":
         command_path = _command("screen_to_text")
         if not os.access(command_path, os.X_OK):
             raise ControlError("Screen to Text is not installed")
@@ -996,31 +971,7 @@ def _action_raw(module: str, name: str, params: Mapping[str, str], *, auth_stdin
                          stderr=subprocess.DEVNULL, start_new_session=True)
         return {"ok": True, "module": module, "action": name, "state": "success",
                 "output": "Screen to Text capture started; select a region.", "updated_at": utc_now()}
-    elif module == "tools" and name == "screen_to_text_area_save":
-        command_path = _command("screen_to_text")
-        if not os.access(command_path, os.X_OK):
-            raise ControlError("Screen to Text is not installed")
-        result = run_command([
-            command_path, "--area-save",
-            str(params.get("x", "")), str(params.get("y", "")),
-            str(params.get("width", "")), str(params.get("height", "")),
-        ], timeout=5)
-        if not result.ok:
-            return command_payload(result, module=module, action=name)
-        area = _parse_screen_to_text_area(result.stdout)
-        return {"ok": True, "module": module, "action": name, "state": "success",
-                "screen_to_text_area": area, "output": "Saved OCR area updated.", "updated_at": utc_now()}
-    elif module == "tools" and name == "screen_to_text_area_select":
-        command_path = _command("screen_to_text")
-        if not os.access(command_path, os.X_OK):
-            raise ControlError("Screen to Text is not installed")
-        result = run_command([command_path, "--area-select-save"], timeout=70)
-        if not result.ok:
-            return command_payload(result, module=module, action=name)
-        area = _parse_screen_to_text_area(result.stdout)
-        return {"ok": True, "module": module, "action": name, "state": "success",
-                "screen_to_text_area": area, "output": "Screen area selected and saved.", "updated_at": utc_now()}
-    elif module == "tools" and name == "install_screen_text_language":
+    elif name == "install_screen_text_language":
         language = str(params.get("language", "")).strip().lower()
         if not re.fullmatch(r"[a-z]{3}(?:_[a-z]{4})?", language):
             raise ControlError("invalid OCR language")
@@ -1034,23 +985,28 @@ def _action_raw(module: str, name: str, params: Mapping[str, str], *, auth_stdin
                          stderr=subprocess.DEVNULL, start_new_session=True)
         return {"ok": True, "module": module, "action": name, "state": "success",
                 "output": f"Language installer opened for {package}.", "updated_at": utc_now()}
-    elif module == "tools" and name.startswith("ai_"):
-        cli = name.removeprefix("ai_")
-        if cli not in {"codex", "claude", "gemini"} or not shutil.which(cli):
-            raise ControlError("requested AI CLI is unavailable")
-        terminal = shutil.which("foot") or shutil.which("kitty")
-        if not terminal:
-            raise ControlError("no supported terminal is available")
-        args = [terminal, "-e", cli] if Path(terminal).name == "foot" else [terminal, cli]
-        subprocess.Popen(args, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
-                         stderr=subprocess.DEVNULL, start_new_session=True)
-        return {"ok": True, "module": module, "action": name, "state": "success", "output": f"{cli} opened", "updated_at": utc_now()}
-    else:
+    raise ControlError(f"unsupported action: tools/{name}")
+
+
+def _action_raw(module: str, name: str, params: Mapping[str, str], *, auth_stdin: bool = False) -> dict[str, Any]:
+    if (module, name) in PRIVILEGED_ACTIONS:
+        if not auth_stdin:
+            raise ControlError("this action requires --auth-stdin")
+        return privileged_action(module, name, params)
+
+    adapters = {
+        "hotkeys": _hotkeys_action,
+        "anime": _anime_action,
+        "macros": _macro_action,
+        "touchpad": _touchpad_action,
+        "tools": _tools_action,
+    }
+
+    adapter = adapters.get(module)
+    if adapter is None:
         raise ControlError(f"unsupported action: {module}/{name}")
 
-    result = run_command(command, timeout=40)
-    return command_payload(result, module=module, action=name)
-
+    return adapter(name, params)
 
 def action(module: str, name: str, params: Mapping[str, str], *, auth_stdin: bool = False) -> dict[str, Any]:
     return normalize_ui_payload(_action_raw(module, name, params, auth_stdin=auth_stdin))

@@ -4,4 +4,5 @@ After=systemd-resolved.service
 
 [Service]
 Type=oneshot
-ExecStart=/mnt/work/PROJECTS/YESKO-CONTROL-CENTER/01-YCC-CORE/05-SYSTEM-DOCTOR/06-DNS-NETWORK-CONTROL/bin/dnsctl fallback-probe
+# @DNSCTL_EXEC@ is rendered to the active checkout path by dnsctl fallback-on.
+ExecStart="@DNSCTL_EXEC@" fallback-probe

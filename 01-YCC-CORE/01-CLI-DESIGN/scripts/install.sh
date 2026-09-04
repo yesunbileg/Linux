@@ -54,17 +54,14 @@ SESSION_LUA="$YESKO_RUNTIME/hypr/session-environment.lua"
 SCREENSHOT_LUA="$ROOT/hypr/screenshot-hotkeys.lua"
 SCREEN_TO_TEXT_LUA="$WORKSPACE_ROOT/02-SCREEN-TO-TEXT/hypr/screen-to-text.lua"
 ACTION_MACRO_LUA="$WORKSPACE_ROOT/09-MACRO-RECORDER/hypr/action-macros.lua"
-POWER_PROFILE_LUA="$WORKSPACE_ROOT/06-BATTERY-CONTROL/hypr/power-profile.lua"
 SCREENSHOT_COMMENT='-- YESKO DASHBOARD: screenshot hotkeys.'
 SCREEN_TO_TEXT_COMMENT='-- YESKO SCREEN-TO-TEXT: project-local OCR binding.'
 ACTION_MACRO_COMMENT='-- YESKO ACTION MACROS: six timed local macro slots.'
-POWER_PROFILE_COMMENT='-- YESKO POWER PROFILE: F9 cycle for the Lua provider.'
 SESSION_SOURCE_LINE="dofile(\"$SESSION_LUA\")"
 HOTKEY_SOURCE_LINE="dofile(\"$HOTKEY_LUA\")"
 SCREENSHOT_SOURCE_LINE="dofile(\"$SCREENSHOT_LUA\")"
 SCREEN_TO_TEXT_SOURCE_LINE="dofile(\"$SCREEN_TO_TEXT_LUA\")"
 ACTION_MACRO_SOURCE_LINE="dofile(\"$ACTION_MACRO_LUA\")"
-POWER_PROFILE_SOURCE_LINE="dofile(\"$POWER_PROFILE_LUA\")"
 mkdir -p "$(dirname "$HYPR_USER_FILE")"
 touch "$HYPR_USER_FILE"
 for stale_source in \
@@ -100,9 +97,6 @@ if ! grep -Fxq "$SCREEN_TO_TEXT_SOURCE_LINE" "$HYPR_USER_FILE"; then
 fi
 if ! grep -Fxq "$ACTION_MACRO_SOURCE_LINE" "$HYPR_USER_FILE"; then
   printf '\n%s\n%s\n' "$ACTION_MACRO_COMMENT" "$ACTION_MACRO_SOURCE_LINE" >> "$HYPR_USER_FILE"
-fi
-if ! grep -Fxq "$POWER_PROFILE_SOURCE_LINE" "$HYPR_USER_FILE"; then
-  printf '\n%s\n%s\n' "$POWER_PROFILE_COMMENT" "$POWER_PROFILE_SOURCE_LINE" >> "$HYPR_USER_FILE"
 fi
 temporary_config="$(mktemp "$(dirname "$HYPR_USER_FILE")/.terminal-dashboard-screenshot.XXXXXX")"
 awk -v marker="$SCREENSHOT_COMMENT" -v source="$SCREENSHOT_SOURCE_LINE" \
@@ -183,23 +177,6 @@ systemctl --user enable --now yesko-four-finger-ocr.service
 
 safe_link "$WORKSPACE_ROOT/06-BATTERY-CONTROL/bin/bat" \
   "$HOME/.local/bin/bat"
-
-safe_link "$WORKSPACE_ROOT/06-BATTERY-CONTROL/bin/cycle-power-profile" \
-  "$HOME/.local/bin/yesko-cycle-power-profile"
-
-POWER_BIND_FILE="$HOME/.config/hypr/hyprland/keybinds.conf"
-if [[ -f "$POWER_BIND_FILE" ]]; then
-  temporary_config="$(mktemp "$(dirname "$POWER_BIND_FILE")/.yesko-power-profile.XXXXXX")"
-  awk '
-    /^bind = , F9, exec, / {
-      print "bind = , F9, exec, ~/.local/bin/yesko-cycle-power-profile"
-      next
-    }
-    { print }
-  ' "$POWER_BIND_FILE" > "$temporary_config"
-  chmod --reference="$POWER_BIND_FILE" "$temporary_config"
-  mv "$temporary_config" "$POWER_BIND_FILE"
-fi
 
 safe_link "$CORE_ROOT/05-SYSTEM-DOCTOR/06-DNS-NETWORK-CONTROL/bin/dnsctl" \
   "$HOME/.local/bin/dnsctl"

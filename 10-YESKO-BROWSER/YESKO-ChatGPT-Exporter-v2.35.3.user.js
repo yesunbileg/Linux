@@ -1068,6 +1068,8 @@ html {
 .ce-menu-item {
     position: relative;
     display: flex;
+    align-items: center;
+    gap: 10px;
     width: 100%;
     min-width: 0;
     min-height: 56px;
@@ -1145,6 +1147,7 @@ html {
 }
 
 .ce-popup-footer .menu-item {
+    flex: 1 1 0;
     min-height: 44px;
     padding: 8px 10px;
     color: var(--ce-muted);
@@ -1164,6 +1167,17 @@ html {
     height: 24px;
     color: var(--ce-muted);
     background: transparent;
+}
+
+.ce-popup-footer .ce-menu-item-primary {
+    color: #fff !important;
+    background: linear-gradient(135deg, var(--ce-accent), #3f8dff) !important;
+    border-color: transparent;
+}
+
+.ce-popup-footer .ce-menu-item-primary .ce-menu-icon {
+    color: #fff;
+    background: rgba(255, 255, 255, .18);
 }
 
 .ce-dialog {
@@ -1269,6 +1283,16 @@ html {
     color: var(--ce-ink) !important;
     font-size: 13px;
     font-weight: 650;
+}
+
+.ProjectSelect > div,
+.SelectToolbar > div {
+    display: flex;
+    align-items: center;
+}
+
+.SelectToolbar .ml-auto {
+    margin-left: auto;
 }
 
 .ce-project-label {
@@ -1389,7 +1413,9 @@ html {
 
 .SelectList {
     min-height: 150px;
+    margin: 0;
     padding: 6px;
+    list-style: none;
     color: var(--ce-ink);
     background: var(--ce-surface);
     border-color: var(--ce-border-strong);
@@ -1439,6 +1465,10 @@ html {
     padding: 12px 20px;
     background: var(--ce-surface-muted);
     border-top: 1px solid var(--ce-border);
+}
+
+.ActionBar .flex-grow {
+    flex: 1 1 auto;
 }
 
 .ce-format-picker {

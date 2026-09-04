@@ -2,8 +2,21 @@ import QtQuick
 import Quickshell
 import Quickshell.Io
 import qs.components.misc
+import qs.modules.yesko.components
 
 Scope {
+    CustomShortcut {
+        name: "animeEnglish"
+        description: "Show or hide Anime English overlay"
+        onPressed: AnimeEnglish.hotkeyPressed()
+    }
+
+    AnimeEnglishOverlayHost {
+        backend: WindowFactory.backend
+    }
+
+
+
     CustomShortcut {
         name: "yesko"
         description: "Toggle YESKO Control Center"

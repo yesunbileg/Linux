@@ -1,0 +1,42 @@
+{
+  "schema": 1,
+  "title": "Example anime episode",
+  "source": "",
+  "cues": [
+    {
+      "index": 1,
+      "start": 10.0,
+      "end": 13.5,
+      "english": "The timing of this actually couldn't be more perfect.",
+      "mongolian": "Энэ яг ийм үед тохиолдсон нь үүнээс илүү төгс байж чадахгүй.",
+      "vocabulary": [
+        {
+          "english": "The timing of this",
+          "mongolian": "энэ зүйлийн цаг нь / яг энэ үед тохиолдсон нь"
+        },
+        {
+          "english": "actually",
+          "mongolian": "үнэндээ / үнэхээр"
+        },
+        {
+          "english": "couldn't be",
+          "mongolian": "байж чадахгүй"
+        },
+        {
+          "english": "more perfect",
+          "mongolian": "үүнээс илүү төгс"
+        }
+      ],
+      "grammar": [
+        {
+          "pattern": "couldn't be more + adjective",
+          "explanation": "“Үүнээс илүү ... байж чадахгүй” гэж хамгийн дээд хэмжээг онцолно."
+        },
+        {
+          "pattern": "timing",
+          "explanation": "Ямар нэг зүйл яг хэзээ тохиолдож байгааг хэлнэ."
+        }
+      ]
+    }
+  ]
+}

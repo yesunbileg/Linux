@@ -67,8 +67,16 @@ grep -Fq 'id: videoComp' "$background_file"
 ! grep -Fq 'mpvpaper' "$controller_source"
 [[ ! -e "$local/original-sentinel.txt" ]]
 
-backup_count="$(find "$archive" -mindepth 1 -maxdepth 1 -type d -exec test -d '{}/caelestia' ';' -print | wc -l)"
+backup_count="$(find "$archive" -mindepth 1 -maxdepth 1 -type d -exec test -f '{}/payload.tar.gz' ';' -print | wc -l)"
 [[ "$backup_count" -eq 1 ]]
+backup_dir="$(find "$archive" -mindepth 1 -maxdepth 1 -type d -exec test -f '{}/payload.tar.gz' ';' -print | head -n1)"
+[[ -n "$backup_dir" ]]
+[[ -f "$backup_dir/metadata.txt" ]]
+[[ ! -e "$backup_dir/caelestia" ]]
+[[ ! -L "$backup_dir/live-wallpaper-controller" ]]
+[[ "$(find "$backup_dir" -type l | wc -l)" -eq 0 ]]
+grep -q '^storage=inert-tar-gzip-v1$' "$backup_dir/metadata.txt"
+tar -tzf "$backup_dir/payload.tar.gz" | grep -q 'caelestia'
 
 status_output="$(run_tool --status)"
 grep -q '^Command shim: PASS$' <<< "$status_output"
@@ -86,7 +94,7 @@ grep -q '^RESTORED$' <<< "$restore_output"
 [[ -f "$local/original-sentinel.txt" ]]
 grep -q '^original-local-tree$' "$local/original-sentinel.txt"
 
-post_restore_backups="$(find "$archive" -mindepth 1 -maxdepth 1 -type d -exec test -d '{}/caelestia' ';' -print | wc -l)"
+post_restore_backups="$(find "$archive" -mindepth 1 -maxdepth 1 -type d -exec test -f '{}/payload.tar.gz' ';' -print | wc -l)"
 [[ "$post_restore_backups" -eq 2 ]]
 
 bash -n "$tool"

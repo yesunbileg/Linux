@@ -1,9 +1,0 @@
-1. Treat this as a complex task.
-2. Create a checklist, then complete each item step by step from start to finish.
-3. Identify what is needed now, what is essential, and what must be verified.
-4. Use browser and internet search when needed to obtain the best, latest, real-time information.
-5. When an audit requires commands or code, provide them, including for file and Obsidian vault audits.
-6. Deliver the strongest production-ready final version—not a simple draft, but a serious final result.
-7. Do not edit files. Inspect and audit only, then provide the final plan.
-
-The task:

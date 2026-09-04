@@ -1,0 +1,5595 @@
+{
+  "schema": 1,
+  "title": "Chainsaw Man S01E10 — English Learning",
+  "source": "Chainsaw.Man.S01E10.English.srt",
+  "cue_count": 250,
+  "language": {
+    "source": "English",
+    "translation": "Mongolian"
+  },
+  "notes": "Original SRT indices and timestamps are preserved. Vocabulary is kept in source-sentence order where matched.",
+  "cues": [
+    {
+      "index": 1,
+      "start_srt": "00:00:05,985",
+      "end_srt": "00:00:07,440",
+      "start": 5.985,
+      "end": 7.44,
+      "english": "(Public safety devil hunters)\nYesterday afternoon,",
+      "mongolian": "(Нийтийн аюулгүй байдлын чөтгөрийн ангуучид) Өчигдөр үдээс хойш,",
+      "vocabulary": [
+        {
+          "english": "devil hunter",
+          "mongolian": "чөтгөрийн ангууч"
+        }
+      ],
+      "grammar": [
+        {
+          "pattern": "Spoken fragment",
+          "explanation": "Ярианд бүтэн өгүүлбэрийн зарим хэсгийг орхиж, утгыг нөхцөлөөс ойлгуулсан хэлбэр."
+        }
+      ]
+    },
+    {
+      "index": 2,
+      "start_srt": "00:00:07,440",
+      "end_srt": "00:00:09,989",
+      "start": 7.44,
+      "end": 9.989,
+      "english": "(had a large-scale battle in Nerima)\nthe public safety devil hunters were engaged in a battle",
+      "mongolian": "(Нэримад өргөн хэмжээний тулалдаан болсон) нийтийн аюулгүй байдлын чөтгөрийн ангуучид тулалдаанд оролцсон байна.",
+      "vocabulary": [
+        {
+          "english": "devil hunter",
+          "mongolian": "чөтгөрийн ангууч"
+        }
+      ],
+      "grammar": [
+        {
+          "pattern": "Spoken fragment",
+          "explanation": "Ярианд бүтэн өгүүлбэрийн зарим хэсгийг орхиж, утгыг нөхцөлөөс ойлгуулсан хэлбэр."
+        }
+      ]
+    },
+    {
+      "index": 3,
+      "start_srt": "00:00:09,989",
+      "end_srt": "00:00:14,480",
+      "start": 9.989,
+      "end": 14.48,
+      "english": "(Tokyo Metropolis Nerima City)\nat the west Nerima building near the Nerima Station.",
+      "mongolian": "(Токио хот, Нэрима дүүрэг) Нэрима буудлын ойролцоох Баруун Нэрима барилгад.",
+      "vocabulary": [
+        {
+          "english": "Tokyo Metropolis Nerima City) at the west Nerima building near the Nerima Station.",
+          "mongolian": "Токио хот, Нэрима дүүрэг) Нэрима буудлын ойролцоох Баруун Нэрима барилгад."
+        }
+      ],
+      "grammar": [
+        {
+          "pattern": "Simple clause",
+          "explanation": "Энгийн ярианы өгүүлбэр; гол утгыг subject + verb бүтэц авч явна."
+        }
+      ]
+    },
+    {
+      "index": 4,
+      "start_srt": "00:00:14,480",
+      "end_srt": "00:00:15,520",
+      "start": 14.48,
+      "end": 15.52,
+      "english": "According to witnesses,",
+      "mongolian": "Гэрчүүдийн хэлснээр,",
+      "vocabulary": [
+        {
+          "english": "according to",
+          "mongolian": "...-ийн хэлснээр"
+        }
+      ],
+      "grammar": [
+        {
+          "pattern": "Spoken fragment",
+          "explanation": "Ярианд бүтэн өгүүлбэрийн зарим хэсгийг орхиж, утгыг нөхцөлөөс ойлгуулсан хэлбэр."
+        }
+      ]
+    },
+    {
+      "index": 5,
+      "start_srt": "00:00:15,520",
+      "end_srt": "00:00:19,249",
+      "start": 15.52,
+      "end": 19.249,
+      "english": "the criminals include\nboth devils and humans.",
+      "mongolian": "гэмт этгээдүүдийн дунд чөтгөрүүд ч, хүмүүс ч байсан.",
+      "vocabulary": [
+        {
+          "english": "devils",
+          "mongolian": "чөтгөрүүд"
+        },
+        {
+          "english": "humans",
+          "mongolian": "хүмүүс"
+        }
+      ],
+      "grammar": [
+        {
+          "pattern": "Simple clause",
+          "explanation": "Энгийн ярианы өгүүлбэр; гол утгыг subject + verb бүтэц авч явна."
+        }
+      ]
+    },
+    {
+      "index": 6,
+      "start_srt": "00:00:19,249",
+      "end_srt": "00:00:22,230",
+      "start": 19.249,
+      "end": 22.23,
+      "english": "The investigation is underway...",
+      "mongolian": "Мөрдөн шалгах ажиллагаа үргэлжилж байна...",
+      "vocabulary": [
+        {
+          "english": "underway",
+          "mongolian": "үргэлжилж байгаа"
+        }
+      ],
+      "grammar": [
+        {
+          "pattern": "Spoken fragment",
+          "explanation": "Ярианд бүтэн өгүүлбэрийн зарим хэсгийг орхиж, утгыг нөхцөлөөс ойлгуулсан хэлбэр."
+        }
+      ]
+    },
+    {
+      "index": 7,
+      "start_srt": "00:00:22,230",
+      "end_srt": "00:00:23,753",
+      "start": 22.23,
+      "end": 23.753,
+      "english": "Shut up.",
+      "mongolian": "Амаа тат.",
+      "vocabulary": [
+        {
+          "english": "shut up",
+          "mongolian": "амаа тат"
+        }
+      ],
+      "grammar": [
+        {
+          "pattern": "Imperative",
+          "explanation": "Эзэн биеийг хэлэлгүй шууд тушаал/хүсэлт өгдөг бүтэц."
+        }
+      ]
+    },
+    {
+      "index": 8,
+      "start_srt": "00:00:47,527",
+      "end_srt": "00:00:49,810",
+      "start": 47.527,
+      "end": 49.81,
+      "english": "Hey you! Give me the apple!",
+      "mongolian": "Хөөе, чи! Алимаа надад өг!",
+      "vocabulary": [
+        {
+          "english": "give me",
+          "mongolian": "надад өг"
+        },
+        {
+          "english": "apple",
+          "mongolian": "алим"
+        }
+      ],
+      "grammar": [
+        {
+          "pattern": "Simple clause",
+          "explanation": "Энгийн ярианы өгүүлбэр; гол утгыг subject + verb бүтэц авч явна."
+        }
+      ]
+    },
+    {
+      "index": 9,
+      "start_srt": "00:00:49,810",
+      "end_srt": "00:00:50,905",
+      "start": 49.81,
+      "end": 50.905,
+      "english": "Let me eat it!",
+      "mongolian": "Надад идүүлээч!",
+      "vocabulary": [
+        {
+          "english": "let me",
+          "mongolian": "надад ... хийлгэ / хийе"
+        }
+      ],
+      "grammar": [
+        {
+          "pattern": "Imperative",
+          "explanation": "Эзэн биеийг хэлэлгүй шууд тушаал/хүсэлт өгдөг бүтэц."
+        }
+      ]
+    },
+    {
+      "index": 10,
+      "start_srt": "00:00:50,905",
+      "end_srt": "00:00:53,408",
+      "start": 50.905,
+      "end": 53.408,
+      "english": "No way! It's all mine!",
+      "mongolian": "Үгүй шүү! Бүгд минийх!",
+      "vocabulary": [
+        {
+          "english": "no way",
+          "mongolian": "үгүй шүү / яасан ч үгүй"
+        }
+      ],
+      "grammar": [
+        {
+          "pattern": "Simple clause",
+          "explanation": "Энгийн ярианы өгүүлбэр; гол утгыг subject + verb бүтэц авч явна."
+        }
+      ]
+    },
+    {
+      "index": 11,
+      "start_srt": "00:00:53,408",
+      "end_srt": "00:00:56,411",
+      "start": 53.408,
+      "end": 56.411,
+      "english": "No apples for cowards who\nran away from the enemy!",
+      "mongolian": "Дайснаас зугтсан хулчгаруудад алим өгөхгүй!",
+      "vocabulary": [
+        {
+          "english": "No apples for cowards who ran away from the enemy!",
+          "mongolian": "Дайснаас зугтсан хулчгаруудад алим өгөхгүй!"
+        }
+      ],
+      "grammar": [
+        {
+          "pattern": "Simple clause",
+          "explanation": "Энгийн ярианы өгүүлбэр; гол утгыг subject + verb бүтэц авч явна."
+        }
+      ]
+    },
+    {
+      "index": 12,
+      "start_srt": "00:00:56,411",
+      "end_srt": "00:00:57,770",
+      "start": 56.411,
+      "end": 57.77,
+      "english": "I didn't run away!",
+      "mongolian": "Би зугтаагүй!",
+      "vocabulary": [
+        {
+          "english": "run away",
+          "mongolian": "зугтах"
+        }
+      ],
+      "grammar": [
+        {
+          "pattern": "Spoken fragment",
+          "explanation": "Ярианд бүтэн өгүүлбэрийн зарим хэсгийг орхиж, утгыг нөхцөлөөс ойлгуулсан хэлбэр."
+        }
+      ]
+    },
+    {
+      "index": 13,
+      "start_srt": "00:00:57,770",
+      "end_srt": "00:01:00,150",
+      "start": 57.77,
+      "end": 60.15,
+      "english": "I left because I was hungry!",
+      "mongolian": "Би өлссөн болохоор л явсан!",
+      "vocabulary": [
+        {
+          "english": "because",
+          "mongolian": "учраас / болохоор"
+        }
+      ],
+      "grammar": [
+        {
+          "pattern": "Past simple",
+          "explanation": "Өнгөрсөнд болсон, дууссан үйл явдлыг хэлнэ."
+        }
+      ]
+    },
+    {
+      "index": 14,
+      "start_srt": "00:01:00,150",
+      "end_srt": "00:01:02,190",
+      "start": 60.15,
+      "end": 62.19,
+      "english": "Stop lying! You coward! Chicken!",
+      "mongolian": "Худлаа ярихаа боль! Хулчгар! Аймхай!",
+      "vocabulary": [
+        {
+          "english": "stop lying",
+          "mongolian": "худлаа ярихаа боль"
+        },
+        {
+          "english": "coward",
+          "mongolian": "хулчгар"
+        },
+        {
+          "english": "chicken",
+          "mongolian": "аймхай"
+        }
+      ],
+      "grammar": [
+        {
+          "pattern": "Imperative",
+          "explanation": "Эзэн биеийг хэлэлгүй шууд тушаал/хүсэлт өгдөг бүтэц."
+        }
+      ]
+    },
+    {
+      "index": 15,
+      "start_srt": "00:01:02,190",
+      "end_srt": "00:01:03,918",
+      "start": 62.19,
+      "end": 63.918,
+      "english": "Talking about yourself!",
+      "mongolian": "Өөрийнхөө тухай ярьж байна уу!",
+      "vocabulary": [
+        {
+          "english": "Talking about yourself!",
+          "mongolian": "Өөрийнхөө тухай ярьж байна уу!"
+        }
+      ],
+      "grammar": [
+        {
+          "pattern": "Spoken fragment",
+          "explanation": "Ярианд бүтэн өгүүлбэрийн зарим хэсгийг орхиж, утгыг нөхцөлөөс ойлгуулсан хэлбэр."
+        }
+      ]
+    },
+    {
+      "index": 16,
+      "start_srt": "00:01:03,918",
+      "end_srt": "00:01:05,269",
+      "start": 63.918,
+      "end": 65.269,
+      "english": "Bastard!",
+      "mongolian": "Новш!",
+      "vocabulary": [
+        {
+          "english": "bastard",
+          "mongolian": "новш"
+        }
+      ],
+      "grammar": [
+        {
+          "pattern": "Spoken fragment",
+          "explanation": "Ярианд бүтэн өгүүлбэрийн зарим хэсгийг орхиж, утгыг нөхцөлөөс ойлгуулсан хэлбэр."
+        }
+      ]
+    },
+    {
+      "index": 17,
+      "start_srt": "00:01:05,269",
+      "end_srt": "00:01:06,600",
+      "start": 65.269,
+      "end": 66.6,
+      "english": "- What?\n- Let go!",
+      "mongolian": "- Юу вэ?\n- Тавь!",
+      "vocabulary": [
+        {
+          "english": "let go",
+          "mongolian": "тавь"
+        }
+      ],
+      "grammar": [
+        {
+          "pattern": "Simple clause",
+          "explanation": "Энгийн ярианы өгүүлбэр; гол утгыг subject + verb бүтэц авч явна."
+        }
+      ]
+    },
+    {
+      "index": 18,
+      "start_srt": "00:01:06,600",
+      "end_srt": "00:01:07,480",
+      "start": 66.6,
+      "end": 67.48,
+      "english": "Who else...",
+      "mongolian": "Өөр хэн...",
+      "vocabulary": [
+        {
+          "english": "Who else...",
+          "mongolian": "Өөр хэн..."
+        }
+      ],
+      "grammar": [
+        {
+          "pattern": "Spoken fragment",
+          "explanation": "Ярианд бүтэн өгүүлбэрийн зарим хэсгийг орхиж, утгыг нөхцөлөөс ойлгуулсан хэлбэр."
+        }
+      ]
+    },
+    {
+      "index": 19,
+      "start_srt": "00:01:10,650",
+      "end_srt": "00:01:13,020",
+      "start": 70.65,
+      "end": 73.02,
+      "english": "Who else from Division 4 is still alive?",
+      "mongolian": "4-р хэлтсээс өөр хэн амьд үлдсэн бэ?",
+      "vocabulary": [
+        {
+          "english": "still alive",
+          "mongolian": "амьд хэвээр"
+        }
+      ],
+      "grammar": [
+        {
+          "pattern": "Wh-question",
+          "explanation": "Асуух үгээр эхэлсэн мэдээлэл нэхсэн асуулт."
+        }
+      ]
+    },
+    {
+      "index": 20,
+      "start_srt": "00:01:17,056",
+      "end_srt": "00:01:19,350",
+      "start": 77.056,
+      "end": 79.35,
+      "english": "That little one called Kobeni.",
+      "mongolian": "Кобэни гэдэг тэр жижигхэн охин.",
+      "vocabulary": [
+        {
+          "english": "That little one called Kobeni.",
+          "mongolian": "Кобэни гэдэг тэр жижигхэн охин."
+        }
+      ],
+      "grammar": [
+        {
+          "pattern": "Simple clause",
+          "explanation": "Энгийн ярианы өгүүлбэр; гол утгыг subject + verb бүтэц авч явна."
+        }
+      ]
+    },
+    {
+      "index": 21,
+      "start_srt": "00:01:19,350",
+      "end_srt": "00:01:22,061",
+      "start": 79.35,
+      "end": 82.061,
+      "english": "I think the guy with the glasses is, too.",
+      "mongolian": "Нүдний шилтэй залуу ч бас амьд байгаа байх.",
+      "vocabulary": [
+        {
+          "english": "I think the guy with the glasses is, too.",
+          "mongolian": "Нүдний шилтэй залуу ч бас амьд байгаа байх."
+        }
+      ],
+      "grammar": [
+        {
+          "pattern": "Simple clause",
+          "explanation": "Энгийн ярианы өгүүлбэр; гол утгыг subject + verb бүтэц авч явна."
+        }
+      ]
+    },
+    {
+      "index": 22,
+      "start_srt": "00:01:22,061",
+      "end_srt": "00:01:23,650",
+      "start": 82.061,
+      "end": 83.65,
+      "english": "But he quit public safety.",
+      "mongolian": "Гэхдээ тэр нийтийн аюулгүй байдлаас гарсан.",
+      "vocabulary": [
+        {
+          "english": "quit public safety",
+          "mongolian": "нийтийн аюулгүй байдлаас гарах"
+        }
+      ],
+      "grammar": [
+        {
+          "pattern": "Simple clause",
+          "explanation": "Энгийн ярианы өгүүлбэр; гол утгыг subject + verb бүтэц авч явна."
+        }
+      ]
+    },
+    {
+      "index": 23,
+      "start_srt": "00:01:30,320",
+      "end_srt": "00:01:33,948",
+      "start": 90.32,
+      "end": 93.948,
+      "english": "Makima asked for me and Power.\nWe're gonna split.",
+      "mongolian": "Макима намайг, Пауэр хоёрыг дуудсан. Бид салж явна.",
+      "vocabulary": [
+        {
+          "english": "split",
+          "mongolian": "салж явах"
+        }
+      ],
+      "grammar": [
+        {
+          "pattern": "be going to + verb",
+          "explanation": "Төлөвлөгөө эсвэл ойрын ирээдүйг илэрхийлнэ."
+        }
+      ]
+    },
+    {
+      "index": 24,
+      "start_srt": "00:01:33,948",
+      "end_srt": "00:01:36,977",
+      "start": 93.948,
+      "end": 96.977,
+      "english": "I was just here for the fruit.",
+      "mongolian": "Би зүгээр л жимсний төлөө энд байсан юм.",
+      "vocabulary": [
+        {
+          "english": "I was just here for the fruit.",
+          "mongolian": "Би зүгээр л жимсний төлөө энд байсан юм."
+        }
+      ],
+      "grammar": [
+        {
+          "pattern": "Past simple",
+          "explanation": "Өнгөрсөнд болсон, дууссан үйл явдлыг хэлнэ."
+        }
+      ]
+    },
+    {
+      "index": 25,
+      "start_srt": "00:01:44,417",
+      "end_srt": "00:01:47,920",
+      "start": 104.417,
+      "end": 107.92,
+      "english": "I'll be kind and leave you an apple.",
+      "mongolian": "Сайн санаа гаргаад чамд нэг алим үлдээе.",
+      "vocabulary": [
+        {
+          "english": "leave you",
+          "mongolian": "чамд үлдээх"
+        },
+        {
+          "english": "apple",
+          "mongolian": "алим"
+        }
+      ],
+      "grammar": [
+        {
+          "pattern": "will + verb",
+          "explanation": "Ирээдүй, шууд шийдвэр эсвэл таамаг илэрхийлнэ."
+        }
+      ]
+    },
+    {
+      "index": 26,
+      "start_srt": "00:01:47,920",
+      "end_srt": "00:01:48,900",
+      "start": 107.92,
+      "end": 108.9,
+      "english": "Bye.",
+      "mongolian": "Баяртай.",
+      "vocabulary": [
+        {
+          "english": "Bye.",
+          "mongolian": "Баяртай."
+        }
+      ],
+      "grammar": [
+        {
+          "pattern": "Spoken fragment",
+          "explanation": "Ярианд бүтэн өгүүлбэрийн зарим хэсгийг орхиж, утгыг нөхцөлөөс ойлгуулсан хэлбэр."
+        }
+      ]
+    },
+    {
+      "index": 27,
+      "start_srt": "00:02:21,037",
+      "end_srt": "00:02:23,020",
+      "start": 141.037,
+      "end": 143.02,
+      "english": "Curse...",
+      "mongolian": "Хараал...",
+      "vocabulary": [
+        {
+          "english": "curse",
+          "mongolian": "хараал"
+        }
+      ],
+      "grammar": [
+        {
+          "pattern": "Spoken fragment",
+          "explanation": "Ярианд бүтэн өгүүлбэрийн зарим хэсгийг орхиж, утгыг нөхцөлөөс ойлгуулсан хэлбэр."
+        }
+      ]
+    },
+    {
+      "index": 28,
+      "start_srt": "00:02:23,020",
+      "end_srt": "00:02:24,730",
+      "start": 143.02,
+      "end": 144.73,
+      "english": "How many years do I have left?",
+      "mongolian": "Надад хэдэн жил үлдсэн бэ?",
+      "vocabulary": [
+        {
+          "english": "How many years do I have left?",
+          "mongolian": "Надад хэдэн жил үлдсэн бэ?"
+        }
+      ],
+      "grammar": [
+        {
+          "pattern": "How many + plural noun",
+          "explanation": "Тоолж болох зүйлийн тоог асууна: “хэдэн ...?”"
+        },
+        {
+          "pattern": "Wh-question",
+          "explanation": "Асуух үгээр эхэлсэн мэдээлэл нэхсэн асуулт."
+        }
+      ]
+    },
+    {
+      "index": 29,
+      "start_srt": "00:02:29,020",
+      "end_srt": "00:02:30,797",
+      "start": 149.02,
+      "end": 150.797,
+      "english": "Two years...",
+      "mongolian": "Хоёр жил...",
+      "vocabulary": [
+        {
+          "english": "years",
+          "mongolian": "жил"
+        }
+      ],
+      "grammar": [
+        {
+          "pattern": "Spoken fragment",
+          "explanation": "Ярианд бүтэн өгүүлбэрийн зарим хэсгийг орхиж, утгыг нөхцөлөөс ойлгуулсан хэлбэр."
+        }
+      ]
+    },
+    {
+      "index": 30,
+      "start_srt": "00:03:41,242",
+      "end_srt": "00:03:44,745",
+      "start": 221.242,
+      "end": 224.745,
+      "english": "Came back for my manga,\nbut caught him crying.",
+      "mongolian": "Мангагаа авахаар буцаж ирсэн чинь түүнийг уйлж байхад нь харчихлаа.",
+      "vocabulary": [
+        {
+          "english": "came back",
+          "mongolian": "буцаж ирсэн"
+        },
+        {
+          "english": "manga",
+          "mongolian": "манга"
+        },
+        {
+          "english": "caught him crying",
+          "mongolian": "түүнийг уйлж байхад нь харах"
+        },
+        {
+          "english": "crying",
+          "mongolian": "уйлж байгаа"
+        }
+      ],
+      "grammar": [
+        {
+          "pattern": "Past simple",
+          "explanation": "Өнгөрсөнд болсон, дууссан үйл явдлыг хэлнэ."
+        }
+      ]
+    },
+    {
+      "index": 31,
+      "start_srt": "00:03:46,747",
+      "end_srt": "00:03:49,440",
+      "start": 226.747,
+      "end": 229.44,
+      "english": "Of course, he's crying.",
+      "mongolian": "Мэдээж, тэр уйлж байгаа.",
+      "vocabulary": [
+        {
+          "english": "of course",
+          "mongolian": "мэдээж"
+        },
+        {
+          "english": "crying",
+          "mongolian": "уйлж байгаа"
+        }
+      ],
+      "grammar": [
+        {
+          "pattern": "Spoken fragment",
+          "explanation": "Ярианд бүтэн өгүүлбэрийн зарим хэсгийг орхиж, утгыг нөхцөлөөс ойлгуулсан хэлбэр."
+        }
+      ]
+    },
+    {
+      "index": 32,
+      "start_srt": "00:03:49,440",
+      "end_srt": "00:03:52,350",
+      "start": 229.44,
+      "end": 232.35,
+      "english": "A bunch of his workmates died.",
+      "mongolian": "Түүний олон хамтран ажиллагч нас барсан.",
+      "vocabulary": [
+        {
+          "english": "a bunch of",
+          "mongolian": "олон / бөөн"
+        }
+      ],
+      "grammar": [
+        {
+          "pattern": "Past simple",
+          "explanation": "Өнгөрсөнд болсон, дууссан үйл явдлыг хэлнэ."
+        }
+      ]
+    },
+    {
+      "index": 33,
+      "start_srt": "00:03:52,350",
+      "end_srt": "00:03:54,520",
+      "start": 232.35,
+      "end": 234.52,
+      "english": "And his teammate Himeno is dead, too.",
+      "mongolian": "Тэгээд түүний багийн хамтрагч Химэно ч бас нас барсан.",
+      "vocabulary": [
+        {
+          "english": "teammate",
+          "mongolian": "багийн хамтрагч"
+        }
+      ],
+      "grammar": [
+        {
+          "pattern": "Simple clause",
+          "explanation": "Энгийн ярианы өгүүлбэр; гол утгыг subject + verb бүтэц авч явна."
+        }
+      ]
+    },
+    {
+      "index": 34,
+      "start_srt": "00:03:58,673",
+      "end_srt": "00:03:59,473",
+      "start": 238.673,
+      "end": 239.473,
+      "english": "Huh?",
+      "mongolian": "Аан?",
+      "vocabulary": [
+        {
+          "english": "Huh?",
+          "mongolian": "Аан?"
+        }
+      ],
+      "grammar": [
+        {
+          "pattern": "Wh-question",
+          "explanation": "Асуух үгээр эхэлсэн мэдээлэл нэхсэн асуулт."
+        }
+      ]
+    },
+    {
+      "index": 35,
+      "start_srt": "00:04:06,150",
+      "end_srt": "00:04:09,096",
+      "start": 246.15,
+      "end": 249.096,
+      "english": "Why do I have no tears at all?",
+      "mongolian": "Яагаад надаас огт нулимс гарахгүй байна?",
+      "vocabulary": [
+        {
+          "english": "no tears at all",
+          "mongolian": "огт нулимс гарахгүй"
+        }
+      ],
+      "grammar": [
+        {
+          "pattern": "Wh-question",
+          "explanation": "Асуух үгээр эхэлсэн мэдээлэл нэхсэн асуулт."
+        }
+      ]
+    },
+    {
+      "index": 36,
+      "start_srt": "00:04:11,850",
+      "end_srt": "00:04:14,816",
+      "start": 251.85,
+      "end": 254.816,
+      "english": "I was so sad when Pochita died.",
+      "mongolian": "Почита үхэхэд би маш их гунигласан.",
+      "vocabulary": [
+        {
+          "english": "sad",
+          "mongolian": "гунигтай"
+        }
+      ],
+      "grammar": [
+        {
+          "pattern": "Past simple",
+          "explanation": "Өнгөрсөнд болсон, дууссан үйл явдлыг хэлнэ."
+        }
+      ]
+    },
+    {
+      "index": 37,
+      "start_srt": "00:04:17,899",
+      "end_srt": "00:04:20,322",
+      "start": 257.899,
+      "end": 260.322,
+      "english": "But now that it's Himeno...",
+      "mongolian": "Гэтэл одоо Химэно болохоор...",
+      "vocabulary": [
+        {
+          "english": "But now that it's Himeno...",
+          "mongolian": "Гэтэл одоо Химэно болохоор..."
+        }
+      ],
+      "grammar": [
+        {
+          "pattern": "Simple clause",
+          "explanation": "Энгийн ярианы өгүүлбэр; гол утгыг subject + verb бүтэц авч явна."
+        }
+      ]
+    },
+    {
+      "index": 38,
+      "start_srt": "00:04:23,100",
+      "end_srt": "00:04:26,871",
+      "start": 263.1,
+      "end": 266.871,
+      "english": "She was the first person\nto say she'd be my friend.",
+      "mongolian": "Тэр надтай найз болно гэж хэлсэн анхны хүн байсан.",
+      "vocabulary": [
+        {
+          "english": "friend",
+          "mongolian": "найз"
+        }
+      ],
+      "grammar": [
+        {
+          "pattern": "Past simple",
+          "explanation": "Өнгөрсөнд болсон, дууссан үйл явдлыг хэлнэ."
+        }
+      ]
+    },
+    {
+      "index": 39,
+      "start_srt": "00:04:26,871",
+      "end_srt": "00:04:28,270",
+      "start": 266.871,
+      "end": 268.27,
+      "english": "Am I too cold?",
+      "mongolian": "Би хэтэрхий хүйтэн хүн юм уу?",
+      "vocabulary": [
+        {
+          "english": "too cold",
+          "mongolian": "хэтэрхий хүйтэн / сэтгэлгүй"
+        }
+      ],
+      "grammar": [
+        {
+          "pattern": "too + adjective/adverb",
+          "explanation": "“Хэтэрхий ...” гэсэн хэмжээнээс давсан утга."
+        },
+        {
+          "pattern": "Wh-question",
+          "explanation": "Асуух үгээр эхэлсэн мэдээлэл нэхсэн асуулт."
+        }
+      ]
+    },
+    {
+      "index": 40,
+      "start_srt": "00:04:29,350",
+      "end_srt": "00:04:31,834",
+      "start": 269.35,
+      "end": 271.834,
+      "english": "Would I cry if Power died?",
+      "mongolian": "Пауэр үхвэл би уйлах болов уу?",
+      "vocabulary": [
+        {
+          "english": "cry",
+          "mongolian": "уйлах"
+        }
+      ],
+      "grammar": [
+        {
+          "pattern": "would + verb",
+          "explanation": "Таамаг, төсөөлөл эсвэл нөхцөлт утга илэрхийлнэ."
+        },
+        {
+          "pattern": "if + clause",
+          "explanation": "Нөхцөл заана: “хэрэв ... бол”."
+        }
+      ]
+    },
+    {
+      "index": 41,
+      "start_srt": "00:04:33,190",
+      "end_srt": "00:04:34,837",
+      "start": 273.19,
+      "end": 274.837,
+      "english": "I don't think so.",
+      "mongolian": "Тэгэхгүй байх.",
+      "vocabulary": [
+        {
+          "english": "I don't think so.",
+          "mongolian": "Тэгэхгүй байх."
+        }
+      ],
+      "grammar": [
+        {
+          "pattern": "Spoken fragment",
+          "explanation": "Ярианд бүтэн өгүүлбэрийн зарим хэсгийг орхиж, утгыг нөхцөлөөс ойлгуулсан хэлбэр."
+        }
+      ]
+    },
+    {
+      "index": 42,
+      "start_srt": "00:04:35,440",
+      "end_srt": "00:04:37,850",
+      "start": 275.44,
+      "end": 277.85,
+      "english": "What if that guy died?",
+      "mongolian": "Тэр залуу үхвэл яах бол?",
+      "vocabulary": [
+        {
+          "english": "what if",
+          "mongolian": "... бол яах вэ?"
+        }
+      ],
+      "grammar": [
+        {
+          "pattern": "What if + clause?",
+          "explanation": "“... бол яах вэ?” гэсэн таамагласан нөхцөл асууна."
+        },
+        {
+          "pattern": "if + clause",
+          "explanation": "Нөхцөл заана: “хэрэв ... бол”."
+        }
+      ]
+    },
+    {
+      "index": 43,
+      "start_srt": "00:04:37,850",
+      "end_srt": "00:04:39,592",
+      "start": 277.85,
+      "end": 279.592,
+      "english": "Probably no.",
+      "mongolian": "Үгүй байх.",
+      "vocabulary": [
+        {
+          "english": "Probably no.",
+          "mongolian": "Үгүй байх."
+        }
+      ],
+      "grammar": [
+        {
+          "pattern": "Spoken fragment",
+          "explanation": "Ярианд бүтэн өгүүлбэрийн зарим хэсгийг орхиж, утгыг нөхцөлөөс ойлгуулсан хэлбэр."
+        }
+      ]
+    },
+    {
+      "index": 44,
+      "start_srt": "00:04:41,594",
+      "end_srt": "00:04:44,150",
+      "start": 281.594,
+      "end": 284.15,
+      "english": "What if Makima died?",
+      "mongolian": "Макима үхвэл яах бол?",
+      "vocabulary": [
+        {
+          "english": "what if",
+          "mongolian": "... бол яах вэ?"
+        }
+      ],
+      "grammar": [
+        {
+          "pattern": "What if + clause?",
+          "explanation": "“... бол яах вэ?” гэсэн таамагласан нөхцөл асууна."
+        },
+        {
+          "pattern": "if + clause",
+          "explanation": "Нөхцөл заана: “хэрэв ... бол”."
+        }
+      ]
+    },
+    {
+      "index": 45,
+      "start_srt": "00:04:52,810",
+      "end_srt": "00:04:55,310",
+      "start": 292.81,
+      "end": 295.31,
+      "english": "If she died...",
+      "mongolian": "Хэрэв тэр үхвэл...",
+      "vocabulary": [
+        {
+          "english": "If she died...",
+          "mongolian": "Хэрэв тэр үхвэл..."
+        }
+      ],
+      "grammar": [
+        {
+          "pattern": "if + clause",
+          "explanation": "Нөхцөл заана: “хэрэв ... бол”."
+        }
+      ]
+    },
+    {
+      "index": 46,
+      "start_srt": "00:04:55,310",
+      "end_srt": "00:04:57,560",
+      "start": 295.31,
+      "end": 297.56,
+      "english": "I'd probably be down for a while",
+      "mongolian": "Би хэсэг хугацаанд сэтгэлээр унах байх,",
+      "vocabulary": [
+        {
+          "english": "be down",
+          "mongolian": "сэтгэлээр унах"
+        },
+        {
+          "english": "for a while",
+          "mongolian": "хэсэг хугацаанд"
+        }
+      ],
+      "grammar": [
+        {
+          "pattern": "Spoken fragment",
+          "explanation": "Ярианд бүтэн өгүүлбэрийн зарим хэсгийг орхиж, утгыг нөхцөлөөс ойлгуулсан хэлбэр."
+        }
+      ]
+    },
+    {
+      "index": 47,
+      "start_srt": "00:04:57,560",
+      "end_srt": "00:05:00,600",
+      "start": 297.56,
+      "end": 300.6,
+      "english": "and carry on with my happy life\nin three days.",
+      "mongolian": "тэгээд гурав хоногийн дараа аз жаргалтай амьдралаа үргэлжлүүлэх байх.",
+      "vocabulary": [
+        {
+          "english": "carry on",
+          "mongolian": "үргэлжлүүлэх"
+        },
+        {
+          "english": "happy",
+          "mongolian": "аз жаргалтай"
+        }
+      ],
+      "grammar": [
+        {
+          "pattern": "Simple clause",
+          "explanation": "Энгийн ярианы өгүүлбэр; гол утгыг subject + verb бүтэц авч явна."
+        }
+      ]
+    },
+    {
+      "index": 48,
+      "start_srt": "00:05:01,310",
+      "end_srt": "00:05:07,015",
+      "start": 301.31,
+      "end": 307.015,
+      "english": "Because I'll be happy as long as I have\nthree meals a day, a bath and a good sleep.",
+      "mongolian": "Өдөрт гурван удаа хооллож, усанд орж, сайн унтаж байвал би аз жаргалтай байна.",
+      "vocabulary": [
+        {
+          "english": "as long as",
+          "mongolian": "... л байвал"
+        },
+        {
+          "english": "three meals a day",
+          "mongolian": "өдөрт гурван удаа хоол"
+        },
+        {
+          "english": "a good sleep",
+          "mongolian": "сайн нойр"
+        }
+      ],
+      "grammar": [
+        {
+          "pattern": "as long as + clause",
+          "explanation": "“... л байвал” гэсэн нөхцөл/хязгаар илэрхийлнэ."
+        },
+        {
+          "pattern": "will + verb",
+          "explanation": "Ирээдүй, шууд шийдвэр эсвэл таамаг илэрхийлнэ."
+        }
+      ]
+    },
+    {
+      "index": 49,
+      "start_srt": "00:05:11,123",
+      "end_srt": "00:05:13,600",
+      "start": 311.123,
+      "end": 313.6,
+      "english": "Did I lose not just my organ heart,",
+      "mongolian": "Би зөвхөн биеийн зүрхээ биш,",
+      "vocabulary": [
+        {
+          "english": "heart",
+          "mongolian": "зүрх"
+        }
+      ],
+      "grammar": [
+        {
+          "pattern": "not just A, but B too",
+          "explanation": "“Зөвхөн A биш, B ч бас” гэсэн нэмэлт онцлол."
+        }
+      ]
+    },
+    {
+      "index": 50,
+      "start_srt": "00:05:13,600",
+      "end_srt": "00:05:16,379",
+      "start": 313.6,
+      "end": 316.379,
+      "english": "but the heart of a human, too?",
+      "mongolian": "хүний сэтгэл зүрхээ ч бас алдчихсан юм болов уу?",
+      "vocabulary": [
+        {
+          "english": "heart",
+          "mongolian": "зүрх"
+        }
+      ],
+      "grammar": [
+        {
+          "pattern": "Wh-question",
+          "explanation": "Асуух үгээр эхэлсэн мэдээлэл нэхсэн асуулт."
+        }
+      ]
+    },
+    {
+      "index": 51,
+      "start_srt": "00:05:21,060",
+      "end_srt": "00:05:23,850",
+      "start": 321.06,
+      "end": 323.85,
+      "english": "Whatever!\nNever mind the serious stuff!",
+      "mongolian": "За яах вэ! Ноцтой юм бодохоо больё!",
+      "vocabulary": [
+        {
+          "english": "never mind",
+          "mongolian": "хамаагүй / больё"
+        }
+      ],
+      "grammar": [
+        {
+          "pattern": "Simple clause",
+          "explanation": "Энгийн ярианы өгүүлбэр; гол утгыг subject + verb бүтэц авч явна."
+        }
+      ]
+    },
+    {
+      "index": 52,
+      "start_srt": "00:05:25,012",
+      "end_srt": "00:05:28,600",
+      "start": 325.012,
+      "end": 328.6,
+      "english": "Unhappy thoughts only make you unhappy.",
+      "mongolian": "Аз жаргалгүй бодол зөвхөн чамайг улам аз жаргалгүй болгоно.",
+      "vocabulary": [
+        {
+          "english": "thoughts",
+          "mongolian": "бодол"
+        },
+        {
+          "english": "make you unhappy",
+          "mongolian": "чамайг аз жаргалгүй болгох"
+        }
+      ],
+      "grammar": [
+        {
+          "pattern": "Simple clause",
+          "explanation": "Энгийн ярианы өгүүлбэр; гол утгыг subject + verb бүтэц авч явна."
+        }
+      ]
+    },
+    {
+      "index": 53,
+      "start_srt": "00:05:28,600",
+      "end_srt": "00:05:30,900",
+      "start": 328.6,
+      "end": 330.9,
+      "english": "Let's go see Makima!",
+      "mongolian": "Макимаг дээр очъё!",
+      "vocabulary": [
+        {
+          "english": "Let's go see Makima!",
+          "mongolian": "Макимаг дээр очъё!"
+        }
+      ],
+      "grammar": [
+        {
+          "pattern": "Imperative",
+          "explanation": "Эзэн биеийг хэлэлгүй шууд тушаал/хүсэлт өгдөг бүтэц."
+        }
+      ]
+    },
+    {
+      "index": 54,
+      "start_srt": "00:05:30,900",
+      "end_srt": "00:05:32,350",
+      "start": 330.9,
+      "end": 332.35,
+      "english": "How depressing.",
+      "mongolian": "Ямар гутралтай юм бэ.",
+      "vocabulary": [
+        {
+          "english": "depressing",
+          "mongolian": "гутралтай"
+        }
+      ],
+      "grammar": [
+        {
+          "pattern": "Spoken fragment",
+          "explanation": "Ярианд бүтэн өгүүлбэрийн зарим хэсгийг орхиж, утгыг нөхцөлөөс ойлгуулсан хэлбэр."
+        }
+      ]
+    },
+    {
+      "index": 55,
+      "start_srt": "00:05:37,525",
+      "end_srt": "00:05:38,690",
+      "start": 337.525,
+      "end": 338.69,
+      "english": "Excuse me.",
+      "mongolian": "Уучлаарай.",
+      "vocabulary": [
+        {
+          "english": "Excuse me.",
+          "mongolian": "Уучлаарай."
+        }
+      ],
+      "grammar": [
+        {
+          "pattern": "Spoken fragment",
+          "explanation": "Ярианд бүтэн өгүүлбэрийн зарим хэсгийг орхиж, утгыг нөхцөлөөс ойлгуулсан хэлбэр."
+        }
+      ]
+    },
+    {
+      "index": 56,
+      "start_srt": "00:05:41,600",
+      "end_srt": "00:05:42,405",
+      "start": 341.6,
+      "end": 342.405,
+      "english": "Hello.",
+      "mongolian": "Сайн байна уу.",
+      "vocabulary": [
+        {
+          "english": "Hello.",
+          "mongolian": "Сайн байна уу."
+        }
+      ],
+      "grammar": [
+        {
+          "pattern": "Spoken fragment",
+          "explanation": "Ярианд бүтэн өгүүлбэрийн зарим хэсгийг орхиж, утгыг нөхцөлөөс ойлгуулсан хэлбэр."
+        }
+      ]
+    },
+    {
+      "index": 57,
+      "start_srt": "00:05:43,810",
+      "end_srt": "00:05:45,310",
+      "start": 343.81,
+      "end": 345.31,
+      "english": "Are you crying?",
+      "mongolian": "Та уйлж байгаа юм уу?",
+      "vocabulary": [
+        {
+          "english": "crying",
+          "mongolian": "уйлж байгаа"
+        }
+      ],
+      "grammar": [
+        {
+          "pattern": "Yes/No question",
+          "explanation": "Туслах үйл үгийг өгүүлбэрийн эхэнд тавьж тийм/үгүй асуулт үүсгэнэ."
+        }
+      ]
+    },
+    {
+      "index": 58,
+      "start_srt": "00:05:45,310",
+      "end_srt": "00:05:46,810",
+      "start": 345.31,
+      "end": 346.81,
+      "english": "Should we leave you alone?",
+      "mongolian": "Бид таныг ганцааранг нь орхих уу?",
+      "vocabulary": [
+        {
+          "english": "leave you",
+          "mongolian": "чамд үлдээх"
+        },
+        {
+          "english": "leave you alone",
+          "mongolian": "ганцааранг нь орхих"
+        }
+      ],
+      "grammar": [
+        {
+          "pattern": "should + verb",
+          "explanation": "Зөвлөгөө, зохистой үйлдэл эсвэл хүлээлт илэрхийлнэ."
+        },
+        {
+          "pattern": "Yes/No question",
+          "explanation": "Туслах үйл үгийг өгүүлбэрийн эхэнд тавьж тийм/үгүй асуулт үүсгэнэ."
+        }
+      ]
+    },
+    {
+      "index": 59,
+      "start_srt": "00:05:47,400",
+      "end_srt": "00:05:49,020",
+      "start": 347.4,
+      "end": 349.02,
+      "english": "Who are you?",
+      "mongolian": "Та нар хэн бэ?",
+      "vocabulary": [
+        {
+          "english": "Who are you?",
+          "mongolian": "Та нар хэн бэ?"
+        }
+      ],
+      "grammar": [
+        {
+          "pattern": "Wh-question",
+          "explanation": "Асуух үгээр эхэлсэн мэдээлэл нэхсэн асуулт."
+        }
+      ]
+    },
+    {
+      "index": 60,
+      "start_srt": "00:05:49,662",
+      "end_srt": "00:05:55,690",
+      "start": 349.662,
+      "end": 355.69,
+      "english": "We came from Kyoto as advisors\nfor Division 4 at Makima's request.",
+      "mongolian": "Макимагийн хүсэлтээр 4-р хэлтэст зөвлөхөөр Киотогоос ирсэн.",
+      "vocabulary": [
+        {
+          "english": "as advisors",
+          "mongolian": "зөвлөхөөр"
+        },
+        {
+          "english": "at Makima's request",
+          "mongolian": "Макимагийн хүсэлтээр"
+        }
+      ],
+      "grammar": [
+        {
+          "pattern": "Past simple",
+          "explanation": "Өнгөрсөнд болсон, дууссан үйл явдлыг хэлнэ."
+        }
+      ]
+    },
+    {
+      "index": 61,
+      "start_srt": "00:05:55,690",
+      "end_srt": "00:05:57,920",
+      "start": 355.69,
+      "end": 357.92,
+      "english": "Can I have that apple?",
+      "mongolian": "Тэр алимыг авч болох уу?",
+      "vocabulary": [
+        {
+          "english": "apple",
+          "mongolian": "алим"
+        }
+      ],
+      "grammar": [
+        {
+          "pattern": "can + verb",
+          "explanation": "Чадвар эсвэл боломж илэрхийлнэ."
+        },
+        {
+          "pattern": "Yes/No question",
+          "explanation": "Туслах үйл үгийг өгүүлбэрийн эхэнд тавьж тийм/үгүй асуулт үүсгэнэ."
+        }
+      ]
+    },
+    {
+      "index": 62,
+      "start_srt": "00:06:00,480",
+      "end_srt": "00:06:01,730",
+      "start": 360.48,
+      "end": 361.73,
+      "english": "Advisors?",
+      "mongolian": "Зөвлөхүүд үү?",
+      "vocabulary": [
+        {
+          "english": "advisors",
+          "mongolian": "зөвлөхүүд"
+        }
+      ],
+      "grammar": [
+        {
+          "pattern": "Wh-question",
+          "explanation": "Асуух үгээр эхэлсэн мэдээлэл нэхсэн асуулт."
+        }
+      ]
+    },
+    {
+      "index": 63,
+      "start_srt": "00:07:27,593",
+      "end_srt": "00:07:31,730",
+      "start": 447.593,
+      "end": 451.73,
+      "english": "(Chainsaw Man)",
+      "mongolian": "(Chainsaw Man)",
+      "vocabulary": [
+        {
+          "english": "Chainsaw Man",
+          "mongolian": "Chainsaw Man"
+        }
+      ],
+      "grammar": [
+        {
+          "pattern": "Spoken fragment",
+          "explanation": "Ярианд бүтэн өгүүлбэрийн зарим хэсгийг орхиж, утгыг нөхцөлөөс ойлгуулсан хэлбэр."
+        }
+      ]
+    },
+    {
+      "index": 64,
+      "start_srt": "00:07:34,770",
+      "end_srt": "00:07:36,900",
+      "start": 454.77,
+      "end": 456.9,
+      "english": "The hotel incident and the latest attack",
+      "mongolian": "Зочид буудлын хэрэг болон хамгийн сүүлийн дайралт",
+      "vocabulary": [
+        {
+          "english": "incident",
+          "mongolian": "явдал / хэрэг"
+        },
+        {
+          "english": "latest attack",
+          "mongolian": "хамгийн сүүлийн дайралт"
+        },
+        {
+          "english": "attack",
+          "mongolian": "дайралт"
+        }
+      ],
+      "grammar": [
+        {
+          "pattern": "Spoken fragment",
+          "explanation": "Ярианд бүтэн өгүүлбэрийн зарим хэсгийг орхиж, утгыг нөхцөлөөс ойлгуулсан хэлбэр."
+        }
+      ]
+    },
+    {
+      "index": 65,
+      "start_srt": "00:07:36,900",
+      "end_srt": "00:07:40,400",
+      "start": 456.9,
+      "end": 460.4,
+      "english": "proved that Denji is their target.",
+      "mongolian": "Дэнжи тэдний бай гэдгийг баталсан.",
+      "vocabulary": [
+        {
+          "english": "their target",
+          "mongolian": "тэдний бай"
+        }
+      ],
+      "grammar": [
+        {
+          "pattern": "Past simple",
+          "explanation": "Өнгөрсөнд болсон, дууссан үйл явдлыг хэлнэ."
+        }
+      ]
+    },
+    {
+      "index": 66,
+      "start_srt": "00:07:40,981",
+      "end_srt": "00:07:44,735",
+      "start": 460.981,
+      "end": 464.735,
+      "english": "I was planning to strengthen Division 4,",
+      "mongolian": "Би 4-р хэлтсийг хүчирхэгжүүлэхээр төлөвлөж байсан,",
+      "vocabulary": [
+        {
+          "english": "I was planning to strengthen Division 4,",
+          "mongolian": "Би 4-р хэлтсийг хүчирхэгжүүлэхээр төлөвлөж байсан,"
+        }
+      ],
+      "grammar": [
+        {
+          "pattern": "be planning to + verb",
+          "explanation": "Төлөвлөсөн үйлдлийг илэрхийлнэ."
+        }
+      ]
+    },
+    {
+      "index": 67,
+      "start_srt": "00:07:45,270",
+      "end_srt": "00:07:47,100",
+      "start": 465.27,
+      "end": 467.1,
+      "english": "but almost all the members died.",
+      "mongolian": "гэхдээ гишүүдийн бараг бүгд нь нас барсан.",
+      "vocabulary": [
+        {
+          "english": "almost all",
+          "mongolian": "бараг бүгд"
+        }
+      ],
+      "grammar": [
+        {
+          "pattern": "Past simple",
+          "explanation": "Өнгөрсөнд болсон, дууссан үйл явдлыг хэлнэ."
+        }
+      ]
+    },
+    {
+      "index": 68,
+      "start_srt": "00:07:47,100",
+      "end_srt": "00:07:49,490",
+      "start": 467.1,
+      "end": 469.49,
+      "english": "Are you going to train us, Makima?",
+      "mongolian": "Макима, та биднийг сургах гэж байгаа юм уу?",
+      "vocabulary": [
+        {
+          "english": "train",
+          "mongolian": "сургах"
+        }
+      ],
+      "grammar": [
+        {
+          "pattern": "be going to + verb",
+          "explanation": "Төлөвлөгөө эсвэл ойрын ирээдүйг илэрхийлнэ."
+        },
+        {
+          "pattern": "Yes/No question",
+          "explanation": "Туслах үйл үгийг өгүүлбэрийн эхэнд тавьж тийм/үгүй асуулт үүсгэнэ."
+        }
+      ]
+    },
+    {
+      "index": 69,
+      "start_srt": "00:07:49,490",
+      "end_srt": "00:07:53,020",
+      "start": 469.49,
+      "end": 473.02,
+      "english": "Unfortunately, I'll be pretty busy.",
+      "mongolian": "Харамсалтай нь би нэлээд завгүй байна.",
+      "vocabulary": [
+        {
+          "english": "pretty busy",
+          "mongolian": "нэлээд завгүй"
+        }
+      ],
+      "grammar": [
+        {
+          "pattern": "will + verb",
+          "explanation": "Ирээдүй, шууд шийдвэр эсвэл таамаг илэрхийлнэ."
+        }
+      ]
+    },
+    {
+      "index": 70,
+      "start_srt": "00:07:53,020",
+      "end_srt": "00:07:55,219",
+      "start": 473.02,
+      "end": 475.219,
+      "english": "So I'm introducing you\nto someone perfect for this job.",
+      "mongolian": "Тиймээс энэ ажилд яг тохирох хүнтэй та хоёрыг танилцуулна.",
+      "vocabulary": [
+        {
+          "english": "perfect for this job",
+          "mongolian": "энэ ажилд яг тохирох"
+        }
+      ],
+      "grammar": [
+        {
+          "pattern": "Simple clause",
+          "explanation": "Энгийн ярианы өгүүлбэр; гол утгыг subject + verb бүтэц авч явна."
+        }
+      ]
+    },
+    {
+      "index": 71,
+      "start_srt": "00:07:56,100",
+      "end_srt": "00:07:58,600",
+      "start": 476.1,
+      "end": 478.6,
+      "english": "He'll be training you.",
+      "mongolian": "Тэр та хоёрыг сургана.",
+      "vocabulary": [
+        {
+          "english": "He'll be training you.",
+          "mongolian": "Тэр та хоёрыг сургана."
+        }
+      ],
+      "grammar": [
+        {
+          "pattern": "will + verb",
+          "explanation": "Ирээдүй, шууд шийдвэр эсвэл таамаг илэрхийлнэ."
+        }
+      ]
+    },
+    {
+      "index": 72,
+      "start_srt": "00:08:10,230",
+      "end_srt": "00:08:11,190",
+      "start": 490.23,
+      "end": 491.19,
+      "english": "His name is...",
+      "mongolian": "Түүний нэр...",
+      "vocabulary": [
+        {
+          "english": "His name is...",
+          "mongolian": "Түүний нэр..."
+        }
+      ],
+      "grammar": [
+        {
+          "pattern": "Spoken fragment",
+          "explanation": "Ярианд бүтэн өгүүлбэрийн зарим хэсгийг орхиж, утгыг нөхцөлөөс ойлгуулсан хэлбэр."
+        }
+      ]
+    },
+    {
+      "index": 73,
+      "start_srt": "00:08:11,190",
+      "end_srt": "00:08:12,270",
+      "start": 491.19,
+      "end": 492.27,
+      "english": "Shh.",
+      "mongolian": "Чш.",
+      "vocabulary": [
+        {
+          "english": "Shh.",
+          "mongolian": "Чш."
+        }
+      ],
+      "grammar": [
+        {
+          "pattern": "Spoken fragment",
+          "explanation": "Ярианд бүтэн өгүүлбэрийн зарим хэсгийг орхиж, утгыг нөхцөлөөс ойлгуулсан хэлбэр."
+        }
+      ]
+    },
+    {
+      "index": 74,
+      "start_srt": "00:08:13,980",
+      "end_srt": "00:08:15,190",
+      "start": 493.98,
+      "end": 495.19,
+      "english": "Quiet.",
+      "mongolian": "Чимээгүй.",
+      "vocabulary": [
+        {
+          "english": "quiet",
+          "mongolian": "чимээгүй"
+        }
+      ],
+      "grammar": [
+        {
+          "pattern": "Imperative",
+          "explanation": "Эзэн биеийг хэлэлгүй шууд тушаал/хүсэлт өгдөг бүтэц."
+        }
+      ]
+    },
+    {
+      "index": 75,
+      "start_srt": "00:08:15,766",
+      "end_srt": "00:08:17,940",
+      "start": 495.766,
+      "end": 497.94,
+      "english": "Answer my questions.",
+      "mongolian": "Миний асуултуудад хариул.",
+      "vocabulary": [
+        {
+          "english": "Answer my questions.",
+          "mongolian": "Миний асуултуудад хариул."
+        }
+      ],
+      "grammar": [
+        {
+          "pattern": "Imperative",
+          "explanation": "Эзэн биеийг хэлэлгүй шууд тушаал/хүсэлт өгдөг бүтэц."
+        }
+      ]
+    },
+    {
+      "index": 76,
+      "start_srt": "00:08:19,270",
+      "end_srt": "00:08:21,772",
+      "start": 499.27,
+      "end": 501.772,
+      "english": "How did you feel when\nyour teammates died?",
+      "mongolian": "Багийнхан чинь үхэхэд ямар санагдсан?",
+      "vocabulary": [
+        {
+          "english": "How did you feel",
+          "mongolian": "ямар санагдсан?"
+        },
+        {
+          "english": "teammates died",
+          "mongolian": "багийнхан чинь үхсэн"
+        }
+      ],
+      "grammar": [
+        {
+          "pattern": "How did + subject + verb?",
+          "explanation": "Өнгөрсөн үед ямар байсан/санагдсаныг асуух бүтэц."
+        },
+        {
+          "pattern": "Wh-question",
+          "explanation": "Асуух үгээр эхэлсэн мэдээлэл нэхсэн асуулт."
+        }
+      ]
+    },
+    {
+      "index": 77,
+      "start_srt": "00:08:21,772",
+      "end_srt": "00:08:23,020",
+      "start": 501.772,
+      "end": 503.02,
+      "english": "Not much.",
+      "mongolian": "Нэг их юм мэдрээгүй.",
+      "vocabulary": [
+        {
+          "english": "Not much.",
+          "mongolian": "Нэг их юм мэдрээгүй."
+        }
+      ],
+      "grammar": [
+        {
+          "pattern": "Spoken fragment",
+          "explanation": "Ярианд бүтэн өгүүлбэрийн зарим хэсгийг орхиж, утгыг нөхцөлөөс ойлгуулсан хэлбэр."
+        }
+      ]
+    },
+    {
+      "index": 78,
+      "start_srt": "00:08:23,020",
+      "end_srt": "00:08:24,650",
+      "start": 503.02,
+      "end": 504.65,
+      "english": "Well, they're dead.",
+      "mongolian": "За, тэд үхчихсэн шүү дээ.",
+      "vocabulary": [
+        {
+          "english": "Well, they're dead.",
+          "mongolian": "За, тэд үхчихсэн шүү дээ."
+        }
+      ],
+      "grammar": [
+        {
+          "pattern": "Spoken fragment",
+          "explanation": "Ярианд бүтэн өгүүлбэрийн зарим хэсгийг орхиж, утгыг нөхцөлөөс ойлгуулсан хэлбэр."
+        }
+      ]
+    },
+    {
+      "index": 79,
+      "start_srt": "00:08:24,650",
+      "end_srt": "00:08:27,153",
+      "start": 504.65,
+      "end": 507.153,
+      "english": "Do you want to get revenge?",
+      "mongolian": "Өшөөгөө авахыг хүсэж байна уу?",
+      "vocabulary": [
+        {
+          "english": "get revenge",
+          "mongolian": "өшөөгөө авах"
+        },
+        {
+          "english": "revenge",
+          "mongolian": "өшөө"
+        }
+      ],
+      "grammar": [
+        {
+          "pattern": "want to + verb",
+          "explanation": "Хүсэл илэрхийлнэ: “... хийхийг хүсэх”."
+        },
+        {
+          "pattern": "Yes/No question",
+          "explanation": "Туслах үйл үгийг өгүүлбэрийн эхэнд тавьж тийм/үгүй асуулт үүсгэнэ."
+        }
+      ]
+    },
+    {
+      "index": 80,
+      "start_srt": "00:08:27,153",
+      "end_srt": "00:08:29,770",
+      "start": 507.153,
+      "end": 509.77,
+      "english": "It's too dark. I don't like it.",
+      "mongolian": "Хэтэрхий бараан байна. Надад таалагдахгүй байна.",
+      "vocabulary": [
+        {
+          "english": "It's too dark. I don't like it.",
+          "mongolian": "Хэтэрхий бараан байна. Надад таалагдахгүй байна."
+        }
+      ],
+      "grammar": [
+        {
+          "pattern": "too + adjective/adverb",
+          "explanation": "“Хэтэрхий ...” гэсэн хэмжээнээс давсан утга."
+        }
+      ]
+    },
+    {
+      "index": 81,
+      "start_srt": "00:08:29,770",
+      "end_srt": "00:08:30,781",
+      "start": 509.77,
+      "end": 510.781,
+      "english": "I agree.",
+      "mongolian": "Санал нэг байна.",
+      "vocabulary": [
+        {
+          "english": "I agree.",
+          "mongolian": "Санал нэг байна."
+        }
+      ],
+      "grammar": [
+        {
+          "pattern": "Spoken fragment",
+          "explanation": "Ярианд бүтэн өгүүлбэрийн зарим хэсгийг орхиж, утгыг нөхцөлөөс ойлгуулсан хэлбэр."
+        }
+      ]
+    },
+    {
+      "index": 82,
+      "start_srt": "00:08:30,781",
+      "end_srt": "00:08:34,784",
+      "start": 510.781,
+      "end": 514.784,
+      "english": "Humans or devils, which side are you on?",
+      "mongolian": "Хүн үү, чөтгөр үү — чи аль талд нь вэ?",
+      "vocabulary": [
+        {
+          "english": "which side are you on?",
+          "mongolian": "чи аль талд нь вэ?"
+        }
+      ],
+      "grammar": [
+        {
+          "pattern": "Wh-question",
+          "explanation": "Асуух үгээр эхэлсэн мэдээлэл нэхсэн асуулт."
+        }
+      ]
+    },
+    {
+      "index": 83,
+      "start_srt": "00:08:36,787",
+      "end_srt": "00:08:39,039",
+      "start": 516.787,
+      "end": 519.039,
+      "english": "Whoever takes care of me.",
+      "mongolian": "Намайг хэн харж хандана, тэр талд.",
+      "vocabulary": [
+        {
+          "english": "takes care of me",
+          "mongolian": "намайг харж ханддаг"
+        }
+      ],
+      "grammar": [
+        {
+          "pattern": "Simple clause",
+          "explanation": "Энгийн ярианы өгүүлбэр; гол утгыг subject + verb бүтэц авч явна."
+        }
+      ]
+    },
+    {
+      "index": 84,
+      "start_srt": "00:08:39,039",
+      "end_srt": "00:08:40,400",
+      "start": 519.039,
+      "end": 520.4,
+      "english": "Whoever that's winning.",
+      "mongolian": "Хэн ялж байна, тэр талд.",
+      "vocabulary": [
+        {
+          "english": "Whoever that's winning.",
+          "mongolian": "Хэн ялж байна, тэр талд."
+        }
+      ],
+      "grammar": [
+        {
+          "pattern": "Spoken fragment",
+          "explanation": "Ярианд бүтэн өгүүлбэрийн зарим хэсгийг орхиж, утгыг нөхцөлөөс ойлгуулсан хэлбэр."
+        }
+      ]
+    },
+    {
+      "index": 85,
+      "start_srt": "00:08:49,400",
+      "end_srt": "00:08:51,016",
+      "start": 529.4,
+      "end": 531.016,
+      "english": "You both",
+      "mongolian": "Та хоёр",
+      "vocabulary": [
+        {
+          "english": "You both",
+          "mongolian": "Та хоёр"
+        }
+      ],
+      "grammar": [
+        {
+          "pattern": "Spoken fragment",
+          "explanation": "Ярианд бүтэн өгүүлбэрийн зарим хэсгийг орхиж, утгыг нөхцөлөөс ойлгуулсан хэлбэр."
+        }
+      ]
+    },
+    {
+      "index": 86,
+      "start_srt": "00:08:51,520",
+      "end_srt": "00:08:53,220",
+      "start": 531.52,
+      "end": 533.22,
+      "english": "get a perfect score.",
+      "mongolian": "төгс оноо авлаа.",
+      "vocabulary": [
+        {
+          "english": "perfect score",
+          "mongolian": "төгс оноо"
+        },
+        {
+          "english": "score",
+          "mongolian": "оноо"
+        }
+      ],
+      "grammar": [
+        {
+          "pattern": "Imperative",
+          "explanation": "Эзэн биеийг хэлэлгүй шууд тушаал/хүсэлт өгдөг бүтэц."
+        }
+      ]
+    },
+    {
+      "index": 87,
+      "start_srt": "00:08:54,722",
+      "end_srt": "00:08:58,230",
+      "start": 534.722,
+      "end": 538.23,
+      "english": "Types like you are so few.",
+      "mongolian": "Та хоёр шиг төрлийн хүмүүс маш цөөхөн.",
+      "vocabulary": [
+        {
+          "english": "so few",
+          "mongolian": "маш цөөхөн"
+        }
+      ],
+      "grammar": [
+        {
+          "pattern": "Simple clause",
+          "explanation": "Энгийн ярианы өгүүлбэр; гол утгыг subject + verb бүтэц авч явна."
+        }
+      ]
+    },
+    {
+      "index": 88,
+      "start_srt": "00:08:58,230",
+      "end_srt": "00:08:59,977",
+      "start": 538.23,
+      "end": 539.977,
+      "english": "Excellent.",
+      "mongolian": "Маш сайн.",
+      "vocabulary": [
+        {
+          "english": "excellent",
+          "mongolian": "маш сайн"
+        }
+      ],
+      "grammar": [
+        {
+          "pattern": "Spoken fragment",
+          "explanation": "Ярианд бүтэн өгүүлбэрийн зарим хэсгийг орхиж, утгыг нөхцөлөөс ойлгуулсан хэлбэр."
+        }
+      ]
+    },
+    {
+      "index": 89,
+      "start_srt": "00:09:00,560",
+      "end_srt": "00:09:02,480",
+      "start": 540.56,
+      "end": 542.48,
+      "english": "I like you.",
+      "mongolian": "Та хоёр надад таалагдлаа.",
+      "vocabulary": [
+        {
+          "english": "I like you.",
+          "mongolian": "Та хоёр надад таалагдлаа."
+        }
+      ],
+      "grammar": [
+        {
+          "pattern": "Spoken fragment",
+          "explanation": "Ярианд бүтэн өгүүлбэрийн зарим хэсгийг орхиж, утгыг нөхцөлөөс ойлгуулсан хэлбэр."
+        }
+      ]
+    },
+    {
+      "index": 90,
+      "start_srt": "00:09:04,310",
+      "end_srt": "00:09:05,357",
+      "start": 544.31,
+      "end": 545.357,
+      "english": "He's weird.",
+      "mongolian": "Тэр хачин юм.",
+      "vocabulary": [
+        {
+          "english": "weird",
+          "mongolian": "хачин"
+        }
+      ],
+      "grammar": [
+        {
+          "pattern": "Spoken fragment",
+          "explanation": "Ярианд бүтэн өгүүлбэрийн зарим хэсгийг орхиж, утгыг нөхцөлөөс ойлгуулсан хэлбэр."
+        }
+      ]
+    },
+    {
+      "index": 91,
+      "start_srt": "00:09:05,357",
+      "end_srt": "00:09:07,900",
+      "start": 545.357,
+      "end": 547.9,
+      "english": "Makima, you can go.",
+      "mongolian": "Макима, та явж болно.",
+      "vocabulary": [
+        {
+          "english": "Makima, you can go.",
+          "mongolian": "Макима, та явж болно."
+        }
+      ],
+      "grammar": [
+        {
+          "pattern": "can + verb",
+          "explanation": "Чадвар эсвэл боломж илэрхийлнэ."
+        }
+      ]
+    },
+    {
+      "index": 92,
+      "start_srt": "00:09:07,900",
+      "end_srt": "00:09:09,989",
+      "start": 547.9,
+      "end": 549.989,
+      "english": "Their training begins here and now.",
+      "mongolian": "Тэдний сургалт яг энд, яг одоо эхэлнэ.",
+      "vocabulary": [
+        {
+          "english": "here and now",
+          "mongolian": "яг энд, яг одоо"
+        }
+      ],
+      "grammar": [
+        {
+          "pattern": "Simple clause",
+          "explanation": "Энгийн ярианы өгүүлбэр; гол утгыг subject + verb бүтэц авч явна."
+        }
+      ]
+    },
+    {
+      "index": 93,
+      "start_srt": "00:09:11,520",
+      "end_srt": "00:09:13,020",
+      "start": 551.52,
+      "end": 553.02,
+      "english": "Thank you.",
+      "mongolian": "Баярлалаа.",
+      "vocabulary": [
+        {
+          "english": "Thank you.",
+          "mongolian": "Баярлалаа."
+        }
+      ],
+      "grammar": [
+        {
+          "pattern": "Spoken fragment",
+          "explanation": "Ярианд бүтэн өгүүлбэрийн зарим хэсгийг орхиж, утгыг нөхцөлөөс ойлгуулсан хэлбэр."
+        }
+      ]
+    },
+    {
+      "index": 94,
+      "start_srt": "00:09:13,020",
+      "end_srt": "00:09:13,824",
+      "start": 553.02,
+      "end": 553.824,
+      "english": "Makima?",
+      "mongolian": "Макима?",
+      "vocabulary": [
+        {
+          "english": "Makima?",
+          "mongolian": "Макима?"
+        }
+      ],
+      "grammar": [
+        {
+          "pattern": "Wh-question",
+          "explanation": "Асуух үгээр эхэлсэн мэдээлэл нэхсэн асуулт."
+        }
+      ]
+    },
+    {
+      "index": 95,
+      "start_srt": "00:09:15,650",
+      "end_srt": "00:09:19,190",
+      "start": 555.65,
+      "end": 559.19,
+      "english": "I'm a devil hunter from Division 1.",
+      "mongolian": "Би 1-р хэлтсийн чөтгөрийн ангууч.",
+      "vocabulary": [
+        {
+          "english": "devil hunter",
+          "mongolian": "чөтгөрийн ангууч"
+        },
+        {
+          "english": "hunter",
+          "mongolian": "ангууч"
+        }
+      ],
+      "grammar": [
+        {
+          "pattern": "Simple clause",
+          "explanation": "Энгийн ярианы өгүүлбэр; гол утгыг subject + verb бүтэц авч явна."
+        }
+      ]
+    },
+    {
+      "index": 96,
+      "start_srt": "00:09:19,190",
+      "end_srt": "00:09:23,310",
+      "start": 559.19,
+      "end": 563.31,
+      "english": "I'll be happy if you can call me master.\nSo do that.",
+      "mongolian": "Намайг “багш” гэж дуудвал би дуртай байна. Тэгээд тэгж дууд.",
+      "vocabulary": [
+        {
+          "english": "call me master",
+          "mongolian": "намайг багш гэж дуудах"
+        },
+        {
+          "english": "So do that",
+          "mongolian": "тэгээд тэгж хий"
+        }
+      ],
+      "grammar": [
+        {
+          "pattern": "if + clause",
+          "explanation": "Нөхцөл заана: “хэрэв ... бол”."
+        },
+        {
+          "pattern": "can + verb",
+          "explanation": "Чадвар эсвэл боломж илэрхийлнэ."
+        }
+      ]
+    },
+    {
+      "index": 97,
+      "start_srt": "00:09:24,335",
+      "end_srt": "00:09:29,215",
+      "start": 564.335,
+      "end": 569.215,
+      "english": "I like booze, women, and killing devils.",
+      "mongolian": "Би архи, эмэгтэйчүүд, чөтгөр алах дуртай.",
+      "vocabulary": [
+        {
+          "english": "booze",
+          "mongolian": "архи"
+        },
+        {
+          "english": "devils",
+          "mongolian": "чөтгөрүүд"
+        }
+      ],
+      "grammar": [
+        {
+          "pattern": "Simple clause",
+          "explanation": "Энгийн ярианы өгүүлбэр; гол утгыг subject + verb бүтэц авч явна."
+        }
+      ]
+    },
+    {
+      "index": 98,
+      "start_srt": "00:09:56,146",
+      "end_srt": "00:09:58,246",
+      "start": 596.146,
+      "end": 598.246,
+      "english": "I can't get up...",
+      "mongolian": "Би босож чадахгүй байна...",
+      "vocabulary": [
+        {
+          "english": "get up",
+          "mongolian": "босох"
+        }
+      ],
+      "grammar": [
+        {
+          "pattern": "can + verb",
+          "explanation": "Чадвар эсвэл боломж илэрхийлнэ."
+        },
+        {
+          "pattern": "can't + verb",
+          "explanation": "Чадахгүй/боломжгүй гэсэн утга."
+        }
+      ]
+    },
+    {
+      "index": 99,
+      "start_srt": "00:10:00,770",
+      "end_srt": "00:10:05,190",
+      "start": 600.77,
+      "end": 605.19,
+      "english": "Your muscle and bone structure\nare the same as ours.",
+      "mongolian": "Та хоёрын булчин, ясны бүтэц биднийхтэй адилхан.",
+      "vocabulary": [
+        {
+          "english": "the same as",
+          "mongolian": "...-тай адил"
+        }
+      ],
+      "grammar": [
+        {
+          "pattern": "Simple clause",
+          "explanation": "Энгийн ярианы өгүүлбэр; гол утгыг subject + verb бүтэц авч явна."
+        }
+      ]
+    },
+    {
+      "index": 100,
+      "start_srt": "00:10:05,190",
+      "end_srt": "00:10:07,900",
+      "start": 605.19,
+      "end": 607.9,
+      "english": "Unable to move\nwhen your neck's snapped.",
+      "mongolian": "Хүзүү чинь хугарвал хөдөлж чадахгүй.",
+      "vocabulary": [
+        {
+          "english": "able to",
+          "mongolian": "чаддаг / боломжтой"
+        },
+        {
+          "english": "neck",
+          "mongolian": "хүзүү"
+        }
+      ],
+      "grammar": [
+        {
+          "pattern": "Simple clause",
+          "explanation": "Энгийн ярианы өгүүлбэр; гол утгыг subject + verb бүтэц авч явна."
+        }
+      ]
+    },
+    {
+      "index": 101,
+      "start_srt": "00:10:08,690",
+      "end_srt": "00:10:10,631",
+      "start": 608.69,
+      "end": 610.631,
+      "english": "The difference between\nyou and humans is...",
+      "mongolian": "Та хоёр болон хүмүүсийн ялгаа нь...",
+      "vocabulary": [
+        {
+          "english": "humans",
+          "mongolian": "хүмүүс"
+        }
+      ],
+      "grammar": [
+        {
+          "pattern": "Simple clause",
+          "explanation": "Энгийн ярианы өгүүлбэр; гол утгыг subject + verb бүтэц авч явна."
+        }
+      ]
+    },
+    {
+      "index": 102,
+      "start_srt": "00:10:10,631",
+      "end_srt": "00:10:12,400",
+      "start": 610.631,
+      "end": 612.4,
+      "english": "I smell blood!",
+      "mongolian": "Цус үнэртэж байна!",
+      "vocabulary": [
+        {
+          "english": "smell",
+          "mongolian": "үнэр"
+        },
+        {
+          "english": "blood",
+          "mongolian": "цус"
+        }
+      ],
+      "grammar": [
+        {
+          "pattern": "Spoken fragment",
+          "explanation": "Ярианд бүтэн өгүүлбэрийн зарим хэсгийг орхиж, утгыг нөхцөлөөс ойлгуулсан хэлбэр."
+        }
+      ]
+    },
+    {
+      "index": 103,
+      "start_srt": "00:10:15,730",
+      "end_srt": "00:10:17,980",
+      "start": 615.73,
+      "end": 617.98,
+      "english": "You recover by drinking blood.",
+      "mongolian": "Та хоёр цус уувал эдгэрдэг.",
+      "vocabulary": [
+        {
+          "english": "recover by",
+          "mongolian": "...-аар эдгэрэх"
+        },
+        {
+          "english": "blood",
+          "mongolian": "цус"
+        }
+      ],
+      "grammar": [
+        {
+          "pattern": "by + V-ing",
+          "explanation": "Ямар аргаар үйлдэл хийж байгааг “...-аар/ээр” гэж илэрхийлнэ."
+        }
+      ]
+    },
+    {
+      "index": 104,
+      "start_srt": "00:10:22,400",
+      "end_srt": "00:10:23,600",
+      "start": 622.4,
+      "end": 623.6,
+      "english": "Damn it!",
+      "mongolian": "Новш гэж!",
+      "vocabulary": [
+        {
+          "english": "Damn it!",
+          "mongolian": "Новш гэж!"
+        }
+      ],
+      "grammar": [
+        {
+          "pattern": "Spoken fragment",
+          "explanation": "Ярианд бүтэн өгүүлбэрийн зарим хэсгийг орхиж, утгыг нөхцөлөөс ойлгуулсан хэлбэр."
+        }
+      ]
+    },
+    {
+      "index": 105,
+      "start_srt": "00:10:24,770",
+      "end_srt": "00:10:27,060",
+      "start": 624.77,
+      "end": 627.06,
+      "english": "What did you do that for?",
+      "mongolian": "Яах гэж ингэв ээ?",
+      "vocabulary": [
+        {
+          "english": "what did you do that for",
+          "mongolian": "яах гэж тэгсэн юм?"
+        }
+      ],
+      "grammar": [
+        {
+          "pattern": "Wh-question",
+          "explanation": "Асуух үгээр эхэлсэн мэдээлэл нэхсэн асуулт."
+        }
+      ]
+    },
+    {
+      "index": 106,
+      "start_srt": "00:10:29,060",
+      "end_srt": "00:10:32,350",
+      "start": 629.06,
+      "end": 632.35,
+      "english": "Makima asked me to train you.",
+      "mongolian": "Макима надаас та хоёрыг сургахыг хүссэн.",
+      "vocabulary": [
+        {
+          "english": "train",
+          "mongolian": "сургах"
+        }
+      ],
+      "grammar": [
+        {
+          "pattern": "Past simple",
+          "explanation": "Өнгөрсөнд болсон, дууссан үйл явдлыг хэлнэ."
+        }
+      ]
+    },
+    {
+      "index": 107,
+      "start_srt": "00:10:33,529",
+      "end_srt": "00:10:38,480",
+      "start": 633.529,
+      "end": 638.48,
+      "english": "For whatever reason,\nthe Gun Devil wants your heart.",
+      "mongolian": "Ямар ч шалтгаантай юм бэ, Бууны Чөтгөр чиний зүрхийг хүсэж байна.",
+      "vocabulary": [
+        {
+          "english": "for whatever reason",
+          "mongolian": "ямар ч шалтгаантай юм бэ"
+        },
+        {
+          "english": "heart",
+          "mongolian": "зүрх"
+        }
+      ],
+      "grammar": [
+        {
+          "pattern": "Simple clause",
+          "explanation": "Энгийн ярианы өгүүлбэр; гол утгыг subject + verb бүтэц авч явна."
+        }
+      ]
+    },
+    {
+      "index": 108,
+      "start_srt": "00:10:38,480",
+      "end_srt": "00:10:42,913",
+      "start": 638.48,
+      "end": 642.913,
+      "english": "But you are just a small fry who'll be crushed\nin no time. That must have worried her a lot.",
+      "mongolian": "Гэхдээ чи дорхноо няцлагдах жижиг гар л байна. Тэр үүнд их санаа зовсон байх.",
+      "vocabulary": [
+        {
+          "english": "small fry",
+          "mongolian": "амархан дийлэгдэх жижиг гар"
+        },
+        {
+          "english": "in no time",
+          "mongolian": "дорхноо"
+        },
+        {
+          "english": "must have worried",
+          "mongolian": "санаа зовсон байх"
+        }
+      ],
+      "grammar": [
+        {
+          "pattern": "will + verb",
+          "explanation": "Ирээдүй, шууд шийдвэр эсвэл таамаг илэрхийлнэ."
+        }
+      ]
+    },
+    {
+      "index": 109,
+      "start_srt": "00:10:42,913",
+      "end_srt": "00:10:45,586",
+      "start": 642.913,
+      "end": 645.586,
+      "english": "Why did you strangle us?",
+      "mongolian": "Яагаад биднийг боосон юм?",
+      "vocabulary": [
+        {
+          "english": "Why did you strangle us?",
+          "mongolian": "Яагаад биднийг боосон юм?"
+        }
+      ],
+      "grammar": [
+        {
+          "pattern": "Wh-question",
+          "explanation": "Асуух үгээр эхэлсэн мэдээлэл нэхсэн асуулт."
+        }
+      ]
+    },
+    {
+      "index": 110,
+      "start_srt": "00:10:46,060",
+      "end_srt": "00:10:48,752",
+      "start": 646.06,
+      "end": 648.752,
+      "english": "I've trained humans before.",
+      "mongolian": "Би өмнө нь хүмүүс сургаж байсан.",
+      "vocabulary": [
+        {
+          "english": "humans",
+          "mongolian": "хүмүүс"
+        }
+      ],
+      "grammar": [
+        {
+          "pattern": "Present perfect",
+          "explanation": "Өнгөрсөн үйл явдал одоотой холбоотой хэвээр байгааг илэрхийлнэ."
+        }
+      ]
+    },
+    {
+      "index": 111,
+      "start_srt": "00:10:48,752",
+      "end_srt": "00:10:52,440",
+      "start": 648.752,
+      "end": 652.44,
+      "english": "But it's my first time with you devils.",
+      "mongolian": "Гэхдээ та хоёр шиг чөтгөрүүдийг сургаж байгаа нь анхны удаа.",
+      "vocabulary": [
+        {
+          "english": "first time",
+          "mongolian": "анхны удаа"
+        },
+        {
+          "english": "devils",
+          "mongolian": "чөтгөрүүд"
+        }
+      ],
+      "grammar": [
+        {
+          "pattern": "Simple clause",
+          "explanation": "Энгийн ярианы өгүүлбэр; гол утгыг subject + verb бүтэц авч явна."
+        }
+      ]
+    },
+    {
+      "index": 112,
+      "start_srt": "00:10:52,440",
+      "end_srt": "00:10:55,509",
+      "start": 652.44,
+      "end": 655.509,
+      "english": "The drunk me was thinking\nabout what to do.",
+      "mongolian": "Согтуу би яахаа бодож байсан юм.",
+      "vocabulary": [
+        {
+          "english": "drunk",
+          "mongolian": "согтуу"
+        }
+      ],
+      "grammar": [
+        {
+          "pattern": "Past simple",
+          "explanation": "Өнгөрсөнд болсон, дууссан үйл явдлыг хэлнэ."
+        }
+      ]
+    },
+    {
+      "index": 113,
+      "start_srt": "00:10:56,020",
+      "end_srt": "00:10:57,511",
+      "start": 656.02,
+      "end": 657.511,
+      "english": "Then...",
+      "mongolian": "Тэгээд...",
+      "vocabulary": [
+        {
+          "english": "Then...",
+          "mongolian": "Тэгээд..."
+        }
+      ],
+      "grammar": [
+        {
+          "pattern": "Spoken fragment",
+          "explanation": "Ярианд бүтэн өгүүлбэрийн зарим хэсгийг орхиж, утгыг нөхцөлөөс ойлгуулсан хэлбэр."
+        }
+      ]
+    },
+    {
+      "index": 114,
+      "start_srt": "00:10:57,511",
+      "end_srt": "00:11:01,765",
+      "start": 657.511,
+      "end": 661.765,
+      "english": "An idea came to me.",
+      "mongolian": "Нэг санаа төрсөн.",
+      "vocabulary": [
+        {
+          "english": "an idea came to me",
+          "mongolian": "нэг санаа төрсөн"
+        }
+      ],
+      "grammar": [
+        {
+          "pattern": "Past simple",
+          "explanation": "Өнгөрсөнд болсон, дууссан үйл явдлыг хэлнэ."
+        }
+      ]
+    },
+    {
+      "index": 115,
+      "start_srt": "00:11:01,765",
+      "end_srt": "00:11:04,650",
+      "start": 661.765,
+      "end": 664.65,
+      "english": "I'm the strongest devil hunter.",
+      "mongolian": "Би хамгийн хүчтэй чөтгөрийн ангууч.",
+      "vocabulary": [
+        {
+          "english": "strongest",
+          "mongolian": "хамгийн хүчтэй"
+        },
+        {
+          "english": "devil hunter",
+          "mongolian": "чөтгөрийн ангууч"
+        },
+        {
+          "english": "hunter",
+          "mongolian": "ангууч"
+        }
+      ],
+      "grammar": [
+        {
+          "pattern": "Simple clause",
+          "explanation": "Энгийн ярианы өгүүлбэр; гол утгыг subject + verb бүтэц авч явна."
+        }
+      ]
+    },
+    {
+      "index": 116,
+      "start_srt": "00:11:04,650",
+      "end_srt": "00:11:09,023",
+      "start": 664.65,
+      "end": 669.023,
+      "english": "So the devil who can defeat me\nwould be the strongest, too.",
+      "mongolian": "Тэгэхээр намайг ялж чадах чөтгөр мөн хамгийн хүчтэй байх ёстой.",
+      "vocabulary": [
+        {
+          "english": "who can defeat me",
+          "mongolian": "намайг ялж чадах"
+        },
+        {
+          "english": "would be",
+          "mongolian": "... байх байсан / байх ёстой"
+        }
+      ],
+      "grammar": [
+        {
+          "pattern": "would + verb",
+          "explanation": "Таамаг, төсөөлөл эсвэл нөхцөлт утга илэрхийлнэ."
+        },
+        {
+          "pattern": "can + verb",
+          "explanation": "Чадвар эсвэл боломж илэрхийлнэ."
+        }
+      ]
+    },
+    {
+      "index": 117,
+      "start_srt": "00:11:09,023",
+      "end_srt": "00:11:12,526",
+      "start": 669.023,
+      "end": 672.526,
+      "english": "I'll keep hunting you two",
+      "mongolian": "Би та хоёрыг ангуучилсаар байна,",
+      "vocabulary": [
+        {
+          "english": "keep hunting",
+          "mongolian": "ангуучилсаар байх"
+        }
+      ],
+      "grammar": [
+        {
+          "pattern": "will + verb",
+          "explanation": "Ирээдүй, шууд шийдвэр эсвэл таамаг илэрхийлнэ."
+        },
+        {
+          "pattern": "keep + V-ing",
+          "explanation": "Үйлдлийг үргэлжлүүлэн хийх утгатай."
+        }
+      ]
+    },
+    {
+      "index": 118,
+      "start_srt": "00:11:12,526",
+      "end_srt": "00:11:15,480",
+      "start": 672.526,
+      "end": 675.48,
+      "english": "until you are able to defeat me.",
+      "mongolian": "намайг ялж чаддаг болох хүртэл.",
+      "vocabulary": [
+        {
+          "english": "able to",
+          "mongolian": "чаддаг / боломжтой"
+        }
+      ],
+      "grammar": [
+        {
+          "pattern": "Simple clause",
+          "explanation": "Энгийн ярианы өгүүлбэр; гол утгыг subject + verb бүтэц авч явна."
+        }
+      ]
+    },
+    {
+      "index": 119,
+      "start_srt": "00:11:17,770",
+      "end_srt": "00:11:20,060",
+      "start": 677.77,
+      "end": 680.06,
+      "english": "He's nuts!",
+      "mongolian": "Тэр галзуу юм!",
+      "vocabulary": [
+        {
+          "english": "He's nuts!",
+          "mongolian": "Тэр галзуу юм!"
+        }
+      ],
+      "grammar": [
+        {
+          "pattern": "Spoken fragment",
+          "explanation": "Ярианд бүтэн өгүүлбэрийн зарим хэсгийг орхиж, утгыг нөхцөлөөс ойлгуулсан хэлбэр."
+        }
+      ]
+    },
+    {
+      "index": 120,
+      "start_srt": "00:11:20,060",
+      "end_srt": "00:11:20,910",
+      "start": 680.06,
+      "end": 680.91,
+      "english": "Totally!",
+      "mongolian": "Яг үнэн!",
+      "vocabulary": [
+        {
+          "english": "Totally!",
+          "mongolian": "Яг үнэн!"
+        }
+      ],
+      "grammar": [
+        {
+          "pattern": "Spoken fragment",
+          "explanation": "Ярианд бүтэн өгүүлбэрийн зарим хэсгийг орхиж, утгыг нөхцөлөөс ойлгуулсан хэлбэр."
+        }
+      ]
+    },
+    {
+      "index": 121,
+      "start_srt": "00:11:23,480",
+      "end_srt": "00:11:25,414",
+      "start": 683.48,
+      "end": 685.414,
+      "english": "Let's try it again.",
+      "mongolian": "Дахиад оролдоод үзье.",
+      "vocabulary": [
+        {
+          "english": "try it again",
+          "mongolian": "дахиад оролдох"
+        }
+      ],
+      "grammar": [
+        {
+          "pattern": "Imperative",
+          "explanation": "Эзэн биеийг хэлэлгүй шууд тушаал/хүсэлт өгдөг бүтэц."
+        }
+      ]
+    },
+    {
+      "index": 122,
+      "start_srt": "00:11:25,414",
+      "end_srt": "00:11:26,900",
+      "start": 685.414,
+      "end": 686.9,
+      "english": "An old drunkard or not,",
+      "mongolian": "Хөгшин архичин байсан ч хамаагүй,",
+      "vocabulary": [
+        {
+          "english": "An old drunkard or not,",
+          "mongolian": "Хөгшин архичин байсан ч хамаагүй,"
+        }
+      ],
+      "grammar": [
+        {
+          "pattern": "Spoken fragment",
+          "explanation": "Ярианд бүтэн өгүүлбэрийн зарим хэсгийг орхиж, утгыг нөхцөлөөс ойлгуулсан хэлбэр."
+        }
+      ]
+    },
+    {
+      "index": 123,
+      "start_srt": "00:11:26,900",
+      "end_srt": "00:11:29,168",
+      "start": 686.9,
+      "end": 689.168,
+      "english": "we'll get arrested if we kill him.",
+      "mongolian": "бид түүнийг албал баривчлагдана.",
+      "vocabulary": [
+        {
+          "english": "get arrested",
+          "mongolian": "баривчлагдах"
+        }
+      ],
+      "grammar": [
+        {
+          "pattern": "if + clause",
+          "explanation": "Нөхцөл заана: “хэрэв ... бол”."
+        },
+        {
+          "pattern": "will + verb",
+          "explanation": "Ирээдүй, шууд шийдвэр эсвэл таамаг илэрхийлнэ."
+        }
+      ]
+    },
+    {
+      "index": 124,
+      "start_srt": "00:11:29,168",
+      "end_srt": "00:11:30,586",
+      "start": 689.168,
+      "end": 690.586,
+      "english": "Denji.",
+      "mongolian": "Дэнжи.",
+      "vocabulary": [
+        {
+          "english": "Denji.",
+          "mongolian": "Дэнжи."
+        }
+      ],
+      "grammar": [
+        {
+          "pattern": "Spoken fragment",
+          "explanation": "Ярианд бүтэн өгүүлбэрийн зарим хэсгийг орхиж, утгыг нөхцөлөөс ойлгуулсан хэлбэр."
+        }
+      ]
+    },
+    {
+      "index": 125,
+      "start_srt": "00:12:08,332",
+      "end_srt": "00:12:11,085",
+      "start": 728.332,
+      "end": 731.085,
+      "english": "The boy's immortal.",
+      "mongolian": "Тэр хүү үхэшгүй.",
+      "vocabulary": [
+        {
+          "english": "immortal",
+          "mongolian": "үхэшгүй"
+        }
+      ],
+      "grammar": [
+        {
+          "pattern": "Spoken fragment",
+          "explanation": "Ярианд бүтэн өгүүлбэрийн зарим хэсгийг орхиж, утгыг нөхцөлөөс ойлгуулсан хэлбэр."
+        }
+      ]
+    },
+    {
+      "index": 126,
+      "start_srt": "00:12:11,085",
+      "end_srt": "00:12:13,650",
+      "start": 731.085,
+      "end": 733.65,
+      "english": "The fiend's semi-immortal.",
+      "mongolian": "Тэр чөтгөрт эзэмдүүлсэн хүн хагас үхэшгүй.",
+      "vocabulary": [
+        {
+          "english": "fiend",
+          "mongolian": "чөтгөрт эзэмдүүлсэн хүн"
+        },
+        {
+          "english": "immortal",
+          "mongolian": "үхэшгүй"
+        }
+      ],
+      "grammar": [
+        {
+          "pattern": "Spoken fragment",
+          "explanation": "Ярианд бүтэн өгүүлбэрийн зарим хэсгийг орхиж, утгыг нөхцөлөөс ойлгуулсан хэлбэр."
+        }
+      ]
+    },
+    {
+      "index": 127,
+      "start_srt": "00:12:14,213",
+      "end_srt": "00:12:18,842",
+      "start": 734.213,
+      "end": 738.842,
+      "english": "And all you think about is\nto bash someone's head in.",
+      "mongolian": "Та хоёрын боддог ганц зүйл нь хэн нэгний толгойг бяц цохих.",
+      "vocabulary": [
+        {
+          "english": "And all you think about is to bash someone's head in.",
+          "mongolian": "Та хоёрын боддог ганц зүйл нь хэн нэгний толгойг бяц цохих."
+        }
+      ],
+      "grammar": [
+        {
+          "pattern": "Simple clause",
+          "explanation": "Энгийн ярианы өгүүлбэр; гол утгыг subject + verb бүтэц авч явна."
+        }
+      ]
+    },
+    {
+      "index": 128,
+      "start_srt": "00:12:18,842",
+      "end_srt": "00:12:21,070",
+      "start": 738.842,
+      "end": 741.07,
+      "english": "Neither of you have human rights.",
+      "mongolian": "Та хоёрын хэнд ч хүний эрх байхгүй.",
+      "vocabulary": [
+        {
+          "english": "human rights",
+          "mongolian": "хүний эрх"
+        }
+      ],
+      "grammar": [
+        {
+          "pattern": "neither of + plural",
+          "explanation": "“Аль аль нь ... биш” гэсэн сөрөг утга."
+        }
+      ]
+    },
+    {
+      "index": 129,
+      "start_srt": "00:12:22,150",
+      "end_srt": "00:12:26,650",
+      "start": 742.15,
+      "end": 746.65,
+      "english": "Ever since I was a kid, I was too strong\nand constantly broke my toys.",
+      "mongolian": "Би багаасаа хэт хүчтэй байсан болохоор тоглоомуудаа байнга эвддэг байсан.",
+      "vocabulary": [
+        {
+          "english": "ever since I was a kid",
+          "mongolian": "би багаасаа"
+        },
+        {
+          "english": "constantly broke",
+          "mongolian": "байнга эвддэг байсан"
+        }
+      ],
+      "grammar": [
+        {
+          "pattern": "too + adjective/adverb",
+          "explanation": "“Хэтэрхий ...” гэсэн хэмжээнээс давсан утга."
+        },
+        {
+          "pattern": "ever since + past point",
+          "explanation": "Өнгөрсөн нэг үеэс одоо хүртэл үргэлжилсэн утга."
+        }
+      ]
+    },
+    {
+      "index": 130,
+      "start_srt": "00:12:27,600",
+      "end_srt": "00:12:30,520",
+      "start": 747.6,
+      "end": 750.52,
+      "english": "I've always wanted toys\nthat won't break.",
+      "mongolian": "Эвдэрдэггүй тоглоомтой болохыг би үргэлж хүсдэг байсан.",
+      "vocabulary": [
+        {
+          "english": "toys",
+          "mongolian": "тоглоомууд"
+        }
+      ],
+      "grammar": [
+        {
+          "pattern": "Present perfect",
+          "explanation": "Өнгөрсөн үйл явдал одоотой холбоотой хэвээр байгааг илэрхийлнэ."
+        }
+      ]
+    },
+    {
+      "index": 131,
+      "start_srt": "00:12:31,230",
+      "end_srt": "00:12:36,986",
+      "start": 751.23,
+      "end": 756.986,
+      "english": "I'll turn you into the best.",
+      "mongolian": "Би та хоёрыг хамгийн шилдэг болгоно.",
+      "vocabulary": [
+        {
+          "english": "I'll turn you into the best.",
+          "mongolian": "Би та хоёрыг хамгийн шилдэг болгоно."
+        }
+      ],
+      "grammar": [
+        {
+          "pattern": "will + verb",
+          "explanation": "Ирээдүй, шууд шийдвэр эсвэл таамаг илэрхийлнэ."
+        }
+      ]
+    },
+    {
+      "index": 132,
+      "start_srt": "00:12:43,242",
+      "end_srt": "00:12:44,690",
+      "start": 763.242,
+      "end": 764.69,
+      "english": "Kon.",
+      "mongolian": "Кон.",
+      "vocabulary": [
+        {
+          "english": "Kon.",
+          "mongolian": "Кон."
+        }
+      ],
+      "grammar": [
+        {
+          "pattern": "Spoken fragment",
+          "explanation": "Ярианд бүтэн өгүүлбэрийн зарим хэсгийг орхиж, утгыг нөхцөлөөс ойлгуулсан хэлбэр."
+        }
+      ]
+    },
+    {
+      "index": 133,
+      "start_srt": "00:12:51,000",
+      "end_srt": "00:12:53,627",
+      "start": 771.0,
+      "end": 773.627,
+      "english": "See? It won't come.",
+      "mongolian": "Харж байна уу? Ирэхгүй байна.",
+      "vocabulary": [
+        {
+          "english": "See? It won't come.",
+          "mongolian": "Харж байна уу? Ирэхгүй байна."
+        }
+      ],
+      "grammar": [
+        {
+          "pattern": "Spoken fragment",
+          "explanation": "Ярианд бүтэн өгүүлбэрийн зарим хэсгийг орхиж, утгыг нөхцөлөөс ойлгуулсан хэлбэр."
+        }
+      ]
+    },
+    {
+      "index": 134,
+      "start_srt": "00:12:53,627",
+      "end_srt": "00:12:56,980",
+      "start": 773.627,
+      "end": 776.98,
+      "english": "You abused the power\nand got on its bad side.",
+      "mongolian": "Чи түүний хүчийг хэтрүүлэн ашиглаад дургүйг нь хүргэчихсэн.",
+      "vocabulary": [
+        {
+          "english": "got on its bad side",
+          "mongolian": "дургүйг нь хүргэх"
+        }
+      ],
+      "grammar": [
+        {
+          "pattern": "Simple clause",
+          "explanation": "Энгийн ярианы өгүүлбэр; гол утгыг subject + verb бүтэц авч явна."
+        }
+      ]
+    },
+    {
+      "index": 135,
+      "start_srt": "00:12:56,980",
+      "end_srt": "00:13:00,100",
+      "start": 776.98,
+      "end": 780.1,
+      "english": "It probably won't ever\nlet you use it again.",
+      "mongolian": "Тэр чамд дахиж хэзээ ч хүчээ ашиглуулахгүй байх.",
+      "vocabulary": [
+        {
+          "english": "It probably won't ever let you use it again.",
+          "mongolian": "Тэр чамд дахиж хэзээ ч хүчээ ашиглуулахгүй байх."
+        }
+      ],
+      "grammar": [
+        {
+          "pattern": "won't ever + verb",
+          "explanation": "“Хэзээ ч ... хийхгүй байх” гэсэн хүчтэй ирээдүйн үгүйсгэл."
+        }
+      ]
+    },
+    {
+      "index": 136,
+      "start_srt": "00:13:00,634",
+      "end_srt": "00:13:04,350",
+      "start": 780.634,
+      "end": 784.35,
+      "english": "That sword is the Curse Devil, right?",
+      "mongolian": "Тэр сэлэм Хараалын Чөтгөр биз дээ?",
+      "vocabulary": [
+        {
+          "english": "sword",
+          "mongolian": "сэлэм"
+        },
+        {
+          "english": "curse",
+          "mongolian": "хараал"
+        }
+      ],
+      "grammar": [
+        {
+          "pattern": "Wh-question",
+          "explanation": "Асуух үгээр эхэлсэн мэдээлэл нэхсэн асуулт."
+        }
+      ]
+    },
+    {
+      "index": 137,
+      "start_srt": "00:13:04,350",
+      "end_srt": "00:13:06,640",
+      "start": 784.35,
+      "end": 786.64,
+      "english": "You can use it a few more times.",
+      "mongolian": "Чи түүнийг дахиад хэдэн удаа ашиглаж чадна.",
+      "vocabulary": [
+        {
+          "english": "a few more times",
+          "mongolian": "дахиад хэдэн удаа"
+        }
+      ],
+      "grammar": [
+        {
+          "pattern": "can + verb",
+          "explanation": "Чадвар эсвэл боломж илэрхийлнэ."
+        }
+      ]
+    },
+    {
+      "index": 138,
+      "start_srt": "00:13:07,600",
+      "end_srt": "00:13:10,019",
+      "start": 787.6,
+      "end": 790.019,
+      "english": "So this is what you do as advisors.",
+      "mongolian": "Зөвлөхүүд ингэж ажилладаг юм байна.",
+      "vocabulary": [
+        {
+          "english": "advisors",
+          "mongolian": "зөвлөхүүд"
+        }
+      ],
+      "grammar": [
+        {
+          "pattern": "Simple clause",
+          "explanation": "Энгийн ярианы өгүүлбэр; гол утгыг subject + verb бүтэц авч явна."
+        }
+      ]
+    },
+    {
+      "index": 139,
+      "start_srt": "00:13:10,019",
+      "end_srt": "00:13:12,521",
+      "start": 790.019,
+      "end": 792.521,
+      "english": "I'm glad you are so quick.",
+      "mongolian": "Чи ийм хурдан ойлгож байгаад баяртай байна.",
+      "vocabulary": [
+        {
+          "english": "I'm glad you are so quick.",
+          "mongolian": "Чи ийм хурдан ойлгож байгаад баяртай байна."
+        }
+      ],
+      "grammar": [
+        {
+          "pattern": "Simple clause",
+          "explanation": "Энгийн ярианы өгүүлбэр; гол утгыг subject + verb бүтэц авч явна."
+        }
+      ]
+    },
+    {
+      "index": 140,
+      "start_srt": "00:13:12,521",
+      "end_srt": "00:13:17,651",
+      "start": 792.521,
+      "end": 797.651,
+      "english": "We're here to do career coaching for\nthe humans in the special division.",
+      "mongolian": "Бид тусгай хэлтсийн хүмүүст ажлын чиглэлийн зөвлөгөө өгөхөөр энд ирсэн.",
+      "vocabulary": [
+        {
+          "english": "career coaching",
+          "mongolian": "ажлын чиглэлийн зөвлөгөө"
+        },
+        {
+          "english": "humans",
+          "mongolian": "хүмүүс"
+        }
+      ],
+      "grammar": [
+        {
+          "pattern": "Simple clause",
+          "explanation": "Энгийн ярианы өгүүлбэр; гол утгыг subject + verb бүтэц авч явна."
+        }
+      ]
+    },
+    {
+      "index": 141,
+      "start_srt": "00:13:17,651",
+      "end_srt": "00:13:19,520",
+      "start": 797.651,
+      "end": 799.52,
+      "english": "It may sound inappropriate,",
+      "mongolian": "Энэ зохисгүй сонсогдож магадгүй,",
+      "vocabulary": [
+        {
+          "english": "sound inappropriate",
+          "mongolian": "зохисгүй сонсогдох"
+        }
+      ],
+      "grammar": [
+        {
+          "pattern": "Spoken fragment",
+          "explanation": "Ярианд бүтэн өгүүлбэрийн зарим хэсгийг орхиж, утгыг нөхцөлөөс ойлгуулсан хэлбэр."
+        }
+      ]
+    },
+    {
+      "index": 142,
+      "start_srt": "00:13:19,520",
+      "end_srt": "00:13:22,406",
+      "start": 799.52,
+      "end": 802.406,
+      "english": "but don't you think it's time\nto quit after the incident?",
+      "mongolian": "гэхдээ тэр явдлын дараа ажлаасаа гарах цаг болсон гэж бодохгүй байна уу?",
+      "vocabulary": [
+        {
+          "english": "don't you think it's time to quit?",
+          "mongolian": "гарах цаг болсон гэж бодохгүй байна уу?"
+        }
+      ],
+      "grammar": [
+        {
+          "pattern": "Wh-question",
+          "explanation": "Асуух үгээр эхэлсэн мэдээлэл нэхсэн асуулт."
+        }
+      ]
+    },
+    {
+      "index": 143,
+      "start_srt": "00:13:22,406",
+      "end_srt": "00:13:26,400",
+      "start": 802.406,
+      "end": 806.4,
+      "english": "In fact, someone from\nyour division did leave.",
+      "mongolian": "Үнэндээ танай хэлтсээс нэг хүн гарсан.",
+      "vocabulary": [
+        {
+          "english": "in fact",
+          "mongolian": "үнэндээ"
+        }
+      ],
+      "grammar": [
+        {
+          "pattern": "Past simple",
+          "explanation": "Өнгөрсөнд болсон, дууссан үйл явдлыг хэлнэ."
+        }
+      ]
+    },
+    {
+      "index": 144,
+      "start_srt": "00:13:26,910",
+      "end_srt": "00:13:29,310",
+      "start": 806.91,
+      "end": 809.31,
+      "english": "It's okay if you want to\ncarry on with this job.",
+      "mongolian": "Хэрэв хүсвэл энэ ажлаа үргэлжлүүлж болно.",
+      "vocabulary": [
+        {
+          "english": "carry on",
+          "mongolian": "үргэлжлүүлэх"
+        }
+      ],
+      "grammar": [
+        {
+          "pattern": "if + clause",
+          "explanation": "Нөхцөл заана: “хэрэв ... бол”."
+        },
+        {
+          "pattern": "want to + verb",
+          "explanation": "Хүсэл илэрхийлнэ: “... хийхийг хүсэх”."
+        }
+      ]
+    },
+    {
+      "index": 145,
+      "start_srt": "00:13:29,310",
+      "end_srt": "00:13:31,900",
+      "start": 809.31,
+      "end": 811.9,
+      "english": "But we need you to be\nsufficiently prepared.",
+      "mongolian": "Гэхдээ та хангалттай бэлтгэлтэй байх хэрэгтэй.",
+      "vocabulary": [
+        {
+          "english": "sufficiently prepared",
+          "mongolian": "хангалттай бэлтгэлтэй"
+        },
+        {
+          "english": "prepared",
+          "mongolian": "бэлтгэлтэй"
+        }
+      ],
+      "grammar": [
+        {
+          "pattern": "Simple clause",
+          "explanation": "Энгийн ярианы өгүүлбэр; гол утгыг subject + verb бүтэц авч явна."
+        }
+      ]
+    },
+    {
+      "index": 146,
+      "start_srt": "00:13:32,690",
+      "end_srt": "00:13:33,792",
+      "start": 812.69,
+      "end": 813.792,
+      "english": "Prepared?",
+      "mongolian": "Бэлтгэлтэй?",
+      "vocabulary": [
+        {
+          "english": "prepared",
+          "mongolian": "бэлтгэлтэй"
+        }
+      ],
+      "grammar": [
+        {
+          "pattern": "Wh-question",
+          "explanation": "Асуух үгээр эхэлсэн мэдээлэл нэхсэн асуулт."
+        }
+      ]
+    },
+    {
+      "index": 147,
+      "start_srt": "00:13:33,792",
+      "end_srt": "00:13:36,170",
+      "start": 813.792,
+      "end": 816.17,
+      "english": "Yes. Prepared.",
+      "mongolian": "Тийм. Бэлтгэлтэй.",
+      "vocabulary": [
+        {
+          "english": "prepared",
+          "mongolian": "бэлтгэлтэй"
+        }
+      ],
+      "grammar": [
+        {
+          "pattern": "Spoken fragment",
+          "explanation": "Ярианд бүтэн өгүүлбэрийн зарим хэсгийг орхиж, утгыг нөхцөлөөс ойлгуулсан хэлбэр."
+        }
+      ]
+    },
+    {
+      "index": 148,
+      "start_srt": "00:13:36,170",
+      "end_srt": "00:13:39,900",
+      "start": 816.17,
+      "end": 819.9,
+      "english": "If you are staying, you need to make\na contract with a stronger devil",
+      "mongolian": "Хэрэв үлдэх гэж байгаа бол илүү хүчтэй чөтгөртэй гэрээ хийх хэрэгтэй,",
+      "vocabulary": [
+        {
+          "english": "make a contract with",
+          "mongolian": "...-тай гэрээ байгуулах"
+        },
+        {
+          "english": "a stronger devil",
+          "mongolian": "илүү хүчтэй чөтгөр"
+        }
+      ],
+      "grammar": [
+        {
+          "pattern": "if + clause",
+          "explanation": "Нөхцөл заана: “хэрэв ... бол”."
+        },
+        {
+          "pattern": "need to + verb",
+          "explanation": "“... хийх хэрэгтэй” гэсэн шаардлага."
+        }
+      ]
+    },
+    {
+      "index": 149,
+      "start_srt": "00:13:39,900",
+      "end_srt": "00:13:43,052",
+      "start": 819.9,
+      "end": 823.052,
+      "english": "to contribute to the special division.",
+      "mongolian": "тусгай хэлтэст хувь нэмэр оруулахын тулд.",
+      "vocabulary": [
+        {
+          "english": "contribute to",
+          "mongolian": "...-д хувь нэмэр оруулах"
+        }
+      ],
+      "grammar": [
+        {
+          "pattern": "Simple clause",
+          "explanation": "Энгийн ярианы өгүүлбэр; гол утгыг subject + verb бүтэц авч явна."
+        }
+      ]
+    },
+    {
+      "index": 150,
+      "start_srt": "00:13:43,560",
+      "end_srt": "00:13:46,940",
+      "start": 823.56,
+      "end": 826.94,
+      "english": "Will you quit and enjoy\nthe life you have left?",
+      "mongolian": "Чи ажлаасаа гараад үлдсэн амьдралаа эдлэх үү?",
+      "vocabulary": [
+        {
+          "english": "the life you have left",
+          "mongolian": "чамд үлдсэн амьдрал"
+        }
+      ],
+      "grammar": [
+        {
+          "pattern": "will + verb",
+          "explanation": "Ирээдүй, шууд шийдвэр эсвэл таамаг илэрхийлнэ."
+        },
+        {
+          "pattern": "Yes/No question",
+          "explanation": "Туслах үйл үгийг өгүүлбэрийн эхэнд тавьж тийм/үгүй асуулт үүсгэнэ."
+        }
+      ]
+    },
+    {
+      "index": 151,
+      "start_srt": "00:13:46,940",
+      "end_srt": "00:13:49,600",
+      "start": 826.94,
+      "end": 829.6,
+      "english": "Or will you stay here in this hell?",
+      "mongolian": "Эсвэл энэ тамд үлдэх үү?",
+      "vocabulary": [
+        {
+          "english": "hell",
+          "mongolian": "там"
+        }
+      ],
+      "grammar": [
+        {
+          "pattern": "will + verb",
+          "explanation": "Ирээдүй, шууд шийдвэр эсвэл таамаг илэрхийлнэ."
+        },
+        {
+          "pattern": "Wh-question",
+          "explanation": "Асуух үгээр эхэлсэн мэдээлэл нэхсэн асуулт."
+        }
+      ]
+    },
+    {
+      "index": 152,
+      "start_srt": "00:13:52,020",
+      "end_srt": "00:13:54,063",
+      "start": 832.02,
+      "end": 834.063,
+      "english": "The one who killed my family...",
+      "mongolian": "Миний гэр бүлийг алсан этгээд...",
+      "vocabulary": [
+        {
+          "english": "The one who killed my family...",
+          "mongolian": "Миний гэр бүлийг алсан этгээд..."
+        }
+      ],
+      "grammar": [
+        {
+          "pattern": "the one who + clause",
+          "explanation": "“... хийсэн хүн/этгээд” гэж тодорхойлно."
+        }
+      ]
+    },
+    {
+      "index": 153,
+      "start_srt": "00:13:54,063",
+      "end_srt": "00:13:57,650",
+      "start": 834.063,
+      "end": 837.65,
+      "english": "and the one who killed my\nteammate are both alive.",
+      "mongolian": "бас миний багийн хүнийг алсан этгээд хоёулаа амьд байгаа.",
+      "vocabulary": [
+        {
+          "english": "teammate",
+          "mongolian": "багийн хамтрагч"
+        }
+      ],
+      "grammar": [
+        {
+          "pattern": "the one who + clause",
+          "explanation": "“... хийсэн хүн/этгээд” гэж тодорхойлно."
+        }
+      ]
+    },
+    {
+      "index": 154,
+      "start_srt": "00:13:59,690",
+      "end_srt": "00:14:01,940",
+      "start": 839.69,
+      "end": 841.94,
+      "english": "How could I quit?",
+      "mongolian": "Би яаж ажлаасаа гарч чадах юм бэ?",
+      "vocabulary": [
+        {
+          "english": "How could I quit?",
+          "mongolian": "Би яаж гарч чадах юм бэ?"
+        }
+      ],
+      "grammar": [
+        {
+          "pattern": "Wh-question",
+          "explanation": "Асуух үгээр эхэлсэн мэдээлэл нэхсэн асуулт."
+        }
+      ]
+    },
+    {
+      "index": 155,
+      "start_srt": "00:14:05,199",
+      "end_srt": "00:14:08,077",
+      "start": 845.199,
+      "end": 848.077,
+      "english": "I see. Understood.",
+      "mongolian": "Ойлголоо.",
+      "vocabulary": [
+        {
+          "english": "I see. Understood.",
+          "mongolian": "Ойлголоо."
+        }
+      ],
+      "grammar": [
+        {
+          "pattern": "Spoken fragment",
+          "explanation": "Ярианд бүтэн өгүүлбэрийн зарим хэсгийг орхиж, утгыг нөхцөлөөс ойлгуулсан хэлбэр."
+        }
+      ]
+    },
+    {
+      "index": 156,
+      "start_srt": "00:14:09,578",
+      "end_srt": "00:14:12,770",
+      "start": 849.578,
+      "end": 852.77,
+      "english": "It's late. We're leaving for today.",
+      "mongolian": "Орой болжээ. Өнөөдөр ингээд явъя.",
+      "vocabulary": [
+        {
+          "english": "It's late. We're leaving for today.",
+          "mongolian": "Орой болжээ. Өнөөдөр ингээд явъя."
+        }
+      ],
+      "grammar": [
+        {
+          "pattern": "Simple clause",
+          "explanation": "Энгийн ярианы өгүүлбэр; гол утгыг subject + verb бүтэц авч явна."
+        }
+      ]
+    },
+    {
+      "index": 157,
+      "start_srt": "00:14:12,770",
+      "end_srt": "00:14:15,834",
+      "start": 852.77,
+      "end": 855.834,
+      "english": "We'll be back tomorrow\nwith the paperwork.",
+      "mongolian": "Маргааш бичиг баримттайгаа буцаж ирнэ.",
+      "vocabulary": [
+        {
+          "english": "paperwork",
+          "mongolian": "бичиг баримт"
+        }
+      ],
+      "grammar": [
+        {
+          "pattern": "will + verb",
+          "explanation": "Ирээдүй, шууд шийдвэр эсвэл таамаг илэрхийлнэ."
+        }
+      ]
+    },
+    {
+      "index": 158,
+      "start_srt": "00:14:18,350",
+      "end_srt": "00:14:21,576",
+      "start": 858.35,
+      "end": 861.576,
+      "english": "Looks like what our senior\nin Kyoto told us was true.",
+      "mongolian": "Киотогийн ахлах маань хэлсэн зүйл үнэн бололтой.",
+      "vocabulary": [
+        {
+          "english": "Looks like what our senior in Kyoto told us was true.",
+          "mongolian": "Киотогийн ахлах маань хэлсэн зүйл үнэн бололтой."
+        }
+      ],
+      "grammar": [
+        {
+          "pattern": "Past simple",
+          "explanation": "Өнгөрсөнд болсон, дууссан үйл явдлыг хэлнэ."
+        }
+      ]
+    },
+    {
+      "index": 159,
+      "start_srt": "00:14:22,958",
+      "end_srt": "00:14:26,526",
+      "start": 862.958,
+      "end": 866.526,
+      "english": "Nobody in the special division\nis in their right mind. Be careful.",
+      "mongolian": "Тусгай хэлтэст эрүүл ухаантай хүн нэг ч байхгүй. Болгоомжтой бай.",
+      "vocabulary": [
+        {
+          "english": "in their right mind",
+          "mongolian": "эрүүл ухаантай"
+        },
+        {
+          "english": "Be careful",
+          "mongolian": "болгоомжтой бай"
+        }
+      ],
+      "grammar": [
+        {
+          "pattern": "Simple clause",
+          "explanation": "Энгийн ярианы өгүүлбэр; гол утгыг subject + verb бүтэц авч явна."
+        }
+      ]
+    },
+    {
+      "index": 160,
+      "start_srt": "00:14:27,113",
+      "end_srt": "00:14:27,850",
+      "start": 867.113,
+      "end": 867.85,
+      "english": "They said.",
+      "mongolian": "...гэж хэлсэн.",
+      "vocabulary": [
+        {
+          "english": "They said.",
+          "mongolian": "...гэж хэлсэн."
+        }
+      ],
+      "grammar": [
+        {
+          "pattern": "Spoken fragment",
+          "explanation": "Ярианд бүтэн өгүүлбэрийн зарим хэсгийг орхиж, утгыг нөхцөлөөс ойлгуулсан хэлбэр."
+        }
+      ]
+    },
+    {
+      "index": 161,
+      "start_srt": "00:14:29,520",
+      "end_srt": "00:14:32,770",
+      "start": 869.52,
+      "end": 872.77,
+      "english": "You may want to take\nan objective look at yourself.",
+      "mongolian": "Өөрийгөө гаднаас нь бодитоор харж үзэхэд гэмгүй.",
+      "vocabulary": [
+        {
+          "english": "objective look",
+          "mongolian": "бодитоор, гаднаас нь харах"
+        }
+      ],
+      "grammar": [
+        {
+          "pattern": "want to + verb",
+          "explanation": "Хүсэл илэрхийлнэ: “... хийхийг хүсэх”."
+        }
+      ]
+    },
+    {
+      "index": 162,
+      "start_srt": "00:14:37,731",
+      "end_srt": "00:14:40,359",
+      "start": 877.731,
+      "end": 880.359,
+      "english": "There's a lady here to see you.",
+      "mongolian": "Тантай уулзахаар нэг эмэгтэй ирсэн байна.",
+      "vocabulary": [
+        {
+          "english": "There's a lady here to see you.",
+          "mongolian": "Тантай уулзахаар нэг эмэгтэй ирсэн байна."
+        }
+      ],
+      "grammar": [
+        {
+          "pattern": "Simple clause",
+          "explanation": "Энгийн ярианы өгүүлбэр; гол утгыг subject + verb бүтэц авч явна."
+        }
+      ]
+    },
+    {
+      "index": 163,
+      "start_srt": "00:14:41,270",
+      "end_srt": "00:14:42,940",
+      "start": 881.27,
+      "end": 882.94,
+      "english": "I'll leave you alone.",
+      "mongolian": "Та хоёрыг ганцааранг нь орхиё.",
+      "vocabulary": [
+        {
+          "english": "leave you",
+          "mongolian": "чамд үлдээх"
+        },
+        {
+          "english": "leave you alone",
+          "mongolian": "ганцааранг нь орхих"
+        }
+      ],
+      "grammar": [
+        {
+          "pattern": "will + verb",
+          "explanation": "Ирээдүй, шууд шийдвэр эсвэл таамаг илэрхийлнэ."
+        }
+      ]
+    },
+    {
+      "index": 164,
+      "start_srt": "00:15:11,100",
+      "end_srt": "00:15:12,730",
+      "start": 911.1,
+      "end": 912.73,
+      "english": "I'm going home to sleep.",
+      "mongolian": "Би гэртээ харьж унтлаа.",
+      "vocabulary": [
+        {
+          "english": "I'm going home to sleep.",
+          "mongolian": "Би гэртээ харьж унтлаа."
+        }
+      ],
+      "grammar": [
+        {
+          "pattern": "Simple clause",
+          "explanation": "Энгийн ярианы өгүүлбэр; гол утгыг subject + verb бүтэц авч явна."
+        }
+      ]
+    },
+    {
+      "index": 165,
+      "start_srt": "00:15:13,690",
+      "end_srt": "00:15:16,436",
+      "start": 913.69,
+      "end": 916.436,
+      "english": "I'll visit you at your place tomorrow.",
+      "mongolian": "Маргааш танайхаар очно.",
+      "vocabulary": [
+        {
+          "english": "at your place",
+          "mongolian": "танайхаар / чинийд"
+        }
+      ],
+      "grammar": [
+        {
+          "pattern": "will + verb",
+          "explanation": "Ирээдүй, шууд шийдвэр эсвэл таамаг илэрхийлнэ."
+        }
+      ]
+    },
+    {
+      "index": 166,
+      "start_srt": "00:15:45,966",
+      "end_srt": "00:15:48,560",
+      "start": 945.966,
+      "end": 948.56,
+      "english": "His brain broke again!",
+      "mongolian": "Түүний тархи дахиад эвдэрчихлээ!",
+      "vocabulary": [
+        {
+          "english": "brain",
+          "mongolian": "тархи"
+        }
+      ],
+      "grammar": [
+        {
+          "pattern": "Spoken fragment",
+          "explanation": "Ярианд бүтэн өгүүлбэрийн зарим хэсгийг орхиж, утгыг нөхцөлөөс ойлгуулсан хэлбэр."
+        }
+      ]
+    },
+    {
+      "index": 167,
+      "start_srt": "00:15:48,560",
+      "end_srt": "00:15:52,150",
+      "start": 948.56,
+      "end": 952.15,
+      "english": "Come back!",
+      "mongolian": "Буцаад ир!",
+      "vocabulary": [
+        {
+          "english": "Come back!",
+          "mongolian": "Буцаад ир!"
+        }
+      ],
+      "grammar": [
+        {
+          "pattern": "Imperative",
+          "explanation": "Эзэн биеийг хэлэлгүй шууд тушаал/хүсэлт өгдөг бүтэц."
+        }
+      ]
+    },
+    {
+      "index": 168,
+      "start_srt": "00:15:53,020",
+      "end_srt": "00:15:54,349",
+      "start": 953.02,
+      "end": 954.349,
+      "english": "Come back!",
+      "mongolian": "Буцаад ир!",
+      "vocabulary": [
+        {
+          "english": "Come back!",
+          "mongolian": "Буцаад ир!"
+        }
+      ],
+      "grammar": [
+        {
+          "pattern": "Imperative",
+          "explanation": "Эзэн биеийг хэлэлгүй шууд тушаал/хүсэлт өгдөг бүтэц."
+        }
+      ]
+    },
+    {
+      "index": 169,
+      "start_srt": "00:16:02,900",
+      "end_srt": "00:16:05,861",
+      "start": 962.9,
+      "end": 965.861,
+      "english": "How many times was I killed today?",
+      "mongolian": "Өнөөдөр би хэдэн удаа алагдсан бэ?",
+      "vocabulary": [
+        {
+          "english": "How many times",
+          "mongolian": "хэдэн удаа"
+        },
+        {
+          "english": "was I killed",
+          "mongolian": "би алагдсан"
+        }
+      ],
+      "grammar": [
+        {
+          "pattern": "How many + plural noun",
+          "explanation": "Тоолж болох зүйлийн тоог асууна: “хэдэн ...?”"
+        },
+        {
+          "pattern": "Wh-question",
+          "explanation": "Асуух үгээр эхэлсэн мэдээлэл нэхсэн асуулт."
+        }
+      ]
+    },
+    {
+      "index": 170,
+      "start_srt": "00:16:06,980",
+      "end_srt": "00:16:09,020",
+      "start": 966.98,
+      "end": 969.02,
+      "english": "At least 20.",
+      "mongolian": "Доод тал нь 20.",
+      "vocabulary": [
+        {
+          "english": "at least",
+          "mongolian": "доод тал нь"
+        }
+      ],
+      "grammar": [
+        {
+          "pattern": "Spoken fragment",
+          "explanation": "Ярианд бүтэн өгүүлбэрийн зарим хэсгийг орхиж, утгыг нөхцөлөөс ойлгуулсан хэлбэр."
+        }
+      ]
+    },
+    {
+      "index": 171,
+      "start_srt": "00:16:09,560",
+      "end_srt": "00:16:13,020",
+      "start": 969.56,
+      "end": 973.02,
+      "english": "I went unconscious when you died.",
+      "mongolian": "Чамайг үхэх болгонд би ухаан алдсан.",
+      "vocabulary": [
+        {
+          "english": "went unconscious",
+          "mongolian": "ухаан алдсан"
+        },
+        {
+          "english": "unconscious",
+          "mongolian": "ухаангүй"
+        }
+      ],
+      "grammar": [
+        {
+          "pattern": "Past simple",
+          "explanation": "Өнгөрсөнд болсон, дууссан үйл явдлыг хэлнэ."
+        }
+      ]
+    },
+    {
+      "index": 172,
+      "start_srt": "00:16:13,020",
+      "end_srt": "00:16:14,600",
+      "start": 973.02,
+      "end": 974.6,
+      "english": "So I'm not exactly sure.",
+      "mongolian": "Тиймээс яг таг мэдэхгүй байна.",
+      "vocabulary": [
+        {
+          "english": "exactly sure",
+          "mongolian": "яг таг итгэлтэй"
+        }
+      ],
+      "grammar": [
+        {
+          "pattern": "Simple clause",
+          "explanation": "Энгийн ярианы өгүүлбэр; гол утгыг subject + verb бүтэц авч явна."
+        }
+      ]
+    },
+    {
+      "index": 173,
+      "start_srt": "00:16:19,980",
+      "end_srt": "00:16:22,480",
+      "start": 979.98,
+      "end": 982.48,
+      "english": "That old man's so strong.",
+      "mongolian": "Тэр хөгшин үнэхээр хүчтэй юм.",
+      "vocabulary": [
+        {
+          "english": "That old man's so strong.",
+          "mongolian": "Тэр хөгшин үнэхээр хүчтэй юм."
+        }
+      ],
+      "grammar": [
+        {
+          "pattern": "Simple clause",
+          "explanation": "Энгийн ярианы өгүүлбэр; гол утгыг subject + verb бүтэц авч явна."
+        }
+      ]
+    },
+    {
+      "index": 174,
+      "start_srt": "00:16:22,480",
+      "end_srt": "00:16:26,100",
+      "start": 982.48,
+      "end": 986.1,
+      "english": "I won't be happy at all\nif I have to keep living like this.",
+      "mongolian": "Хэрэв ингэж амьдраад байвал би огт аз жаргалтай байхгүй.",
+      "vocabulary": [
+        {
+          "english": "keep living like this",
+          "mongolian": "ингэж амьдарсаар байх"
+        },
+        {
+          "english": "won't be happy at all",
+          "mongolian": "огт аз жаргалтай байхгүй"
+        }
+      ],
+      "grammar": [
+        {
+          "pattern": "if + clause",
+          "explanation": "Нөхцөл заана: “хэрэв ... бол”."
+        },
+        {
+          "pattern": "have to + verb",
+          "explanation": "Шаардлага, зайлшгүй байдлыг илэрхийлнэ."
+        }
+      ]
+    },
+    {
+      "index": 175,
+      "start_srt": "00:16:26,770",
+      "end_srt": "00:16:29,350",
+      "start": 986.77,
+      "end": 989.35,
+      "english": "I worked so hard to be happy.",
+      "mongolian": "Аз жаргалтай болохын тулд би маш их хичээсэн.",
+      "vocabulary": [
+        {
+          "english": "worked so hard",
+          "mongolian": "маш их хичээсэн"
+        },
+        {
+          "english": "happy",
+          "mongolian": "аз жаргалтай"
+        }
+      ],
+      "grammar": [
+        {
+          "pattern": "Simple clause",
+          "explanation": "Энгийн ярианы өгүүлбэр; гол утгыг subject + verb бүтэц авч явна."
+        }
+      ]
+    },
+    {
+      "index": 176,
+      "start_srt": "00:16:29,350",
+      "end_srt": "00:16:31,560",
+      "start": 989.35,
+      "end": 991.56,
+      "english": "And now I'm working so hard\nand unhappy? That's crap.",
+      "mongolian": "Одоо би ингэж их хичээгээд байхад аз жаргалгүй байна гэж үү? Ямар утгагүй юм бэ.",
+      "vocabulary": [
+        {
+          "english": "That's crap",
+          "mongolian": "Ямар утгагүй юм бэ / балай юм"
+        }
+      ],
+      "grammar": [
+        {
+          "pattern": "Simple clause",
+          "explanation": "Энгийн ярианы өгүүлбэр; гол утгыг subject + verb бүтэц авч явна."
+        }
+      ]
+    },
+    {
+      "index": 177,
+      "start_srt": "00:16:32,137",
+      "end_srt": "00:16:34,350",
+      "start": 992.137,
+      "end": 994.35,
+      "english": "Should we flee together?",
+      "mongolian": "Хоёулаа зугтах уу?",
+      "vocabulary": [
+        {
+          "english": "Should we flee together?",
+          "mongolian": "Хоёулаа зугтах уу?"
+        }
+      ],
+      "grammar": [
+        {
+          "pattern": "should + verb",
+          "explanation": "Зөвлөгөө, зохистой үйлдэл эсвэл хүлээлт илэрхийлнэ."
+        },
+        {
+          "pattern": "Yes/No question",
+          "explanation": "Туслах үйл үгийг өгүүлбэрийн эхэнд тавьж тийм/үгүй асуулт үүсгэнэ."
+        }
+      ]
+    },
+    {
+      "index": 178,
+      "start_srt": "00:16:34,350",
+      "end_srt": "00:16:37,190",
+      "start": 994.35,
+      "end": 997.19,
+      "english": "It'd be running away from\npublic safety if we did.",
+      "mongolian": "Хэрэв тэгвэл нийтийн аюулгүй байдлаас зугтсан хэрэг болно.",
+      "vocabulary": [
+        {
+          "english": "if we did",
+          "mongolian": "хэрэв тэгвэл"
+        },
+        {
+          "english": "running away from public safety",
+          "mongolian": "нийтийн аюулгүй байдлаас зугтах"
+        }
+      ],
+      "grammar": [
+        {
+          "pattern": "if + clause",
+          "explanation": "Нөхцөл заана: “хэрэв ... бол”."
+        }
+      ]
+    },
+    {
+      "index": 179,
+      "start_srt": "00:16:37,190",
+      "end_srt": "00:16:40,270",
+      "start": 997.19,
+      "end": 1000.27,
+      "english": "And then they'd do\neverything to hunt us.",
+      "mongolian": "Тэгээд тэд биднийг барихын тулд юу ч хийхээс буцахгүй.",
+      "vocabulary": [
+        {
+          "english": "do everything to hunt us",
+          "mongolian": "биднийг барихын тулд юу ч хийх"
+        }
+      ],
+      "grammar": [
+        {
+          "pattern": "Simple clause",
+          "explanation": "Энгийн ярианы өгүүлбэр; гол утгыг subject + verb бүтэц авч явна."
+        }
+      ]
+    },
+    {
+      "index": 180,
+      "start_srt": "00:16:49,655",
+      "end_srt": "00:16:52,310",
+      "start": 1009.655,
+      "end": 1012.31,
+      "english": "That drunk bastard!",
+      "mongolian": "Тэр согтуу новш!",
+      "vocabulary": [
+        {
+          "english": "drunk",
+          "mongolian": "согтуу"
+        },
+        {
+          "english": "bastard",
+          "mongolian": "новш"
+        }
+      ],
+      "grammar": [
+        {
+          "pattern": "Spoken fragment",
+          "explanation": "Ярианд бүтэн өгүүлбэрийн зарим хэсгийг орхиж, утгыг нөхцөлөөс ойлгуулсан хэлбэр."
+        }
+      ]
+    },
+    {
+      "index": 181,
+      "start_srt": "00:16:52,900",
+      "end_srt": "00:16:56,350",
+      "start": 1012.9,
+      "end": 1016.35,
+      "english": "He treated us like his toys!",
+      "mongolian": "Тэр биднийг тоглоом шигээ харьцлаа!",
+      "vocabulary": [
+        {
+          "english": "treated us like his toys",
+          "mongolian": "биднийг тоглоом шигээ харьцсан"
+        }
+      ],
+      "grammar": [
+        {
+          "pattern": "Simple clause",
+          "explanation": "Энгийн ярианы өгүүлбэр; гол утгыг subject + verb бүтэц авч явна."
+        }
+      ]
+    },
+    {
+      "index": 182,
+      "start_srt": "00:16:56,350",
+      "end_srt": "00:16:58,747",
+      "start": 1016.35,
+      "end": 1018.747,
+      "english": "I'm starting to get really mad!",
+      "mongolian": "Би бүр үнэхээр уурлаж эхэллээ!",
+      "vocabulary": [
+        {
+          "english": "get really mad",
+          "mongolian": "үнэхээр уурлах"
+        }
+      ],
+      "grammar": [
+        {
+          "pattern": "Simple clause",
+          "explanation": "Энгийн ярианы өгүүлбэр; гол утгыг subject + verb бүтэц авч явна."
+        }
+      ]
+    },
+    {
+      "index": 183,
+      "start_srt": "00:16:58,747",
+      "end_srt": "00:16:59,790",
+      "start": 1018.747,
+      "end": 1019.79,
+      "english": "I got it!",
+      "mongolian": "Ойлголоо!",
+      "vocabulary": [
+        {
+          "english": "I got it!",
+          "mongolian": "Ойлголоо!"
+        }
+      ],
+      "grammar": [
+        {
+          "pattern": "Spoken fragment",
+          "explanation": "Ярианд бүтэн өгүүлбэрийн зарим хэсгийг орхиж, утгыг нөхцөлөөс ойлгуулсан хэлбэр."
+        }
+      ]
+    },
+    {
+      "index": 184,
+      "start_srt": "00:17:00,730",
+      "end_srt": "00:17:01,600",
+      "start": 1020.73,
+      "end": 1021.6,
+      "english": "Got what?",
+      "mongolian": "Юуг?",
+      "vocabulary": [
+        {
+          "english": "Got what?",
+          "mongolian": "Юуг?"
+        }
+      ],
+      "grammar": [
+        {
+          "pattern": "Wh-question",
+          "explanation": "Асуух үгээр эхэлсэн мэдээлэл нэхсэн асуулт."
+        }
+      ]
+    },
+    {
+      "index": 185,
+      "start_srt": "00:17:01,600",
+      "end_srt": "00:17:04,020",
+      "start": 1021.6,
+      "end": 1024.02,
+      "english": "A way to defeat him!",
+      "mongolian": "Түүнийг ялах арга!",
+      "vocabulary": [
+        {
+          "english": "a way to defeat",
+          "mongolian": "ялах арга"
+        }
+      ],
+      "grammar": [
+        {
+          "pattern": "Simple clause",
+          "explanation": "Энгийн ярианы өгүүлбэр; гол утгыг subject + verb бүтэц авч явна."
+        }
+      ]
+    },
+    {
+      "index": 186,
+      "start_srt": "00:17:04,020",
+      "end_srt": "00:17:05,796",
+      "start": 1024.02,
+      "end": 1025.796,
+      "english": "He's very strong.",
+      "mongolian": "Тэр маш хүчтэй.",
+      "vocabulary": [
+        {
+          "english": "He's very strong.",
+          "mongolian": "Тэр маш хүчтэй."
+        }
+      ],
+      "grammar": [
+        {
+          "pattern": "Spoken fragment",
+          "explanation": "Ярианд бүтэн өгүүлбэрийн зарим хэсгийг орхиж, утгыг нөхцөлөөс ойлгуулсан хэлбэр."
+        }
+      ]
+    },
+    {
+      "index": 187,
+      "start_srt": "00:17:05,796",
+      "end_srt": "00:17:09,480",
+      "start": 1025.796,
+      "end": 1029.48,
+      "english": "But alcohol has rotted his brain!",
+      "mongolian": "Гэхдээ архи тархийг нь ялзруулчихсан!",
+      "vocabulary": [
+        {
+          "english": "alcohol has rotted his brain",
+          "mongolian": "архи тархийг нь ялзруулсан"
+        }
+      ],
+      "grammar": [
+        {
+          "pattern": "Simple clause",
+          "explanation": "Энгийн ярианы өгүүлбэр; гол утгыг subject + verb бүтэц авч явна."
+        }
+      ]
+    },
+    {
+      "index": 188,
+      "start_srt": "00:17:09,480",
+      "end_srt": "00:17:12,349",
+      "start": 1029.48,
+      "end": 1032.349,
+      "english": "We should fight him using our brains!",
+      "mongolian": "Бид тархиа ашиглаад түүнтэй тулалдах хэрэгтэй!",
+      "vocabulary": [
+        {
+          "english": "using our brains",
+          "mongolian": "тархиа ашиглан"
+        }
+      ],
+      "grammar": [
+        {
+          "pattern": "should + verb",
+          "explanation": "Зөвлөгөө, зохистой үйлдэл эсвэл хүлээлт илэрхийлнэ."
+        }
+      ]
+    },
+    {
+      "index": 189,
+      "start_srt": "00:17:13,020",
+      "end_srt": "00:17:14,554",
+      "start": 1033.02,
+      "end": 1034.554,
+      "english": "I see!",
+      "mongolian": "Аан, ойлголоо!",
+      "vocabulary": [
+        {
+          "english": "I see!",
+          "mongolian": "Аан, ойлголоо!"
+        }
+      ],
+      "grammar": [
+        {
+          "pattern": "Spoken fragment",
+          "explanation": "Ярианд бүтэн өгүүлбэрийн зарим хэсгийг орхиж, утгыг нөхцөлөөс ойлгуулсан хэлбэр."
+        }
+      ]
+    },
+    {
+      "index": 190,
+      "start_srt": "00:17:14,554",
+      "end_srt": "00:17:17,940",
+      "start": 1034.554,
+      "end": 1037.94,
+      "english": "I've been wanting to\ndo that lately, too!",
+      "mongolian": "Би ч бас сүүлийн үед тэгж хийхийг хүсээд байсан юм!",
+      "vocabulary": [
+        {
+          "english": "I've been wanting to do that lately, too!",
+          "mongolian": "Би ч бас сүүлийн үед тэгж хийхийг хүсээд байсан юм!"
+        }
+      ],
+      "grammar": [
+        {
+          "pattern": "Present perfect",
+          "explanation": "Өнгөрсөн үйл явдал одоотой холбоотой хэвээр байгааг илэрхийлнэ."
+        }
+      ]
+    },
+    {
+      "index": 191,
+      "start_srt": "00:17:17,940",
+      "end_srt": "00:17:22,311",
+      "start": 1037.94,
+      "end": 1042.311,
+      "english": "Like those smart characters in manga!",
+      "mongolian": "Манганы ухаантай дүрүүд шиг!",
+      "vocabulary": [
+        {
+          "english": "manga",
+          "mongolian": "манга"
+        }
+      ],
+      "grammar": [
+        {
+          "pattern": "Simple clause",
+          "explanation": "Энгийн ярианы өгүүлбэр; гол утгыг subject + verb бүтэц авч явна."
+        }
+      ]
+    },
+    {
+      "index": 192,
+      "start_srt": "00:17:22,311",
+      "end_srt": "00:17:24,770",
+      "start": 1042.311,
+      "end": 1044.77,
+      "english": "Let's kill him with our intellect!",
+      "mongolian": "Оюун ухаанаараа түүнийг алъя!",
+      "vocabulary": [
+        {
+          "english": "with our intellect",
+          "mongolian": "оюун ухаанаараа"
+        }
+      ],
+      "grammar": [
+        {
+          "pattern": "Imperative",
+          "explanation": "Эзэн биеийг хэлэлгүй шууд тушаал/хүсэлт өгдөг бүтэц."
+        }
+      ]
+    },
+    {
+      "index": 193,
+      "start_srt": "00:17:25,315",
+      "end_srt": "00:17:29,310",
+      "start": 1045.315,
+      "end": 1049.31,
+      "english": "I feel like I've gotten\nway smarter already!",
+      "mongolian": "Би аль хэдийн хамаагүй ухаантай болчихсон юм шиг санагдаж байна!",
+      "vocabulary": [
+        {
+          "english": "way smarter",
+          "mongolian": "хамаагүй ухаантай"
+        }
+      ],
+      "grammar": [
+        {
+          "pattern": "Present perfect",
+          "explanation": "Өнгөрсөн үйл явдал одоотой холбоотой хэвээр байгааг илэрхийлнэ."
+        }
+      ]
+    },
+    {
+      "index": 194,
+      "start_srt": "00:17:29,310",
+      "end_srt": "00:17:30,980",
+      "start": 1049.31,
+      "end": 1050.98,
+      "english": "You too?",
+      "mongolian": "Чи ч бас уу?",
+      "vocabulary": [
+        {
+          "english": "You too?",
+          "mongolian": "Чи ч бас уу?"
+        }
+      ],
+      "grammar": [
+        {
+          "pattern": "Wh-question",
+          "explanation": "Асуух үгээр эхэлсэн мэдээлэл нэхсэн асуулт."
+        }
+      ]
+    },
+    {
+      "index": 195,
+      "start_srt": "00:17:30,980",
+      "end_srt": "00:17:33,900",
+      "start": 1050.98,
+      "end": 1053.9,
+      "english": "I already have 100 ideas in my head!",
+      "mongolian": "Миний толгойд аль хэдийн 100 санаа байна!",
+      "vocabulary": [
+        {
+          "english": "I already have 100 ideas in my head!",
+          "mongolian": "Миний толгойд аль хэдийн 100 санаа байна!"
+        }
+      ],
+      "grammar": [
+        {
+          "pattern": "Simple clause",
+          "explanation": "Энгийн ярианы өгүүлбэр; гол утгыг subject + verb бүтэц авч явна."
+        }
+      ]
+    },
+    {
+      "index": 196,
+      "start_srt": "00:17:33,900",
+      "end_srt": "00:17:36,400",
+      "start": 1053.9,
+      "end": 1056.4,
+      "english": "With our level of intellect,",
+      "mongolian": "Бидний оюун ухааны түвшнээр бол,",
+      "vocabulary": [
+        {
+          "english": "intellect",
+          "mongolian": "оюун ухаан"
+        }
+      ],
+      "grammar": [
+        {
+          "pattern": "Spoken fragment",
+          "explanation": "Ярианд бүтэн өгүүлбэрийн зарим хэсгийг орхиж, утгыг нөхцөлөөс ойлгуулсан хэлбэр."
+        }
+      ]
+    },
+    {
+      "index": 197,
+      "start_srt": "00:17:36,400",
+      "end_srt": "00:17:38,900",
+      "start": 1056.4,
+      "end": 1058.9,
+      "english": "it'll be impossible to lose!",
+      "mongolian": "ялагдах боломжгүй!",
+      "vocabulary": [
+        {
+          "english": "it'll be impossible to lose",
+          "mongolian": "ялагдах боломжгүй болно"
+        }
+      ],
+      "grammar": [
+        {
+          "pattern": "will + verb",
+          "explanation": "Ирээдүй, шууд шийдвэр эсвэл таамаг илэрхийлнэ."
+        }
+      ]
+    },
+    {
+      "index": 198,
+      "start_srt": "00:17:38,900",
+      "end_srt": "00:17:41,450",
+      "start": 1058.9,
+      "end": 1061.45,
+      "english": "He'll be our toy this time!",
+      "mongolian": "Энэ удаа тэр бидний тоглоом болно!",
+      "vocabulary": [
+        {
+          "english": "He'll be our toy this time!",
+          "mongolian": "Энэ удаа тэр бидний тоглоом болно!"
+        }
+      ],
+      "grammar": [
+        {
+          "pattern": "will + verb",
+          "explanation": "Ирээдүй, шууд шийдвэр эсвэл таамаг илэрхийлнэ."
+        }
+      ]
+    },
+    {
+      "index": 199,
+      "start_srt": "00:17:45,520",
+      "end_srt": "00:17:47,900",
+      "start": 1065.52,
+      "end": 1067.9,
+      "english": "I think they live at...",
+      "mongolian": "Тэд ...-д амьдардаг байх...",
+      "vocabulary": [
+        {
+          "english": "I think they live at...",
+          "mongolian": "Тэд ...-д амьдардаг байх..."
+        }
+      ],
+      "grammar": [
+        {
+          "pattern": "Simple clause",
+          "explanation": "Энгийн ярианы өгүүлбэр; гол утгыг subject + verb бүтэц авч явна."
+        }
+      ]
+    },
+    {
+      "index": 200,
+      "start_srt": "00:17:49,256",
+      "end_srt": "00:17:51,400",
+      "start": 1069.256,
+      "end": 1071.4,
+      "english": "This scent of blood...",
+      "mongolian": "Энэ цусны үнэр...",
+      "vocabulary": [
+        {
+          "english": "scent of blood",
+          "mongolian": "цусны үнэр"
+        },
+        {
+          "english": "blood",
+          "mongolian": "цус"
+        }
+      ],
+      "grammar": [
+        {
+          "pattern": "Spoken fragment",
+          "explanation": "Ярианд бүтэн өгүүлбэрийн зарим хэсгийг орхиж, утгыг нөхцөлөөс ойлгуулсан хэлбэр."
+        }
+      ]
+    },
+    {
+      "index": 201,
+      "start_srt": "00:17:51,400",
+      "end_srt": "00:17:53,560",
+      "start": 1071.4,
+      "end": 1073.56,
+      "english": "That old drunkard is here.",
+      "mongolian": "Тэр хөгшин архичин энд байна.",
+      "vocabulary": [
+        {
+          "english": "That old drunkard is here.",
+          "mongolian": "Тэр хөгшин архичин энд байна."
+        }
+      ],
+      "grammar": [
+        {
+          "pattern": "Simple clause",
+          "explanation": "Энгийн ярианы өгүүлбэр; гол утгыг subject + verb бүтэц авч явна."
+        }
+      ]
+    },
+    {
+      "index": 202,
+      "start_srt": "00:17:53,560",
+      "end_srt": "00:17:57,389",
+      "start": 1073.56,
+      "end": 1077.389,
+      "english": "Anyone who ruins our daily life\nhas to die.",
+      "mongolian": "Бидний өдөр тутмын амьдралыг сүйтгэсэн хэн ч байсан үхэх ёстой.",
+      "vocabulary": [
+        {
+          "english": "daily life",
+          "mongolian": "өдөр тутмын амьдрал"
+        }
+      ],
+      "grammar": [
+        {
+          "pattern": "have to + verb",
+          "explanation": "Шаардлага, зайлшгүй байдлыг илэрхийлнэ."
+        }
+      ]
+    },
+    {
+      "index": 203,
+      "start_srt": "00:18:00,892",
+      "end_srt": "00:18:04,230",
+      "start": 1080.892,
+      "end": 1084.23,
+      "english": "Super smart operation! Commence!",
+      "mongolian": "Супер ухаант ажиллагаа! Эхэл!",
+      "vocabulary": [
+        {
+          "english": "operation",
+          "mongolian": "ажиллагаа"
+        }
+      ],
+      "grammar": [
+        {
+          "pattern": "Spoken fragment",
+          "explanation": "Ярианд бүтэн өгүүлбэрийн зарим хэсгийг орхиж, утгыг нөхцөлөөс ойлгуулсан хэлбэр."
+        }
+      ]
+    },
+    {
+      "index": 204,
+      "start_srt": "00:18:19,400",
+      "end_srt": "00:18:20,746",
+      "start": 1099.4,
+      "end": 1100.746,
+      "english": "A blood weapon?",
+      "mongolian": "Цусан зэвсэг үү?",
+      "vocabulary": [
+        {
+          "english": "blood",
+          "mongolian": "цус"
+        },
+        {
+          "english": "weapon",
+          "mongolian": "зэвсэг"
+        }
+      ],
+      "grammar": [
+        {
+          "pattern": "Wh-question",
+          "explanation": "Асуух үгээр эхэлсэн мэдээлэл нэхсэн асуулт."
+        }
+      ]
+    },
+    {
+      "index": 205,
+      "start_srt": "00:18:20,746",
+      "end_srt": "00:18:22,940",
+      "start": 1100.746,
+      "end": 1102.94,
+      "english": "They went straight for my head.",
+      "mongolian": "Тэд шууд миний толгой руу дайрлаа.",
+      "vocabulary": [
+        {
+          "english": "went straight for",
+          "mongolian": "шууд ... руу дайрах"
+        }
+      ],
+      "grammar": [
+        {
+          "pattern": "Past simple",
+          "explanation": "Өнгөрсөнд болсон, дууссан үйл явдлыг хэлнэ."
+        }
+      ]
+    },
+    {
+      "index": 206,
+      "start_srt": "00:18:24,400",
+      "end_srt": "00:18:26,310",
+      "start": 1104.4,
+      "end": 1106.31,
+      "english": "An ambush, huh?",
+      "mongolian": "Отолт уу?",
+      "vocabulary": [
+        {
+          "english": "ambush",
+          "mongolian": "отолт"
+        }
+      ],
+      "grammar": [
+        {
+          "pattern": "Wh-question",
+          "explanation": "Асуух үгээр эхэлсэн мэдээлэл нэхсэн асуулт."
+        }
+      ]
+    },
+    {
+      "index": 207,
+      "start_srt": "00:18:26,310",
+      "end_srt": "00:18:29,337",
+      "start": 1106.31,
+      "end": 1109.337,
+      "english": "The hunter is now the prey.",
+      "mongolian": "Ангууч одоо олз боллоо.",
+      "vocabulary": [
+        {
+          "english": "The hunter is now the prey",
+          "mongolian": "Ангууч одоо олз боллоо"
+        }
+      ],
+      "grammar": [
+        {
+          "pattern": "Simple clause",
+          "explanation": "Энгийн ярианы өгүүлбэр; гол утгыг subject + verb бүтэц авч явна."
+        }
+      ]
+    },
+    {
+      "index": 208,
+      "start_srt": "00:19:02,810",
+      "end_srt": "00:19:04,810",
+      "start": 1142.81,
+      "end": 1144.81,
+      "english": "Ow!",
+      "mongolian": "Өвдлөө!",
+      "vocabulary": [
+        {
+          "english": "Ow!",
+          "mongolian": "Өвдлөө!"
+        }
+      ],
+      "grammar": [
+        {
+          "pattern": "Spoken fragment",
+          "explanation": "Ярианд бүтэн өгүүлбэрийн зарим хэсгийг орхиж, утгыг нөхцөлөөс ойлгуулсан хэлбэр."
+        }
+      ]
+    },
+    {
+      "index": 209,
+      "start_srt": "00:19:06,100",
+      "end_srt": "00:19:08,400",
+      "start": 1146.1,
+      "end": 1148.4,
+      "english": "That was your best try yet.",
+      "mongolian": "Энэ удаагийнх чинь хамгийн сайн оролдлого байлаа.",
+      "vocabulary": [
+        {
+          "english": "best try yet",
+          "mongolian": "одоогийн хамгийн сайн оролдлого"
+        }
+      ],
+      "grammar": [
+        {
+          "pattern": "Past simple",
+          "explanation": "Өнгөрсөнд болсон, дууссан үйл явдлыг хэлнэ."
+        }
+      ]
+    },
+    {
+      "index": 210,
+      "start_srt": "00:19:09,020",
+      "end_srt": "00:19:12,190",
+      "start": 1149.02,
+      "end": 1152.19,
+      "english": "A prey will use its brain at\nthe moment of life or death.",
+      "mongolian": "Олз амь насны зааг дээр тархиа ашигладаг.",
+      "vocabulary": [
+        {
+          "english": "at the moment of life or death",
+          "mongolian": "амь насны зааг дээр"
+        }
+      ],
+      "grammar": [
+        {
+          "pattern": "will + verb",
+          "explanation": "Ирээдүй, шууд шийдвэр эсвэл таамаг илэрхийлнэ."
+        }
+      ]
+    },
+    {
+      "index": 211,
+      "start_srt": "00:19:12,839",
+      "end_srt": "00:19:15,150",
+      "start": 1152.839,
+      "end": 1155.15,
+      "english": "So use your brain to the fullest.",
+      "mongolian": "Тиймээс тархиа дээд хэмжээнд ашигла.",
+      "vocabulary": [
+        {
+          "english": "brain",
+          "mongolian": "тархи"
+        },
+        {
+          "english": "to the fullest",
+          "mongolian": "дээд хэмжээнд"
+        }
+      ],
+      "grammar": [
+        {
+          "pattern": "Simple clause",
+          "explanation": "Энгийн ярианы өгүүлбэр; гол утгыг subject + verb бүтэц авч явна."
+        }
+      ]
+    },
+    {
+      "index": 212,
+      "start_srt": "00:19:19,350",
+      "end_srt": "00:19:21,848",
+      "start": 1159.35,
+      "end": 1161.848,
+      "english": "There are two reasons\nyou failed this time.",
+      "mongolian": "Энэ удаа ялагдсан хоёр шалтгаан бий.",
+      "vocabulary": [
+        {
+          "english": "two reasons",
+          "mongolian": "хоёр шалтгаан"
+        }
+      ],
+      "grammar": [
+        {
+          "pattern": "Past simple",
+          "explanation": "Өнгөрсөнд болсон, дууссан үйл явдлыг хэлнэ."
+        }
+      ]
+    },
+    {
+      "index": 213,
+      "start_srt": "00:19:22,440",
+      "end_srt": "00:19:28,105",
+      "start": 1162.44,
+      "end": 1168.105,
+      "english": "One, Power uses too much blood fighting\nlike that and makes herself anemic.",
+      "mongolian": "Нэгдүгээрт, Пауэр ингэж тулалдахдаа хэт их цус хэрэглэж цус багадалттай болдог.",
+      "vocabulary": [
+        {
+          "english": "makes herself anemic",
+          "mongolian": "өөрийгөө цус багадалттай болгодог"
+        }
+      ],
+      "grammar": [
+        {
+          "pattern": "too + adjective/adverb",
+          "explanation": "“Хэтэрхий ...” гэсэн хэмжээнээс давсан утга."
+        }
+      ]
+    },
+    {
+      "index": 214,
+      "start_srt": "00:19:28,105",
+      "end_srt": "00:19:32,100",
+      "start": 1168.105,
+      "end": 1172.1,
+      "english": "Two, Denji failed to predict my attack.",
+      "mongolian": "Хоёрдугаарт, Дэнжи миний дайралтыг урьдчилан тааж чадсангүй.",
+      "vocabulary": [
+        {
+          "english": "predict my attack",
+          "mongolian": "миний дайралтыг урьдчилан таах"
+        },
+        {
+          "english": "attack",
+          "mongolian": "дайралт"
+        }
+      ],
+      "grammar": [
+        {
+          "pattern": "Past simple",
+          "explanation": "Өнгөрсөнд болсон, дууссан үйл явдлыг хэлнэ."
+        }
+      ]
+    },
+    {
+      "index": 215,
+      "start_srt": "00:19:33,610",
+      "end_srt": "00:19:36,480",
+      "start": 1173.61,
+      "end": 1176.48,
+      "english": "Nice try overall.\nWe're done for the day.",
+      "mongolian": "Ерөнхийдөө дажгүй оролдлого байлаа. Өнөөдөр ингээд дууслаа.",
+      "vocabulary": [
+        {
+          "english": "done for the day",
+          "mongolian": "өнөөдрийнх дууссан"
+        }
+      ],
+      "grammar": [
+        {
+          "pattern": "Simple clause",
+          "explanation": "Энгийн ярианы өгүүлбэр; гол утгыг subject + verb бүтэц авч явна."
+        }
+      ]
+    },
+    {
+      "index": 216,
+      "start_srt": "00:19:37,150",
+      "end_srt": "00:19:38,850",
+      "start": 1177.15,
+      "end": 1178.85,
+      "english": "I'm going for a drink.",
+      "mongolian": "Би архи уухаар явлаа.",
+      "vocabulary": [
+        {
+          "english": "I'm going for a drink.",
+          "mongolian": "Би архи уухаар явлаа."
+        }
+      ],
+      "grammar": [
+        {
+          "pattern": "Simple clause",
+          "explanation": "Энгийн ярианы өгүүлбэр; гол утгыг subject + verb бүтэц авч явна."
+        }
+      ]
+    },
+    {
+      "index": 217,
+      "start_srt": "00:19:41,560",
+      "end_srt": "00:19:42,850",
+      "start": 1181.56,
+      "end": 1182.85,
+      "english": "Power.",
+      "mongolian": "Пауэр.",
+      "vocabulary": [
+        {
+          "english": "Power.",
+          "mongolian": "Пауэр."
+        }
+      ],
+      "grammar": [
+        {
+          "pattern": "Spoken fragment",
+          "explanation": "Ярианд бүтэн өгүүлбэрийн зарим хэсгийг орхиж, утгыг нөхцөлөөс ойлгуулсан хэлбэр."
+        }
+      ]
+    },
+    {
+      "index": 218,
+      "start_srt": "00:19:44,230",
+      "end_srt": "00:19:45,850",
+      "start": 1184.23,
+      "end": 1185.85,
+      "english": "He said we're done for the day.",
+      "mongolian": "Тэр өнөөдрийнх дууссан гэсэн.",
+      "vocabulary": [
+        {
+          "english": "done for the day",
+          "mongolian": "өнөөдрийнх дууссан"
+        }
+      ],
+      "grammar": [
+        {
+          "pattern": "Past simple",
+          "explanation": "Өнгөрсөнд болсон, дууссан үйл явдлыг хэлнэ."
+        }
+      ]
+    },
+    {
+      "index": 219,
+      "start_srt": "00:19:46,560",
+      "end_srt": "00:19:48,375",
+      "start": 1186.56,
+      "end": 1188.375,
+      "english": "Lucky us...",
+      "mongolian": "Азаар...",
+      "vocabulary": [
+        {
+          "english": "Lucky us...",
+          "mongolian": "Азаар..."
+        }
+      ],
+      "grammar": [
+        {
+          "pattern": "Spoken fragment",
+          "explanation": "Ярианд бүтэн өгүүлбэрийн зарим хэсгийг орхиж, утгыг нөхцөлөөс ойлгуулсан хэлбэр."
+        }
+      ]
+    },
+    {
+      "index": 220,
+      "start_srt": "00:20:03,056",
+      "end_srt": "00:20:06,770",
+      "start": 1203.056,
+      "end": 1206.77,
+      "english": "A prey should never trust a hunter.",
+      "mongolian": "Олз хэзээ ч ангуучид итгэж болохгүй.",
+      "vocabulary": [
+        {
+          "english": "should never trust",
+          "mongolian": "хэзээ ч итгэж болохгүй"
+        }
+      ],
+      "grammar": [
+        {
+          "pattern": "should + verb",
+          "explanation": "Зөвлөгөө, зохистой үйлдэл эсвэл хүлээлт илэрхийлнэ."
+        }
+      ]
+    },
+    {
+      "index": 221,
+      "start_srt": "00:20:20,991",
+      "end_srt": "00:20:24,770",
+      "start": 1220.991,
+      "end": 1224.77,
+      "english": "Signing a contract with a strong devil",
+      "mongolian": "Хүчтэй чөтгөртэй гэрээ байгуулна гэдэг",
+      "vocabulary": [
+        {
+          "english": "signing a contract",
+          "mongolian": "гэрээ байгуулах"
+        },
+        {
+          "english": "contract",
+          "mongolian": "гэрээ"
+        }
+      ],
+      "grammar": [
+        {
+          "pattern": "Spoken fragment",
+          "explanation": "Ярианд бүтэн өгүүлбэрийн зарим хэсгийг орхиж, утгыг нөхцөлөөс ойлгуулсан хэлбэр."
+        }
+      ]
+    },
+    {
+      "index": 222,
+      "start_srt": "00:20:24,770",
+      "end_srt": "00:20:27,900",
+      "start": 1224.77,
+      "end": 1227.9,
+      "english": "means the contract\nwill probably be brutal.",
+      "mongolian": "тэр гэрээ маш хатуу байх магадлалтай гэсэн үг.",
+      "vocabulary": [
+        {
+          "english": "means the contract will probably be brutal",
+          "mongolian": "гэрээ маш хатуу байх магадлалтай гэсэн үг"
+        }
+      ],
+      "grammar": [
+        {
+          "pattern": "will + verb",
+          "explanation": "Ирээдүй, шууд шийдвэр эсвэл таамаг илэрхийлнэ."
+        },
+        {
+          "pattern": "X means Y",
+          "explanation": "Нэг зүйл ямар утгатай/үр дагавартайг тайлбарлана."
+        }
+      ]
+    },
+    {
+      "index": 223,
+      "start_srt": "00:20:28,900",
+      "end_srt": "00:20:32,940",
+      "start": 1228.9,
+      "end": 1232.94,
+      "english": "We are not doing it to torture you.",
+      "mongolian": "Бид чамайг зовоох гэж үүнийг хийж байгаа юм биш.",
+      "vocabulary": [
+        {
+          "english": "torture",
+          "mongolian": "зовоох / эрүүдэх"
+        }
+      ],
+      "grammar": [
+        {
+          "pattern": "Simple clause",
+          "explanation": "Энгийн ярианы өгүүлбэр; гол утгыг subject + verb бүтэц авч явна."
+        }
+      ]
+    },
+    {
+      "index": 224,
+      "start_srt": "00:20:33,480",
+      "end_srt": "00:20:35,480",
+      "start": 1233.48,
+      "end": 1235.48,
+      "english": "When you return to work,",
+      "mongolian": "Чи ажилдаа буцаж ороход,",
+      "vocabulary": [
+        {
+          "english": "When you return to work,",
+          "mongolian": "Чи ажилдаа буцаж ороход,"
+        }
+      ],
+      "grammar": [
+        {
+          "pattern": "Spoken fragment",
+          "explanation": "Ярианд бүтэн өгүүлбэрийн зарим хэсгийг орхиж, утгыг нөхцөлөөс ойлгуулсан хэлбэр."
+        }
+      ]
+    },
+    {
+      "index": 225,
+      "start_srt": "00:20:35,480",
+      "end_srt": "00:20:37,397",
+      "start": 1235.48,
+      "end": 1237.397,
+      "english": "you'll be plunging into the lion's cage.",
+      "mongolian": "арслангийн тор руу өөрөө орж байгаатай адил болно.",
+      "vocabulary": [
+        {
+          "english": "plunging into the lion's cage",
+          "mongolian": "арслангийн тор руу өөрөө орох"
+        }
+      ],
+      "grammar": [
+        {
+          "pattern": "will + verb",
+          "explanation": "Ирээдүй, шууд шийдвэр эсвэл таамаг илэрхийлнэ."
+        }
+      ]
+    },
+    {
+      "index": 226,
+      "start_srt": "00:20:38,230",
+      "end_srt": "00:20:40,363",
+      "start": 1238.23,
+      "end": 1240.363,
+      "english": "You'll need a weapon to defend yourself.",
+      "mongolian": "Өөрийгөө хамгаалах зэвсэг чамд хэрэгтэй.",
+      "vocabulary": [
+        {
+          "english": "weapon",
+          "mongolian": "зэвсэг"
+        },
+        {
+          "english": "defend yourself",
+          "mongolian": "өөрийгөө хамгаалах"
+        }
+      ],
+      "grammar": [
+        {
+          "pattern": "will + verb",
+          "explanation": "Ирээдүй, шууд шийдвэр эсвэл таамаг илэрхийлнэ."
+        }
+      ]
+    },
+    {
+      "index": 227,
+      "start_srt": "00:20:50,395",
+      "end_srt": "00:20:54,690",
+      "start": 1250.395,
+      "end": 1254.69,
+      "english": "This is where public safety\nlocks up the devils they captured.",
+      "mongolian": "Энд нийтийн аюулгүй байдлынхан барьсан чөтгөрүүдээ хорьдог.",
+      "vocabulary": [
+        {
+          "english": "locks up",
+          "mongolian": "хорьдог"
+        },
+        {
+          "english": "devils",
+          "mongolian": "чөтгөрүүд"
+        }
+      ],
+      "grammar": [
+        {
+          "pattern": "Simple clause",
+          "explanation": "Энгийн ярианы өгүүлбэр; гол утгыг subject + verb бүтэц авч явна."
+        }
+      ]
+    },
+    {
+      "index": 228,
+      "start_srt": "00:20:56,270",
+      "end_srt": "00:20:58,100",
+      "start": 1256.27,
+      "end": 1258.1,
+      "english": "Find your weapon here.",
+      "mongolian": "Эндээс өөрийн зэвсгээ ол.",
+      "vocabulary": [
+        {
+          "english": "weapon",
+          "mongolian": "зэвсэг"
+        }
+      ],
+      "grammar": [
+        {
+          "pattern": "Imperative",
+          "explanation": "Эзэн биеийг хэлэлгүй шууд тушаал/хүсэлт өгдөг бүтэц."
+        }
+      ]
+    },
+    {
+      "index": 229,
+      "start_srt": "00:21:06,350",
+      "end_srt": "00:21:08,020",
+      "start": 1266.35,
+      "end": 1268.02,
+      "english": "On an unrelated note,",
+      "mongolian": "Өөр сэдэв рүү оръё,",
+      "vocabulary": [
+        {
+          "english": "unrelated note",
+          "mongolian": "өөр сэдэв"
+        }
+      ],
+      "grammar": [
+        {
+          "pattern": "Spoken fragment",
+          "explanation": "Ярианд бүтэн өгүүлбэрийн зарим хэсгийг орхиж, утгыг нөхцөлөөс ойлгуулсан хэлбэр."
+        }
+      ]
+    },
+    {
+      "index": 230,
+      "start_srt": "00:21:08,020",
+      "end_srt": "00:21:10,665",
+      "start": 1268.02,
+      "end": 1270.665,
+      "english": "is that cute girl from yesterday\nyour girlfriend?",
+      "mongolian": "өчигдрийн тэр хөөрхөн охин чиний найз охин уу?",
+      "vocabulary": [
+        {
+          "english": "is that cute girl from yesterday your girlfriend?",
+          "mongolian": "өчигдрийн тэр хөөрхөн охин чиний найз охин уу?"
+        }
+      ],
+      "grammar": [
+        {
+          "pattern": "Yes/No question",
+          "explanation": "Туслах үйл үгийг өгүүлбэрийн эхэнд тавьж тийм/үгүй асуулт үүсгэнэ."
+        }
+      ]
+    },
+    {
+      "index": 231,
+      "start_srt": "00:21:10,665",
+      "end_srt": "00:21:13,900",
+      "start": 1270.665,
+      "end": 1273.9,
+      "english": "Get your mind out of the gutter.",
+      "mongolian": "Завхай юм бодохоо боль.",
+      "vocabulary": [
+        {
+          "english": "Get your mind out of the gutter",
+          "mongolian": "Завхай юм бодохоо боль"
+        }
+      ],
+      "grammar": [
+        {
+          "pattern": "Imperative",
+          "explanation": "Эзэн биеийг хэлэлгүй шууд тушаал/хүсэлт өгдөг бүтэц."
+        }
+      ]
+    },
+    {
+      "index": 232,
+      "start_srt": "00:21:20,190",
+      "end_srt": "00:21:23,053",
+      "start": 1280.19,
+      "end": 1283.053,
+      "english": "She's my teammate's sister.",
+      "mongolian": "Тэр миний багийн хамтрагчийн эгч.",
+      "vocabulary": [
+        {
+          "english": "teammate",
+          "mongolian": "багийн хамтрагч"
+        }
+      ],
+      "grammar": [
+        {
+          "pattern": "Spoken fragment",
+          "explanation": "Ярианд бүтэн өгүүлбэрийн зарим хэсгийг орхиж, утгыг нөхцөлөөс ойлгуулсан хэлбэр."
+        }
+      ]
+    },
+    {
+      "index": 233,
+      "start_srt": "00:21:24,400",
+      "end_srt": "00:21:26,350",
+      "start": 1284.4,
+      "end": 1286.35,
+      "english": "Did she hit you?",
+      "mongolian": "Тэр чамайг цохисон уу?",
+      "vocabulary": [
+        {
+          "english": "Did she hit you?",
+          "mongolian": "Тэр чамайг цохисон уу?"
+        }
+      ],
+      "grammar": [
+        {
+          "pattern": "Yes/No question",
+          "explanation": "Туслах үйл үгийг өгүүлбэрийн эхэнд тавьж тийм/үгүй асуулт үүсгэнэ."
+        }
+      ]
+    },
+    {
+      "index": 234,
+      "start_srt": "00:21:26,350",
+      "end_srt": "00:21:27,560",
+      "start": 1286.35,
+      "end": 1287.56,
+      "english": "No.",
+      "mongolian": "Үгүй.",
+      "vocabulary": [
+        {
+          "english": "No.",
+          "mongolian": "Үгүй."
+        }
+      ],
+      "grammar": [
+        {
+          "pattern": "Spoken fragment",
+          "explanation": "Ярианд бүтэн өгүүлбэрийн зарим хэсгийг орхиж, утгыг нөхцөлөөс ойлгуулсан хэлбэр."
+        }
+      ]
+    },
+    {
+      "index": 235,
+      "start_srt": "00:21:28,310",
+      "end_srt": "00:21:29,850",
+      "start": 1288.31,
+      "end": 1289.85,
+      "english": "She gave me letters.",
+      "mongolian": "Тэр надад захидлууд өгсөн.",
+      "vocabulary": [
+        {
+          "english": "letters",
+          "mongolian": "захидлууд"
+        }
+      ],
+      "grammar": [
+        {
+          "pattern": "Spoken fragment",
+          "explanation": "Ярианд бүтэн өгүүлбэрийн зарим хэсгийг орхиж, утгыг нөхцөлөөс ойлгуулсан хэлбэр."
+        }
+      ]
+    },
+    {
+      "index": 236,
+      "start_srt": "00:21:30,850",
+      "end_srt": "00:21:32,310",
+      "start": 1290.85,
+      "end": 1292.31,
+      "english": "Letters?",
+      "mongolian": "Захидлууд?",
+      "vocabulary": [
+        {
+          "english": "letters",
+          "mongolian": "захидлууд"
+        }
+      ],
+      "grammar": [
+        {
+          "pattern": "Wh-question",
+          "explanation": "Асуух үгээр эхэлсэн мэдээлэл нэхсэн асуулт."
+        }
+      ]
+    },
+    {
+      "index": 237,
+      "start_srt": "00:21:41,321",
+      "end_srt": "00:21:45,825",
+      "start": 1301.321,
+      "end": 1305.825,
+      "english": "These are the letters my sister sent me.",
+      "mongolian": "Эдгээр нь эгчийн маань надад явуулсан захидлууд.",
+      "vocabulary": [
+        {
+          "english": "letters",
+          "mongolian": "захидлууд"
+        }
+      ],
+      "grammar": [
+        {
+          "pattern": "Simple clause",
+          "explanation": "Энгийн ярианы өгүүлбэр; гол утгыг subject + verb бүтэц авч явна."
+        }
+      ]
+    },
+    {
+      "index": 238,
+      "start_srt": "00:21:45,825",
+      "end_srt": "00:21:49,190",
+      "start": 1305.825,
+      "end": 1309.19,
+      "english": "I think you should read them.",
+      "mongolian": "Чи эдгээрийг уншсан нь дээр байх.",
+      "vocabulary": [
+        {
+          "english": "I think you should read them.",
+          "mongolian": "Чи эдгээрийг уншсан нь дээр байх."
+        }
+      ],
+      "grammar": [
+        {
+          "pattern": "should + verb",
+          "explanation": "Зөвлөгөө, зохистой үйлдэл эсвэл хүлээлт илэрхийлнэ."
+        }
+      ]
+    },
+    {
+      "index": 239,
+      "start_srt": "00:22:02,842",
+      "end_srt": "00:22:06,596",
+      "start": 1322.842,
+      "end": 1326.596,
+      "english": "(Is dad feeling better?)",
+      "mongolian": "(Аавын бие дээрдэж байна уу?)",
+      "vocabulary": [
+        {
+          "english": "Is dad feeling better?",
+          "mongolian": "Аавын бие дээрдэж байна уу?"
+        }
+      ],
+      "grammar": [
+        {
+          "pattern": "Spoken fragment",
+          "explanation": "Ярианд бүтэн өгүүлбэрийн зарим хэсгийг орхиж, утгыг нөхцөлөөс ойлгуулсан хэлбэр."
+        }
+      ]
+    },
+    {
+      "index": 240,
+      "start_srt": "00:22:06,596",
+      "end_srt": "00:22:11,730",
+      "start": 1326.596,
+      "end": 1331.73,
+      "english": "(I'm well fed.\nYou don't have to send me rice anymore.)",
+      "mongolian": "(Би сайн хооллож байгаа. Надад дахиж будаа явуулах хэрэггүй.)",
+      "vocabulary": [
+        {
+          "english": "I'm well fed. You don't have to send me rice anymore.",
+          "mongolian": "Би сайн хооллож байгаа. Надад дахиж будаа явуулах хэрэггүй."
+        }
+      ],
+      "grammar": [
+        {
+          "pattern": "have to + verb",
+          "explanation": "Шаардлага, зайлшгүй байдлыг илэрхийлнэ."
+        }
+      ]
+    },
+    {
+      "index": 241,
+      "start_srt": "00:22:11,730",
+      "end_srt": "00:22:16,356",
+      "start": 1331.73,
+      "end": 1336.356,
+      "english": "(How's dad doing?)\n(Is he taking his medicine on time?)",
+      "mongolian": "(Аав ямар байна?) (Эмээ цагтаа ууж байгаа юу?)",
+      "vocabulary": [
+        {
+          "english": "How's dad doing?) (Is he taking his medicine on time?",
+          "mongolian": "Аав ямар байна?) (Эмээ цагтаа ууж байгаа юу?"
+        }
+      ],
+      "grammar": [
+        {
+          "pattern": "Spoken fragment",
+          "explanation": "Ярианд бүтэн өгүүлбэрийн зарим хэсгийг орхиж, утгыг нөхцөлөөс ойлгуулсан хэлбэр."
+        }
+      ]
+    },
+    {
+      "index": 242,
+      "start_srt": "00:22:16,356",
+      "end_srt": "00:22:20,360",
+      "start": 1336.356,
+      "end": 1340.36,
+      "english": "(I made Aki get ear piercings.)",
+      "mongolian": "(Би Акид чихээ цоолгуулсан.)",
+      "vocabulary": [
+        {
+          "english": "I made Aki get ear piercings.",
+          "mongolian": "Би Акид чихээ цоолгуулсан."
+        }
+      ],
+      "grammar": [
+        {
+          "pattern": "Spoken fragment",
+          "explanation": "Ярианд бүтэн өгүүлбэрийн зарим хэсгийг орхиж, утгыг нөхцөлөөс ойлгуулсан хэлбэр."
+        }
+      ]
+    },
+    {
+      "index": 243,
+      "start_srt": "00:22:22,362",
+      "end_srt": "00:22:27,270",
+      "start": 1342.362,
+      "end": 1347.27,
+      "english": "(How can I get Aki to quit?)",
+      "mongolian": "(Акиг ажлаас нь яаж гаргуулах вэ?)",
+      "vocabulary": [
+        {
+          "english": "How can I get Aki to quit?",
+          "mongolian": "Акиг ажлаас нь яаж гаргуулах вэ?"
+        }
+      ],
+      "grammar": [
+        {
+          "pattern": "can + verb",
+          "explanation": "Чадвар эсвэл боломж илэрхийлнэ."
+        }
+      ]
+    },
+    {
+      "index": 244,
+      "start_srt": "00:22:43,690",
+      "end_srt": "00:22:47,690",
+      "start": 1363.69,
+      "end": 1367.69,
+      "english": "We'd like you to make a contract\nwith the devil in this cell.",
+      "mongolian": "Бид чамайг энэ камерт байгаа чөтгөртэй гэрээ байгуулаасай гэж хүсэж байна.",
+      "vocabulary": [
+        {
+          "english": "make a contract",
+          "mongolian": "гэрээ байгуулах"
+        },
+        {
+          "english": "contract",
+          "mongolian": "гэрээ"
+        }
+      ],
+      "grammar": [
+        {
+          "pattern": "Simple clause",
+          "explanation": "Энгийн ярианы өгүүлбэр; гол утгыг subject + verb бүтэц авч явна."
+        }
+      ]
+    },
+    {
+      "index": 245,
+      "start_srt": "00:22:48,900",
+      "end_srt": "00:22:51,400",
+      "start": 1368.9,
+      "end": 1371.4,
+      "english": "It's the Future Devil.",
+      "mongolian": "Энэ бол Ирээдүйн Чөтгөр.",
+      "vocabulary": [
+        {
+          "english": "future",
+          "mongolian": "ирээдүй"
+        }
+      ],
+      "grammar": [
+        {
+          "pattern": "Spoken fragment",
+          "explanation": "Ярианд бүтэн өгүүлбэрийн зарим хэсгийг орхиж, утгыг нөхцөлөөс ойлгуулсан хэлбэр."
+        }
+      ]
+    },
+    {
+      "index": 246,
+      "start_srt": "00:22:51,400",
+      "end_srt": "00:22:55,145",
+      "start": 1371.4,
+      "end": 1375.145,
+      "english": "Two people in public safety\nhave a contract with it.",
+      "mongolian": "Нийтийн аюулгүй байдлын хоёр хүн түүнтэй гэрээтэй.",
+      "vocabulary": [
+        {
+          "english": "contract",
+          "mongolian": "гэрээ"
+        }
+      ],
+      "grammar": [
+        {
+          "pattern": "Simple clause",
+          "explanation": "Энгийн ярианы өгүүлбэр; гол утгыг subject + verb бүтэц авч явна."
+        }
+      ]
+    },
+    {
+      "index": 247,
+      "start_srt": "00:22:55,145",
+      "end_srt": "00:22:57,600",
+      "start": 1375.145,
+      "end": 1377.6,
+      "english": "One of them gave half their life span.",
+      "mongolian": "Тэдний нэг нь амьдралынхаа хагасыг өгсөн.",
+      "vocabulary": [
+        {
+          "english": "life span",
+          "mongolian": "амьдралын хугацаа"
+        }
+      ],
+      "grammar": [
+        {
+          "pattern": "Past simple",
+          "explanation": "Өнгөрсөнд болсон, дууссан үйл явдлыг хэлнэ."
+        }
+      ]
+    },
+    {
+      "index": 248,
+      "start_srt": "00:22:57,600",
+      "end_srt": "00:23:01,770",
+      "start": 1377.6,
+      "end": 1381.77,
+      "english": "The other gave it their eyes,\nsenses of taste and smell.",
+      "mongolian": "Нөгөө нь хоёр нүд, амтлах болон үнэрлэх мэдрэхүйгээ өгсөн.",
+      "vocabulary": [
+        {
+          "english": "eyes",
+          "mongolian": "нүд"
+        },
+        {
+          "english": "taste",
+          "mongolian": "амт"
+        },
+        {
+          "english": "smell",
+          "mongolian": "үнэр"
+        }
+      ],
+      "grammar": [
+        {
+          "pattern": "Past simple",
+          "explanation": "Өнгөрсөнд болсон, дууссан үйл явдлыг хэлнэ."
+        }
+      ]
+    },
+    {
+      "index": 249,
+      "start_srt": "00:23:03,600",
+      "end_srt": "00:23:05,877",
+      "start": 1383.6,
+      "end": 1385.877,
+      "english": "If it likes you,\nyou may get a better deal.",
+      "mongolian": "Хэрэв тэр чамд дуртай байвал илүү дээр нөхцөл авч магадгүй.",
+      "vocabulary": [
+        {
+          "english": "better deal",
+          "mongolian": "илүү дээр нөхцөл"
+        }
+      ],
+      "grammar": [
+        {
+          "pattern": "if + clause",
+          "explanation": "Нөхцөл заана: “хэрэв ... бол”."
+        }
+      ]
+    },
+    {
+      "index": 250,
+      "start_srt": "00:23:09,100",
+      "end_srt": "00:23:10,600",
+      "start": 1389.1,
+      "end": 1390.6,
+      "english": "There you go.",
+      "mongolian": "За, ингээд хүрлээ.",
+      "vocabulary": [
+        {
+          "english": "There you go.",
+          "mongolian": "За, ингээд хүрлээ."
+        }
+      ],
+      "grammar": [
+        {
+          "pattern": "Spoken fragment",
+          "explanation": "Ярианд бүтэн өгүүлбэрийн зарим хэсгийг орхиж, утгыг нөхцөлөөс ойлгуулсан хэлбэр."
+        }
+      ]
+    }
+  ]
+}

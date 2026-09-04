@@ -58,7 +58,7 @@ GREEN = f"{CSI}32m"
 YELLOW = f"{CSI}33m"
 BLUE = f"{CSI}34m"
 
-AI_PROVIDERS = ("codex", "gemini", "hermes")
+AI_PROVIDERS = ("codex", "gemini")
 AI_TIMEOUT = 180.0
 
 
@@ -142,6 +142,47 @@ def report_payload(checks: list[Check], *, full: bool = False) -> dict[str, obje
     }
 
 
+def _compact_detail(value: str, limit: int = 240) -> str:
+    """Keep agent evidence useful without repeatedly shipping verbose output."""
+    text = " ".join(_redact_report_text(value).split())
+    return text if len(text) <= limit else text[: limit - 3] + "..."
+
+
+def agent_report_payload(checks: list[Check], *, full: bool = False) -> dict[str, object]:
+    """Return failure-first evidence for an active Codex repair/audit turn.
+
+    This deliberately omits passing probes. It is an on-demand, read-only
+    hand-off format: the calling agent decides whether the user's requested
+    task authorizes a repair after it has inspected the evidence.
+    """
+    levels = ("PASS", "WARN", "FAIL", "MANUAL")
+    summary = {level: sum(check.level == level for check in checks) for level in levels}
+    issues = [
+        {
+            "section": check.section,
+            "level": check.level,
+            "label": check.label,
+            "detail": _compact_detail(check.detail),
+        }
+        for check in checks
+        if check.level != "PASS"
+    ]
+    outcome = "fail" if summary["FAIL"] else "attention" if issues else "pass"
+    return {
+        "schema": 1,
+        "tool": "SYSTEM-DOCTOR",
+        "role": "ai-agent-audit",
+        "mode": "full" if full else "standard",
+        "execution": "on-demand",
+        "idle_processes": 0,
+        "background_service": False,
+        "outcome": outcome,
+        "summary": summary,
+        "issues": issues,
+        "handoff": "Inspect listed evidence first. Run broader probes only when it is insufficient.",
+    }
+
+
 def available_ai_providers() -> list[str]:
     """Return installed providers without starting any process or service."""
     return [provider for provider in AI_PROVIDERS if shutil.which(provider)]
@@ -162,7 +203,7 @@ def resolve_ai_provider(requested: str | None = None) -> str:
         return resolve_ai_provider(configured)
     providers = available_ai_providers()
     if not providers:
-        raise RuntimeError("No supported AI CLI is installed (codex, gemini, or hermes).")
+        raise RuntimeError("No supported AI CLI is installed (codex or gemini).")
     return providers[0]
 
 
@@ -179,7 +220,8 @@ Safety contract:
 - Do not invent facts that are not present in the report.
 - Separate evidence, likely cause, confidence, and safe next step.
 - Prioritize failures before warnings. If a check is MANUAL, say it needs a physical test.
-- End with a short command list that the user may run manually; do not run it yourself.
+- Return only: evidence, likely cause with confidence, and the smallest safe
+  next investigation. Do not repeat passing checks or propose broad rewrites.
 
 User question:
 {request}
@@ -224,18 +266,6 @@ def ai_command(provider: str, prompt: str) -> tuple[list[str], str]:
             ],
             prompt,
         )
-    if provider == "hermes":
-        return (
-            [
-                "hermes",
-                "--safe-mode",
-                "--ignore-user-config",
-                "--ignore-rules",
-                "-z",
-                prompt,
-            ],
-            "",
-        )
     raise ValueError(f"unsupported AI provider: {provider}")
 
 
@@ -249,7 +279,7 @@ def run_ai_helper(
     """Run one AI analysis process and return; no resident helper is created."""
     try:
         selected = resolve_ai_provider(provider)
-        payload = report_payload(checks, full=full)
+        payload = agent_report_payload(checks, full=full)
         command, input_text = ai_command(selected, ai_prompt(question, payload))
         result = subprocess.run(
             command,
@@ -730,7 +760,6 @@ def ai_provider_checks() -> list[Check]:
     return [
         optional_command_check(section, "Codex", ["codex", "--version"], timeout=5),
         optional_command_check(section, "Gemini", ["gemini", "--version"], timeout=5),
-        optional_command_check(section, "Hermes", ["hermes", "--version"], timeout=5),
     ]
 
 
@@ -825,6 +854,13 @@ def doctor_json(*, full: bool = False) -> int:
     return 0 if not any(check.level == "FAIL" for check in checks) else 1
 
 
+def doctor_agent_report(*, full: bool = False) -> int:
+    """Emit compact, failure-first JSON for the YCC System Doctor Codex skill."""
+    checks = doctor_checks(full=full)
+    print(json.dumps(agent_report_payload(checks, full=full), ensure_ascii=False))
+    return 0 if not any(check.level == "FAIL" for check in checks) else 1
+
+
 def self_test() -> int:
     assert PROJECT_ROOT.name == "05-SYSTEM-DOCTOR"
     assert BATTERY_TOOL.name == "bat"
@@ -840,6 +876,14 @@ def self_test() -> int:
     assert payload["doctor_idle_processes"] == 0
     assert payload["summary"]["PASS"] == 1
     assert "<YCC>" not in json.dumps(payload)
+    agent_payload = agent_report_payload([
+        Check("TEST", "PASS", "pass", "quiet"),
+        Check("TEST", "WARN", "warn", "/home/home/private"),
+    ])
+    assert agent_payload["outcome"] == "attention"
+    assert agent_payload["summary"]["PASS"] == 1
+    assert len(agent_payload["issues"]) == 1
+    assert "$HOME/private" in agent_payload["issues"][0]["detail"]
     assert "read-only" in ai_prompt("explain", payload).lower()
     codex_command, _ = ai_command("codex", "prompt")
     assert codex_command[-1] == "-"
@@ -855,6 +899,8 @@ def main() -> int:
         return doctor(full=True)
     if args and args[0] == "--json":
         return doctor_json(full="--full" in args[1:])
+    if args and args[0] == "--agent-report":
+        return doctor_agent_report(full="--full" in args[1:])
     if args and args[0] == "--ai":
         rest = [value for value in args[1:] if value != "--full"]
         provider = rest[0] if rest and rest[0].lower() in AI_PROVIDERS else None
@@ -889,7 +935,7 @@ def main() -> int:
     if not args:
         return doctor()
     print(
-        "usage: doc [--self-test|--full|--json [--full]|--ai [codex|gemini|hermes] [question] |--hotkey-test]",
+        "usage: doc [--self-test|--full|--json [--full]|--agent-report [--full]|--ai [codex|gemini] [question] |--hotkey-test]",
         file=sys.stderr,
     )
     return 2

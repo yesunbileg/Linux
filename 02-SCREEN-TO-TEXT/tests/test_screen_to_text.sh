@@ -5,19 +5,18 @@ root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 script="$root/bin/screen-to-text"
 preprocess="$root/bin/preprocess-image.py"
 tsv_to_text="$root/bin/tsv-to-text.py"
-area_config="$root/bin/area-config.py"
 
 bash -n "$script"
 help_output="$($script --help)"
 grep -Fq 'Super+Shift+T' <<<"$help_output"
-grep -Fq 'Super+R' <<<"$help_output"
-grep -Fq -- '--saved-area' <<<"$help_output"
+! grep -Fq 'Super+R' <<<"$help_output"
+! grep -Fq -- '--saved-area' <<<"$help_output"
 grep -Fq 'constant padding' <<<"$help_output"
 grep -Fq 'SCREEN_TO_TEXT_PSM' <<<"$help_output"
 grep -Fq 'default: 3' <<<"$help_output"
 grep -Fq 'SCREEN_TO_TEXT_SELECTION_TIMEOUT      default: 60' <<<"$help_output"
 grep -Fq 'SCREEN_TO_TEXT_CAPTURE_TIMEOUT        default: 10' <<<"$help_output"
-python3 - "$preprocess" "$tsv_to_text" "$area_config" <<'PY'
+python3 - "$preprocess" "$tsv_to_text" <<'PY'
 import ast
 import sys
 for source in sys.argv[1:]:
@@ -30,25 +29,6 @@ for command_name in awk grep mktemp timeout wc tr mkdir rmdir stat date; do
     printf '#!/usr/bin/env bash\nexec /usr/bin/%s "$@"\n' "$command_name" >"$fake_bin/$command_name"
     chmod +x "$fake_bin/$command_name"
 done
-
-# The single saved area is schema-validated, atomically replaced, and backed
-# up before each update.
-python3 "$area_config" self-test | grep -Fq 'PASS:'
-area_file="$fake_bin/capture-area.json"
-SCREEN_TO_TEXT_AREA_FILE="$area_file" "$script" --area-status \
-    | grep -Fq '"configured":false'
-SCREEN_TO_TEXT_AREA_FILE="$area_file" "$script" --area-save -12 34 640 240 \
-    | grep -Fq '"configured":true'
-SCREEN_TO_TEXT_AREA_FILE="$area_file" python3 "$area_config" geometry \
-    | grep -Fxq -- '-12,34 640x240'
-[[ -f "$fake_bin/capture-area.backup.json" ]] || {
-    printf 'saved-area backup was not created\n' >&2
-    exit 1
-}
-if SCREEN_TO_TEXT_AREA_FILE="$area_file" "$script" --area-save 0 0 0 240 >/dev/null 2>&1; then
-    printf 'invalid saved-area width unexpectedly passed\n' >&2
-    exit 1
-fi
 
 # Preprocessing: fixed padding, fixed 1.5x default, tiny RGB image, and RGBA.
 fixture="$fake_bin/fixture.png"
@@ -175,14 +155,6 @@ printf '0,0 40x30\n'
 EOF
 chmod +x "$fake_bin/slurp"
 
-# YCC's Set area action opens slurp and persists the selected geometry without
-# running OCR or requiring the user to know X/Y values.
-selected_area_file="$fake_bin/selected-area.json"
-PATH="$fake_bin:$PATH" SCREEN_TO_TEXT_AREA_FILE="$selected_area_file" \
-    "$script" --area-select-save | grep -Fq '"configured":true'
-SCREEN_TO_TEXT_AREA_FILE="$selected_area_file" python3 "$area_config" geometry \
-    | grep -Fxq '0,0 40x30'
-
 cat >"$fake_bin/grim" <<'EOF'
 #!/usr/bin/env bash
 [[ -z "${SCREEN_TO_TEXT_TEST_GRIM_ARGS:-}" ]] || printf '%s\n' "$*" >"$SCREEN_TO_TEXT_TEST_GRIM_ARGS"
@@ -194,12 +166,6 @@ cat >"$fake_bin/wl-copy" <<'EOF'
 cat >"$SCREEN_TO_TEXT_TEST_CLIPBOARD"
 EOF
 chmod +x "$fake_bin/wl-copy"
-cat >"$fake_bin/notify-send" <<'EOF'
-#!/usr/bin/env bash
-printf '%s\n' "$*" >>"${SCREEN_TO_TEXT_TEST_NOTIFICATIONS:-/dev/null}"
-EOF
-chmod +x "$fake_bin/notify-send"
-
 # Full pipeline uses PSM 3 by default, retains the low-confidence word, and
 # writes only recognized text to the clipboard.
 PATH="$fake_bin:$PATH" "$script" --self-test | grep -Fq 'PASS:'
@@ -222,70 +188,23 @@ done
 PATH="$fake_bin:$PATH" SCREEN_TO_TEXT_PSM=7 "$script" --self-test | grep -Fq 'PASS:'
 
 clipboard="$fake_bin/clipboard.txt"
-notifications="$fake_bin/notifications-pipeline.txt"
 PATH="$fake_bin:$PATH" XDG_RUNTIME_DIR="$fake_bin/runtime-pipeline" \
     SCREEN_TO_TEXT_TEST_IMAGE="$fixture" SCREEN_TO_TEXT_TEST_CLIPBOARD="$clipboard" \
-    SCREEN_TO_TEXT_TEST_NOTIFICATIONS="$notifications" \
     SCREEN_TO_TEXT_TEST_EXPECTED_PSM=3 \
     "$script" >/dev/null 2>&1
 [[ "$(<"$clipboard")" == $'Hello ignored\nworld' ]] || {
     printf 'pipeline output mismatch: %q\n' "$(<"$clipboard")" >&2
     exit 1
 }
-[[ "$(/usr/bin/wc -l <"$notifications")" -eq 1 ]] || {
-    printf 'successful OCR did not send exactly one notification\n' >&2
-    exit 1
-}
-grep -Fq 'Text copied' "$notifications"
-
-# Super+R's saved-area mode must use the persisted geometry directly and must
-# never invoke slurp.
-saved_clipboard="$fake_bin/clipboard-saved.txt"
-grim_args="$fake_bin/grim-args.txt"
-PATH="$fake_bin:$PATH" XDG_RUNTIME_DIR="$fake_bin/runtime-saved" \
-    SCREEN_TO_TEXT_AREA_FILE="$area_file" SCREEN_TO_TEXT_TEST_NO_SLURP=1 \
-    SCREEN_TO_TEXT_TEST_GRIM_ARGS="$grim_args" SCREEN_TO_TEXT_TEST_IMAGE="$fixture" \
-    SCREEN_TO_TEXT_TEST_CLIPBOARD="$saved_clipboard" \
-    SCREEN_TO_TEXT_TEST_NOTIFICATIONS="$fake_bin/notifications-saved.txt" \
-    "$script" --saved-area >/dev/null 2>&1
-[[ "$(<"$saved_clipboard")" == $'Hello ignored\nworld' ]] || {
-    printf 'saved-area OCR output mismatch\n' >&2
-    exit 1
-}
-grep -Fq -- '-g -12,34 640x240 ' "$grim_args"
-
-# An unconfigured saved area is a bounded error and must not touch clipboard.
-printf 'sentinel' >"$saved_clipboard"
-if PATH="$fake_bin:$PATH" XDG_RUNTIME_DIR="$fake_bin/runtime-unconfigured" \
-    SCREEN_TO_TEXT_AREA_FILE="$fake_bin/not-configured.json" \
-    SCREEN_TO_TEXT_TEST_NO_SLURP=1 SCREEN_TO_TEXT_TEST_IMAGE="$fixture" \
-    SCREEN_TO_TEXT_TEST_CLIPBOARD="$saved_clipboard" \
-    SCREEN_TO_TEXT_TEST_NOTIFICATIONS="$fake_bin/notifications-unconfigured.txt" \
-    "$script" --saved-area >/dev/null 2>&1; then
-    printf 'unconfigured saved area unexpectedly passed\n' >&2
-    exit 1
-fi
-[[ "$(<"$saved_clipboard")" == sentinel ]] || {
-    printf 'unconfigured saved area overwrote the clipboard\n' >&2
-    exit 1
-}
-grep -Fq 'Saved OCR area is not configured' "$fake_bin/notifications-unconfigured.txt"
-
 # Unreadable OCR must never overwrite an existing clipboard.
 printf 'sentinel' >"$clipboard"
 PATH="$fake_bin:$PATH" XDG_RUNTIME_DIR="$fake_bin/runtime-bad" \
     SCREEN_TO_TEXT_TEST_IMAGE="$fixture" SCREEN_TO_TEXT_TEST_CLIPBOARD="$clipboard" \
-    SCREEN_TO_TEXT_TEST_NOTIFICATIONS="$fake_bin/notifications-bad.txt" \
     SCREEN_TO_TEXT_TEST_OCR=bad "$script" >/dev/null 2>&1
 [[ "$(<"$clipboard")" == sentinel ]] || {
     printf 'unreadable OCR overwrote the clipboard\n' >&2
     exit 1
 }
-[[ "$(/usr/bin/wc -l <"$fake_bin/notifications-bad.txt")" -eq 1 ]] || {
-    printf 'unreadable OCR did not send exactly one notification\n' >&2
-    exit 1
-}
-grep -Fq 'No readable text found' "$fake_bin/notifications-bad.txt"
 
 # Capture timeout is bounded and reported as a backend failure.
 cat >"$fake_bin/grim" <<'EOF'
@@ -294,12 +213,11 @@ exec sleep 10
 EOF
 chmod +x "$fake_bin/grim"
 if PATH="$fake_bin:$PATH" XDG_RUNTIME_DIR="$fake_bin/runtime-capture-timeout" \
-    SCREEN_TO_TEXT_CAPTURE_TIMEOUT=1 SCREEN_TO_TEXT_TEST_NOTIFICATIONS="$fake_bin/notifications-capture-timeout.txt" \
+    SCREEN_TO_TEXT_CAPTURE_TIMEOUT=1 \
     "$script" >/dev/null 2>&1; then
     printf 'capture timeout unexpectedly passed\n' >&2
     exit 1
 fi
-grep -Fq 'Screen to Text failed' "$fake_bin/notifications-capture-timeout.txt"
 
 # A cancelled selector must not leave the single-capture workflow hanging.
 cat >"$fake_bin/slurp" <<'EOF'
@@ -337,7 +255,7 @@ if [[ ! -s "$marker" ]] || [[ "$(/usr/bin/wc -l <"$marker")" -lt 2 ]]; then
     exit 1
 fi
 
-# Contention is an internal guard, not a user-facing notification storm.
+# Contention is an internal guard and stays silent.
 mkdir -p "$fake_bin/runtime-stale/screen-to-text.lock.d"
 lock_output="$(PATH="$fake_bin:$PATH" XDG_RUNTIME_DIR="$fake_bin/runtime-stale" "$script" 2>&1)"
 if [[ -n "$lock_output" ]]; then

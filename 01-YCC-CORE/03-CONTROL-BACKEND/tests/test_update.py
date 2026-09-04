@@ -3,6 +3,7 @@ from __future__ import annotations
 import json
 import os
 import sys
+import tarfile
 import tempfile
 import unittest
 from pathlib import Path
@@ -12,7 +13,7 @@ from unittest.mock import patch
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
 
-from yesko_control.update import _install_overlay, reapply, rollback, run_update
+from yesko_control.update import _install_overlay, create_snapshot, reapply, rollback, run_update
 
 
 class UpdateWorkflowTests(unittest.TestCase):
@@ -138,9 +139,50 @@ class UpdateWorkflowTests(unittest.TestCase):
             self.assertEqual(events[-1]["state"], "success")
             self.assertTrue(Path(events[-1]["snapshot"]).is_dir())
             metadata = json.loads((Path(events[-1]["snapshot"]) / "snapshot.json").read_text(encoding="utf-8"))
-            self.assertEqual(metadata["schema"], 2)
+            self.assertEqual(metadata["schema"], 3)
+            self.assertEqual(metadata["storage"], "inert-tar-gzip-v1")
+            self.assertTrue((Path(events[-1]["snapshot"]) / "payload.tar.gz").is_file())
+            self.assertFalse((Path(events[-1]["snapshot"]) / "files").exists())
             self.assertIn("category_summary", metadata)
             self.assertTrue((temp / "shell" / "modules" / "yesko" / "YeskoIntegration.qml").is_file())
+
+
+    def test_snapshot_keeps_symlinks_inert_and_restores_exact_link(self) -> None:
+        with tempfile.TemporaryDirectory() as raw:
+            temp = Path(raw)
+            source = temp / "source"
+            source.mkdir()
+            (source / "real.txt").write_text("original\n", encoding="utf-8")
+            link = source / "current-link"
+            link.symlink_to("real.txt")
+
+            env = {
+                "YESKO_SNAPSHOT_ROOT": str(temp / "snapshots"),
+                "YESKO_SNAPSHOT_PATHS_JSON": json.dumps([str(source)]),
+            }
+
+            with patch.dict(os.environ, env, clear=False):
+                snapshot = create_snapshot()
+
+                self.assertFalse(any(path.is_symlink() for path in snapshot.rglob("*")))
+
+                payload = snapshot / "payload.tar.gz"
+                member_name = "files/" + str(link).lstrip("/")
+                with tarfile.open(payload, "r:gz") as archive:
+                    member = archive.getmember(member_name)
+                    self.assertTrue(member.issym())
+                    self.assertEqual(member.linkname, "real.txt")
+
+                link.unlink()
+                (source / "changed.txt").write_text("changed\n", encoding="utf-8")
+                link.symlink_to("changed.txt")
+
+                result = rollback(str(snapshot))
+
+            self.assertTrue(result["ok"])
+            self.assertTrue(link.is_symlink())
+            self.assertEqual(os.readlink(link), "real.txt")
+
 
     def test_incompatibility_stops_before_package_update(self) -> None:
         with tempfile.TemporaryDirectory() as raw:

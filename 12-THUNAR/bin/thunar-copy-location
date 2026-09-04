@@ -1,0 +1,17 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+current="${1:-$PWD}"
+shift 2>/dev/null || true
+
+if [[ "${1:-}" == "--" ]]; then
+    shift
+fi
+
+if (( $# == 0 )); then
+    printf '%s' "$current" | wl-copy
+elif (( $# == 1 )); then
+    printf '%s' "$1" | wl-copy
+else
+    printf '%s\n' "$@" | wl-copy
+fi

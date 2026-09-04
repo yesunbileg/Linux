@@ -32,7 +32,6 @@ try:
     from .paths import (
         BATTERY_TOOL,
         DNS_TOOL,
-        DOCTOR_TOOL,
         HOTKEY_MODULE,
         OTHER_CHECKLIST_PATH,
         PROJECT_ROOT,
@@ -70,7 +69,6 @@ except ImportError:
     from paths import (  # type: ignore[no-redef]
         BATTERY_TOOL,
         DNS_TOOL,
-        DOCTOR_TOOL,
         HOTKEY_MODULE,
         OTHER_CHECKLIST_PATH,
         PROJECT_ROOT,
@@ -120,8 +118,10 @@ class ExitRequested(RuntimeError):
     pass
 
 
-def visible_width(text: str) -> int:
-    return len(ANSI_RE.sub("", text))
+try:
+    from .ui import visible_width
+except ImportError:
+    from ui import visible_width  # type: ignore[no-redef]
 
 
 def truncate_ansi(text: str, width: int) -> str:
@@ -589,30 +589,6 @@ class Dashboard:
             finally:
                 self.terminal.clear_pet()
 
-    def run_doctor(self) -> None:
-        _height, width = self.terminal.size()
-        self.terminal.draw(
-            branded_page(
-                [
-                    *page_header(
-                        "SYSTEM-DOCTOR",
-                        path=("Нүүр", "System Doctor"),
-                        helper="Live system-ийн төлөвийг уншиж байна.",
-                        width=width,
-                    ),
-                    status_line("working", "Шалгалтууд ажиллаж байна…"),
-                    "",
-                    f"  {DIM}Үр дүн бэлэн болмогц автоматаар нээгдэнэ.{RESET}",
-                ]
-            ),
-            pet_path=PET_POSES["question"],
-        )
-        self.run_output_viewer(
-            "SYSTEM-DOCTOR",
-            [str(DOCTOR_TOOL)],
-            pet_pose="question",
-        )
-
     def run_output_viewer(
         self,
         title: str,
@@ -758,8 +734,6 @@ class Dashboard:
             elif event == "text" and value in option_numbers:
                 selected = option_numbers[value]
                 self.open_option(selected)
-            elif event == "text" and value.lower() == "d":
-                self.run_doctor()
             elif event == "text" and value.lower() == "m":
                 self.session_audio.toggle_pause()
             elif event == "text" and value == "?":
@@ -769,7 +743,6 @@ class Dashboard:
                         ("↑ / ↓", "Tool эсвэл portal сонгоно"),
                         ("1, 4–6 / W", "Дугаараар шууд нээнэ (W = Syncthing)"),
                         ("Enter / →", "Сонгосныг нээнэ"),
-                        ("D", "System Doctor-ийг нээнэ"),
                         ("M", "Хөгжмийг pause/resume хийнэ"),
                         ("Esc", "YESKO-оос гарна"),
                     ],
@@ -1308,7 +1281,6 @@ direct terminal commands:
   bat    BATTERY-CONTROL
   dnsctl DNS-NETWORK-CONTROL
   caelestia-reapply-wallpaper-loop  WALLPAPER-CONTROL
-  doc    SYSTEM-DOCTOR
 
 Portal routes (no wrapper commands are created):
   Syncthing Web GUI
@@ -1333,7 +1305,6 @@ def self_test() -> int:
     assert truncated.endswith(RESET)
     assert visible_width(truncated) == 8
     assert BATTERY_TOOL.name == "bat"
-    assert DOCTOR_TOOL.name == "doc"
     assert DNS_TOOL.name == "dnsctl"
     assert WALLPAPER_TOOL.name == "caelestia-reapply-wallpaper-loop"
     assert OTHER_CHECKLIST_PATH.name == "other-checklist.json"

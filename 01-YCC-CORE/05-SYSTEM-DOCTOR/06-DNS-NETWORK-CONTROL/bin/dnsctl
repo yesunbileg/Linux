@@ -193,19 +193,86 @@ rollback_policy() {
   print_status
 }
 
+render_fallback_service() {
+  local output_path="$1"
+  local template="$PROJECT_ROOT/systemd/yesko-nextdns-failover.service"
+  local content
+
+  [[ -f "$template" ]] || die "fallback service template is missing"
+
+  # The generated /etc unit may contain a machine-specific resolved checkout
+  # path; the tracked source template must not.
+  [[ "$SCRIPT_PATH" != *$'\n'* ]] || die "dnsctl path contains a newline"
+  [[ "$SCRIPT_PATH" != *'"'* ]] || die "dnsctl path contains a quote"
+  [[ "$SCRIPT_PATH" != *'\'* ]] || die "dnsctl path contains a backslash"
+  [[ "$SCRIPT_PATH" != *'&'* ]] || die "dnsctl path contains an ampersand"
+
+  content="$(<"$template")"
+  [[ "$content" == *"@DNSCTL_EXEC@"* ]] \
+    || die "fallback service template lacks @DNSCTL_EXEC@"
+
+  content="${content//@DNSCTL_EXEC@/$SCRIPT_PATH}"
+  printf '%s\n' "$content" > "$output_path"
+}
+
 self_test() {
   for dependency in openssl resolvectl sed grep timeout install systemctl; do
     require_command "$dependency"
   done
   grep -Fqx "DNS=$PRIMARY_DNS" "$TEMPLATE" || die "template DNS policy is invalid"
   grep -Fqx 'DNSOverTLS=yes' "$TEMPLATE" || die "template does not enforce DNS-over-TLS"
-  printf 'PASS: dnsctl local dependencies and policy template ready\n'
+
+  local fallback_service
+  local rendered_service
+  fallback_service="$PROJECT_ROOT/systemd/yesko-nextdns-failover.service"
+
+  grep -Fqx 'ExecStart="@DNSCTL_EXEC@" fallback-probe' "$fallback_service" \
+    || die "fallback service is not a portable source template"
+
+  if grep -Eq '/home/[^/]+/|/mnt/work/' "$fallback_service"; then
+    die "fallback service source contains a machine-specific path"
+  fi
+
+  rendered_service="$(mktemp)"
+  if ! render_fallback_service "$rendered_service"; then
+    rm -f -- "$rendered_service"
+    return 1
+  fi
+
+  grep -Fq 'fallback-probe' "$rendered_service" \
+    || {
+      rm -f -- "$rendered_service"
+      die "fallback service rendering failed"
+    }
+
+  rm -f -- "$rendered_service"
+
+  printf 'PASS: dnsctl local dependencies and portable policy templates ready\n'
 }
 
 install_fallback_units() {
+  local temporary_service
+
   mkdir -p "$FALLBACK_STATE_DIR"
-  install -m 0644 "$PROJECT_ROOT/systemd/yesko-nextdns-failover.service" "$FALLBACK_UNIT_DIR/yesko-nextdns-failover.service"
-  install -m 0644 "$PROJECT_ROOT/systemd/yesko-nextdns-failover.timer" "$FALLBACK_UNIT_DIR/yesko-nextdns-failover.timer"
+  temporary_service="$(mktemp)"
+
+  if ! render_fallback_service "$temporary_service"; then
+    rm -f -- "$temporary_service"
+    return 1
+  fi
+
+  if ! install -m 0644 "$temporary_service" \
+    "$FALLBACK_UNIT_DIR/yesko-nextdns-failover.service"; then
+    rm -f -- "$temporary_service"
+    return 1
+  fi
+
+  rm -f -- "$temporary_service"
+
+  install -m 0644 \
+    "$PROJECT_ROOT/systemd/yesko-nextdns-failover.timer" \
+    "$FALLBACK_UNIT_DIR/yesko-nextdns-failover.timer"
+
   systemctl daemon-reload
   systemctl enable --now yesko-nextdns-failover.timer
 }

@@ -32,8 +32,10 @@ DIM = f"{CSI}2m"
 ANSI_RE = re.compile(r"\x1b\[[0-?]*[ -/]*[@-~]")
 
 
-def visible_width(text: str) -> int:
-    return len(ANSI_RE.sub("", text))
+try:
+    from .ui import visible_width
+except ImportError:
+    from ui import visible_width  # type: ignore[no-redef]
 
 
 def truncate(text: str, width: int) -> str:

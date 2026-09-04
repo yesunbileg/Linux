@@ -6,7 +6,6 @@ import Caelestia.Config
 import qs.components
 import qs.components.controls
 import qs.services
-import qs.modules.yesko as Yesko
 import qs.modules.nexus.common
 import qs.modules.yesko.components
 
@@ -20,7 +19,6 @@ PageBase {
     readonly property var snippets: hotkeys.snippets ?? []
     readonly property var tools: backend.moduleData("tools")
     readonly property bool screenToTextAvailable: tools.tools?.screen_to_text === true
-    readonly property var screenToTextArea: tools.screen_to_text_area ?? ({})
 
     function pageActivated(): void {
         backend.refreshStatus("hotkeys");
@@ -42,27 +40,6 @@ PageBase {
         backend.setFormValue("hotkeys", "key", "");
         backend.setFormValue("hotkeys", "text", "");
         nState.openSubPage(1);
-    }
-
-    function openScreenToTextArea(): void {
-        const area = root.screenToTextArea;
-        const configured = area.configured === true;
-        backend.setFormValue("screen_to_text_area", "configured", configured ? "true" : "false");
-        backend.setFormValue("screen_to_text_area", "x", String(area.x ?? 0));
-        backend.setFormValue("screen_to_text_area", "y", String(area.y ?? 0));
-        backend.setFormValue("screen_to_text_area", "width", configured ? String(area.width ?? "") : "");
-        backend.setFormValue("screen_to_text_area", "height", configured ? String(area.height ?? "") : "");
-        nState.openSubPage(2);
-    }
-
-    function configureScreenToTextArea(): void {
-        if (root.screenToTextArea.configured === true)
-            root.openScreenToTextArea();
-        else {
-            root.backend.runAction("tools", "screen_to_text_area_select", {});
-            if (root.backend.busy)
-                Yesko.WindowFactory.hideForTask();
-        }
     }
 
     ColumnLayout {
@@ -153,21 +130,9 @@ PageBase {
             label: "Screen to Text"
             description: "Super+Shift+T · Select an area once"
             icon: "text_snippet"
-            buttonText: "Select area"
+            buttonText: "Capture"
             actionEnabled: !root.backend.busy
             onTriggered: root.backend.runAction("tools", "screen_to_text", {})
-        }
-        ActionRow {
-            visible: root.screenToTextAvailable
-            label: "Saved Area OCR"
-            description: root.screenToTextArea.configured === true
-                ? "Super+R · " + root.screenToTextArea.x + "," + root.screenToTextArea.y
-                    + " · " + root.screenToTextArea.width + "×" + root.screenToTextArea.height
-                : "Super+R · No area saved"
-            icon: "crop_free"
-            buttonText: root.screenToTextArea.configured === true ? "Edit" : "Set area"
-            actionEnabled: !root.backend.busy
-            onTriggered: root.configureScreenToTextArea()
         }
         ActionRow { first: !root.screenToTextAvailable; label: "Rebuild hotkeys"; description: "Refresh keyboard shortcuts"; icon: "refresh"; buttonText: "Rebuild"; actionEnabled: !root.backend.busy; onTriggered: root.backend.runAction("hotkeys", "regenerate", {}) }
         ActionRow { last: true; label: "Safe hotkey test"; description: "Check without inserting text"; icon: "troubleshoot"; buttonText: "Test"; actionEnabled: !root.backend.busy; onTriggered: root.backend.runAction("hotkeys", "probe", {}) }

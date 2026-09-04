@@ -27,6 +27,14 @@ assert payload["execution"] == "on-demand"
 assert payload["doctor_idle_processes"] == 0
 assert payload["summary"]["WARN"] == 1
 assert "$HOME/private" in payload["checks"][0]["detail"]
+agent_payload = module.agent_report_payload([
+    module.Check("TEST", "PASS", "pass", "quiet"),
+    module.Check("TEST", "WARN", "probe", "/home/home/private"),
+])
+assert agent_payload["role"] == "ai-agent-audit"
+assert agent_payload["outcome"] == "attention"
+assert len(agent_payload["issues"]) == 1
+assert "$HOME/private" in agent_payload["issues"][0]["detail"]
 codex_command, _ = module.ai_command("codex", "prompt")
 assert codex_command[-1] == "-"
 assert "read-only" in module.ai_prompt("explain", payload).lower()
@@ -97,11 +105,11 @@ for required_probe in (
     "MANUAL ACTIONS",
     "--full",
     "--json",
+    "--agent-report",
     "--ai",
     "doctor_idle_processes",
     "read-only",
     "--ephemeral",
-    "--safe-mode",
     "--hotkey-test",
     "Battery hardware read",
     "100% to 80% auto-switch timer",
@@ -112,7 +120,6 @@ for required_probe in (
     "Caelestia patch status",
     "Physical wallpaper scroll",
     "Syncthing service",
-    "Hermes",
 ):
     assert required_probe in source
 
