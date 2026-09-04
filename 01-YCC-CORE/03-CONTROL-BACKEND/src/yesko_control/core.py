@@ -63,7 +63,9 @@ def _status_human_summary(payload: Mapping[str, Any]) -> str:
         slots = payload.get("slots", []) if isinstance(payload.get("slots"), list) else []
         return f"{sum(item.get('saved') is True for item in slots)} of 6 action macros saved."
     if module == "touchpad":
-        return "Caelestia/Hyprland input settings are ready."
+        tap = payload.get("four_finger_tap", {}) if isinstance(payload.get("four_finger_tap"), dict) else {}
+        shortcut = str(tap.get("shortcut", ""))
+        return f"Input settings ready · four-finger tap: {shortcut}." if shortcut else "Caelestia/Hyprland input settings are ready."
     if module == "battery":
         capacity = payload.get("capacity")
         mode = "Safe 80%" if payload.get("end_threshold") == 80 else "Full 100%" if payload.get("end_threshold") == 100 else "Battery mode ready"
@@ -232,6 +234,21 @@ def touchpad_status() -> dict[str, Any]:
         "adaptive": profile.group(1) == "adaptive" if profile else False,
         "scroll_factor": float(scroll_factor.group(1)) if scroll_factor else 0.3,
     }
+    shortcut_result = run_command([_command("four_finger_tap"), "status", "--json"], timeout=5)
+    try:
+        shortcut_data = json.loads(shortcut_result.output) if shortcut_result.ok else {}
+    except json.JSONDecodeError:
+        shortcut_data = {}
+    shortcut_ok = shortcut_result.ok and shortcut_data.get("ok") is True
+    payload["four_finger_tap"] = {
+        "available": shortcut_ok,
+        "shortcut": str(shortcut_data.get("shortcut", "")) if shortcut_ok else "",
+    }
+    if not shortcut_ok:
+        payload["ok"] = False
+        payload["state"] = "error"
+        payload["health"] = "fail"
+        payload["error"] = shortcut_result.output or "Four-finger tap shortcut could not be read."
     if custom_layer_present:
         payload["error"] = "A removed YCC touchpad layer is still referenced by Hyprland gestures."
     return payload
@@ -1034,6 +1051,8 @@ def task_command(module: str, name: str, params: Mapping[str, str]) -> list[str]
         return [_command("doctor"), "--full"]
     if module == "health" and name == "hotkeys":
         return [_command("hotkeys"), "--probe"]
+    if module == "touchpad" and name == "record_shortcut":
+        return [_command("four_finger_tap"), "record"]
     raise ControlError(f"unsupported task: {module}/{name}")
 
 

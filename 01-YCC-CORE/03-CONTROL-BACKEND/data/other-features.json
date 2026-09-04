@@ -15,13 +15,13 @@
       "title": "Screen to Text",
       "summary": "Copy recognized text from a selected screen region",
       "folder": "02-SCREEN-TO-TEXT",
-      "details": "This feature is documented here for visibility. OCR capture remains available from Input and the dedicated keyboard shortcut Super+Shift+T, plus a stationary four-finger tap."
+      "details": "This feature is documented here for visibility. OCR capture remains available from Input and the dedicated keyboard shortcut Super+Shift+T; the stationary four-finger tap can be assigned to any supported shortcut from Input."
     },
     {
       "key": "touchpad-gestures",
       "icon": "gesture",
       "title": "Touchpad Gestures",
-      "summary": "Native workspace gestures plus four-finger OCR tap",
+      "summary": "Native workspace gestures plus configurable four-finger tap",
       "folder": "04-TOUCHPAD-GESTURES",
       "details": "3-finger up reopens the last closed special workspace when it still has windows; 3-finger down toggles special workspace. 4-finger horizontal swipes switch workspaces, 4-finger down locks the session, and a stationary 4-finger tap opens Screen to Text."
     },

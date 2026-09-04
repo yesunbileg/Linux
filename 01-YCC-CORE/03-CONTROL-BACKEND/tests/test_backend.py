@@ -15,13 +15,20 @@ ROOT = Path(__file__).resolve().parents[1]
 CLI = ROOT / "bin" / "yesko-control"
 sys.path.insert(0, str(ROOT / "src"))
 
-from yesko_control.core import _hotkey_mutation, redact, run_command
+from yesko_control.core import _hotkey_mutation, redact, run_command, task_command
 from yesko_control.config import command_path, load_manifest
 from yesko_control.errors import ControlError
 from unittest.mock import patch
 
 
 class BackendContractTests(unittest.TestCase):
+    def test_four_finger_record_task_uses_feature_backend(self) -> None:
+        with patch("yesko_control.core._command", return_value="/tmp/four-finger-tap-control"):
+            self.assertEqual(
+                task_command("touchpad", "record_shortcut", {}),
+                ["/tmp/four-finger-tap-control", "record"],
+            )
+
     def test_hotkey_backend_dynamic_import_supports_dataclasses(self) -> None:
         with tempfile.TemporaryDirectory() as temp:
             module = Path(temp) / "hotkey.py"

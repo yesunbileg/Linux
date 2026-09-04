@@ -14,7 +14,7 @@ YESKO-CONTROL-CENTER/
 │       └── 06-DNS-NETWORK-CONTROL/
 ├── 02-SCREEN-TO-TEXT/         OCR capture backend
 ├── 03-HOTKEY-TO-TEXT/         text hotkey backend and generated bindings
-├── 04-TOUCHPAD-GESTURES/      stationary four-finger OCR gesture
+├── 04-TOUCHPAD-GESTURES/      configurable stationary four-finger tap
 ├── 06-BATTERY-CONTROL/        battery limit and auto-switch backend
 ├── 07-WALLPAPER-CONTROL/      wallpaper patch and restore backend
 ├── 08-CALCULATOR/             native keyboard Calculator app and source

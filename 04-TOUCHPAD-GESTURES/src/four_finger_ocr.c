@@ -7,6 +7,7 @@
 #include <libgen.h>
 #include <limits.h>
 #include <linux/input.h>
+#include <linux/uinput.h>
 #include <poll.h>
 #include <signal.h>
 #include <stdbool.h>
@@ -27,6 +28,7 @@
 typedef struct {
     int max_tap_ms;
     double movement_percent;
+    char shortcut[64];
 } Settings;
 
 typedef struct {
@@ -119,6 +121,7 @@ static int settings_path(const char *program, char *output, size_t output_size) 
 static void load_settings(const char *program, Settings *settings) {
     settings->max_tap_ms = DEFAULT_MAX_TAP_MS;
     settings->movement_percent = DEFAULT_MOVEMENT_PERCENT;
+    snprintf(settings->shortcut, sizeof(settings->shortcut), "SUPER+SHIFT+T");
 
     char path[PATH_MAX];
     if (settings_path(program, path, sizeof(path)) != 0) {
@@ -152,6 +155,8 @@ static void load_settings(const char *program, Settings *settings) {
             if (end != value && *end == '\0' && parsed >= 0.5 && parsed <= 8.0) {
                 settings->movement_percent = parsed;
             }
+        } else if (strcmp(key, "shortcut") == 0 && strlen(value) < sizeof(settings->shortcut)) {
+            snprintf(settings->shortcut, sizeof(settings->shortcut), "%s", value);
         }
     }
     fclose(file);
@@ -331,38 +336,121 @@ static int touchpad_path(char *output, size_t output_size) {
     return -1;
 }
 
-static int launch_ocr(bool dry_run) {
+static int key_code(const char *name) {
+    static const struct { const char *name; int code; } keys[] = {
+        {"A", KEY_A}, {"B", KEY_B}, {"C", KEY_C}, {"D", KEY_D}, {"E", KEY_E},
+        {"F", KEY_F}, {"G", KEY_G}, {"H", KEY_H}, {"I", KEY_I}, {"J", KEY_J},
+        {"K", KEY_K}, {"L", KEY_L}, {"M", KEY_M}, {"N", KEY_N}, {"O", KEY_O},
+        {"P", KEY_P}, {"Q", KEY_Q}, {"R", KEY_R}, {"S", KEY_S}, {"T", KEY_T},
+        {"U", KEY_U}, {"V", KEY_V}, {"W", KEY_W}, {"X", KEY_X}, {"Y", KEY_Y},
+        {"Z", KEY_Z}, {"0", KEY_0}, {"1", KEY_1}, {"2", KEY_2}, {"3", KEY_3},
+        {"4", KEY_4}, {"5", KEY_5}, {"6", KEY_6}, {"7", KEY_7}, {"8", KEY_8},
+        {"9", KEY_9}, {"F1", KEY_F1}, {"F2", KEY_F2}, {"F3", KEY_F3},
+        {"F4", KEY_F4}, {"F5", KEY_F5}, {"F6", KEY_F6}, {"F7", KEY_F7},
+        {"F8", KEY_F8}, {"F9", KEY_F9}, {"F10", KEY_F10}, {"F11", KEY_F11},
+        {"F12", KEY_F12}, {"ESCAPE", KEY_ESC}, {"BACKSPACE", KEY_BACKSPACE},
+        {"TAB", KEY_TAB}, {"ENTER", KEY_ENTER}, {"SPACE", KEY_SPACE},
+        {"HOME", KEY_HOME}, {"UP", KEY_UP}, {"PAGEUP", KEY_PAGEUP},
+        {"LEFT", KEY_LEFT}, {"RIGHT", KEY_RIGHT}, {"END", KEY_END},
+        {"DOWN", KEY_DOWN}, {"PAGEDOWN", KEY_PAGEDOWN}, {"INSERT", KEY_INSERT},
+        {"DELETE", KEY_DELETE},
+    };
+    for (size_t index = 0; index < sizeof(keys) / sizeof(keys[0]); index++) {
+        if (strcmp(name, keys[index].name) == 0) {
+            return keys[index].code;
+        }
+    }
+    return -1;
+}
+
+static int parse_shortcut(const char *shortcut, int *codes, size_t capacity) {
+    char copy[64];
+    if (snprintf(copy, sizeof(copy), "%s", shortcut) >= (int)sizeof(copy)) {
+        return -1;
+    }
+    size_t count = 0;
+    char *save = NULL;
+    char *token = strtok_r(copy, "+", &save);
+    while (token != NULL) {
+        int code = -1;
+        if (strcmp(token, "CTRL") == 0) code = KEY_LEFTCTRL;
+        else if (strcmp(token, "ALT") == 0) code = KEY_LEFTALT;
+        else if (strcmp(token, "SHIFT") == 0) code = KEY_LEFTSHIFT;
+        else if (strcmp(token, "SUPER") == 0) code = KEY_LEFTMETA;
+        else code = key_code(token);
+        if (code < 0 || count >= capacity) {
+            return -1;
+        }
+        codes[count++] = code;
+        token = strtok_r(NULL, "+", &save);
+    }
+    return count >= 2 ? (int)count : -1;
+}
+
+static int setup_virtual_keyboard(void) {
+    const int fd = open("/dev/uinput", O_WRONLY | O_NONBLOCK | O_CLOEXEC);
+    if (fd < 0) {
+        fprintf(stderr, "four-finger-ocr: could not open /dev/uinput: %s\n", strerror(errno));
+        return -1;
+    }
+    if (ioctl(fd, UI_SET_EVBIT, EV_KEY) != 0) {
+        close(fd);
+        return -1;
+    }
+    for (int code = 0; code <= KEY_MAX; code++) {
+        if (ioctl(fd, UI_SET_KEYBIT, code) != 0) {
+            close(fd);
+            return -1;
+        }
+    }
+    struct uinput_setup setup;
+    memset(&setup, 0, sizeof(setup));
+    setup.id.bustype = BUS_VIRTUAL;
+    setup.id.vendor = 0x5943;
+    setup.id.product = 0x0004;
+    snprintf(setup.name, UINPUT_MAX_NAME_SIZE, "YESKO Four-Finger Shortcut");
+    if (ioctl(fd, UI_DEV_SETUP, &setup) != 0 || ioctl(fd, UI_DEV_CREATE) != 0) {
+        fprintf(stderr, "four-finger-ocr: could not create virtual keyboard: %s\n", strerror(errno));
+        close(fd);
+        return -1;
+    }
+    const struct timespec ready_delay = {.tv_sec = 0, .tv_nsec = 150000000L};
+    (void)nanosleep(&ready_delay, NULL);
+    return fd;
+}
+
+static int emit_key(int fd, int code, int value) {
+    struct input_event event;
+    memset(&event, 0, sizeof(event));
+    event.type = EV_KEY;
+    event.code = (unsigned short)code;
+    event.value = value;
+    if (write(fd, &event, sizeof(event)) != (ssize_t)sizeof(event)) return -1;
+    memset(&event, 0, sizeof(event));
+    event.type = EV_SYN;
+    event.code = SYN_REPORT;
+    return write(fd, &event, sizeof(event)) == (ssize_t)sizeof(event) ? 0 : -1;
+}
+
+static int launch_shortcut(const char *program, int keyboard_fd, bool dry_run) {
+    Settings current;
+    load_settings(program, &current);
     if (dry_run) {
-        puts("ocr");
+        puts(current.shortcut);
         fflush(stdout);
         return 0;
     }
-
-    char default_command[PATH_MAX];
-    const char *command = getenv("SCREEN_TO_TEXT_COMMAND");
-    if (command == NULL || command[0] == '\0') {
-        const char *home = getenv("HOME");
-        if (home == NULL || home[0] != '/' ||
-            snprintf(default_command, sizeof(default_command), "%s/.local/bin/screen-to-text", home) >=
-                (int)sizeof(default_command)) {
-            fprintf(stderr, "four-finger-ocr: HOME is unavailable\n");
-            return -1;
-        }
-        command = default_command;
-    }
-
-    const pid_t child = fork();
-    if (child < 0) {
-        fprintf(stderr, "four-finger-ocr: fork failed: %s\n", strerror(errno));
+    int codes[6];
+    const int count = parse_shortcut(current.shortcut, codes, sizeof(codes) / sizeof(codes[0]));
+    if (count < 2) {
+        fprintf(stderr, "four-finger-ocr: invalid saved shortcut: %s\n", current.shortcut);
         return -1;
     }
-    if (child == 0) {
-        signal(SIGCHLD, SIG_DFL);
-        signal(SIGINT, SIG_DFL);
-        signal(SIGTERM, SIG_DFL);
-        execl(command, command, (char *)NULL);
-        fprintf(stderr, "four-finger-ocr: could not start %s: %s\n", command, strerror(errno));
-        _exit(127);
+    for (int index = 0; index < count; index++) {
+        if (emit_key(keyboard_fd, codes[index], 1) != 0) return -1;
+    }
+    for (int index = count - 1; index >= 0; index--) {
+        if (emit_key(keyboard_fd, codes[index], 0) != 0) return -1;
     }
     return 0;
 }
@@ -397,6 +485,12 @@ static int run(const char *program, bool dry_run, bool capture) {
         movement_limit(&axis_y, settings.movement_percent),
         (int64_t)settings.max_tap_ms * 1000000LL
     );
+
+    const int keyboard_fd = dry_run || capture ? -1 : setup_virtual_keyboard();
+    if (!dry_run && !capture && keyboard_fd < 0) {
+        close(fd);
+        return 1;
+    }
 
     struct pollfd poller = {.fd = fd, .events = POLLIN, .revents = 0};
     struct input_event events[64];
@@ -446,9 +540,13 @@ static int run(const char *program, bool dry_run, bool capture) {
                 return 0;
             }
             if (!capture && result.trigger) {
-                (void)launch_ocr(dry_run);
+                (void)launch_shortcut(program, keyboard_fd, dry_run);
             }
         }
+    }
+    if (keyboard_fd >= 0) {
+        (void)ioctl(keyboard_fd, UI_DEV_DESTROY);
+        close(keyboard_fd);
     }
     close(fd);
     return 0;
@@ -495,10 +593,16 @@ static int self_test(void) {
     const TapResult five = simulate_tap(5, 180000000LL, 0, false);
     if (!valid.trigger || !legacy_noise.trigger || three.trigger || moved.trigger ||
         slow.trigger || five.trigger) {
-        fprintf(stderr, "FAIL: four-finger OCR detector self-test\n");
+        fprintf(stderr, "FAIL: four-finger tap detector self-test\n");
         return 1;
     }
-    puts("PASS: four-finger OCR detector self-test");
+    int keys[6];
+    if (parse_shortcut("SUPER+SHIFT+T", keys, 6) != 3 ||
+        keys[0] != KEY_LEFTMETA || keys[1] != KEY_LEFTSHIFT || keys[2] != KEY_T) {
+        fprintf(stderr, "FAIL: four-finger shortcut parser self-test\n");
+        return 1;
+    }
+    puts("PASS: four-finger tap detector and shortcut parser self-test");
     return 0;
 }
 
@@ -508,12 +612,18 @@ int main(int argc, char **argv) {
     if (argc == 2 && strcmp(argv[1], "--self-test") == 0) {
         return self_test();
     }
+    if (argc == 2 && strcmp(argv[1], "--show-shortcut") == 0) {
+        Settings settings;
+        load_settings(argv[0], &settings);
+        puts(settings.shortcut);
+        return 0;
+    }
     if (argc == 2 && strcmp(argv[1], "--dry-run") == 0) {
         dry_run = true;
     } else if (argc == 2 && strcmp(argv[1], "--capture") == 0) {
         capture = true;
     } else if (argc != 1) {
-        fprintf(stderr, "usage: %s [--capture|--dry-run|--self-test]\n", argv[0]);
+        fprintf(stderr, "usage: %s [--capture|--dry-run|--self-test|--show-shortcut]\n", argv[0]);
         return 2;
     }
 

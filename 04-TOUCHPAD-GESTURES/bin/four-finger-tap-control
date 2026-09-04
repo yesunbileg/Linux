@@ -1,0 +1,211 @@
+#!/usr/bin/env python3
+"""Own the saved four-finger-tap shortcut and record it from raw keyboards."""
+
+from __future__ import annotations
+
+import argparse
+import fcntl
+import json
+import os
+import re
+import select
+import signal
+import struct
+import tempfile
+from pathlib import Path
+
+EVENT = struct.Struct("llHHi")
+EV_KEY = 1
+EVIOCGRAB = 0x40044590
+
+MODIFIERS = {
+    29: "CTRL", 97: "CTRL",
+    42: "SHIFT", 54: "SHIFT",
+    56: "ALT", 100: "ALT",
+    125: "SUPER", 126: "SUPER",
+}
+KEYS = {
+    30: "A", 48: "B", 46: "C", 32: "D", 18: "E", 33: "F", 34: "G",
+    35: "H", 23: "I", 36: "J", 37: "K", 38: "L", 50: "M", 49: "N",
+    24: "O", 25: "P", 16: "Q", 19: "R", 31: "S", 20: "T", 22: "U",
+    47: "V", 17: "W", 45: "X", 21: "Y", 44: "Z",
+    11: "0", 2: "1", 3: "2", 4: "3", 5: "4", 6: "5",
+    7: "6", 8: "7", 9: "8", 10: "9",
+    59: "F1", 60: "F2", 61: "F3", 62: "F4", 63: "F5", 64: "F6",
+    65: "F7", 66: "F8", 67: "F9", 68: "F10", 87: "F11", 88: "F12",
+    1: "ESCAPE", 14: "BACKSPACE", 15: "TAB", 28: "ENTER", 57: "SPACE",
+    102: "HOME", 103: "UP", 104: "PAGEUP", 105: "LEFT", 106: "RIGHT",
+    107: "END", 108: "DOWN", 109: "PAGEDOWN", 110: "INSERT", 111: "DELETE",
+}
+ORDER = ("CTRL", "ALT", "SUPER", "SHIFT")
+VALID = re.compile(
+    r"^(?:(?:CTRL|ALT|SHIFT|SUPER)\+)+(?:[A-Z]|[0-9]|F(?:[1-9]|1[0-2])|"
+    r"ESCAPE|BACKSPACE|TAB|ENTER|SPACE|HOME|UP|PAGEUP|LEFT|RIGHT|END|DOWN|PAGEDOWN|INSERT|DELETE)$"
+)
+
+
+def config_path() -> Path:
+    override = os.environ.get("YESKO_FOUR_FINGER_CONFIG")
+    return Path(override).expanduser() if override else Path(__file__).resolve().parents[1] / "config" / "four-finger-ocr.conf"
+
+
+def normalize(raw: str) -> str:
+    parts = [part.strip().upper() for part in raw.split("+") if part.strip()]
+    if len(parts) < 2:
+        raise ValueError("shortcut needs at least one modifier and one key")
+    key = parts[-1]
+    modifiers = set(parts[:-1])
+    value = "+".join([name for name in ORDER if name in modifiers] + [key])
+    if modifiers.difference(ORDER) or not VALID.fullmatch(value):
+        raise ValueError("unsupported shortcut")
+    return value
+
+
+def read_shortcut() -> str:
+    try:
+        for line in config_path().read_text(encoding="utf-8").splitlines():
+            if line.startswith("shortcut="):
+                return normalize(line.split("=", 1)[1])
+    except (OSError, ValueError):
+        pass
+    return "SUPER+SHIFT+T"
+
+
+def save_shortcut(shortcut: str) -> None:
+    path = config_path()
+    value = normalize(shortcut)
+    try:
+        lines = path.read_text(encoding="utf-8").splitlines()
+    except FileNotFoundError:
+        lines = ["max_tap_ms=250", "movement_percent=4.0"]
+    replaced = False
+    output = []
+    for line in lines:
+        if line.startswith("shortcut="):
+            output.append("shortcut=" + value)
+            replaced = True
+        else:
+            output.append(line)
+    if not replaced:
+        output.append("shortcut=" + value)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    descriptor, temporary = tempfile.mkstemp(prefix="." + path.name + ".", dir=path.parent)
+    try:
+        with os.fdopen(descriptor, "w", encoding="utf-8") as handle:
+            handle.write("\n".join(output) + "\n")
+            handle.flush()
+            os.fsync(handle.fileno())
+        os.replace(temporary, path)
+    finally:
+        Path(temporary).unlink(missing_ok=True)
+
+
+def keyboard_paths() -> list[Path]:
+    paths: list[Path] = []
+    for block in Path("/proc/bus/input/devices").read_text(encoding="utf-8").split("\n\n"):
+        if "YESKO Four-Finger Shortcut" in block:
+            continue
+        handlers = next((line for line in block.splitlines() if line.startswith("H: Handlers=")), "")
+        tokens = handlers.partition("=")[2].split()
+        if "kbd" not in tokens:
+            continue
+        paths.extend(Path("/dev/input") / token for token in tokens if re.fullmatch(r"event\d+", token))
+    return paths
+
+
+def record() -> str:
+    devices: list[int] = []
+    previous = {number: signal.getsignal(number) for number in (signal.SIGINT, signal.SIGTERM)}
+
+    def cancelled(_number: int, _frame: object) -> None:
+        raise KeyboardInterrupt
+
+    try:
+        for path in keyboard_paths():
+            descriptor = -1
+            try:
+                descriptor = os.open(path, os.O_RDONLY | os.O_NONBLOCK | os.O_CLOEXEC)
+                fcntl.ioctl(descriptor, EVIOCGRAB, 1)
+                devices.append(descriptor)
+            except OSError:
+                if descriptor >= 0:
+                    os.close(descriptor)
+        if not devices:
+            raise RuntimeError("no readable keyboard device was found")
+        for number in previous:
+            signal.signal(number, cancelled)
+        print("Recording · press one modifier plus a key · Escape alone cancels", flush=True)
+        poller = select.poll()
+        for descriptor in devices:
+            poller.register(descriptor, select.POLLIN)
+        down: set[int] = set()
+        chosen: str | None = None
+        while True:
+            for descriptor, mask in poller.poll():
+                if not mask & select.POLLIN:
+                    continue
+                try:
+                    data = os.read(descriptor, EVENT.size * 64)
+                except BlockingIOError:
+                    continue
+                for offset in range(0, len(data) - EVENT.size + 1, EVENT.size):
+                    _, _, kind, code, value = EVENT.unpack_from(data, offset)
+                    if kind != EV_KEY or value not in (0, 1):
+                        continue
+                    if value == 1:
+                        down.add(code)
+                        if code == 1 and not any(item in MODIFIERS for item in down):
+                            raise KeyboardInterrupt
+                        if code in KEYS:
+                            modifiers = {MODIFIERS[item] for item in down if item in MODIFIERS}
+                            if modifiers:
+                                chosen = "+".join([name for name in ORDER if name in modifiers] + [KEYS[code]])
+                    else:
+                        down.discard(code)
+                    if chosen is not None and not down:
+                        return normalize(chosen)
+    finally:
+        for descriptor in devices:
+            try:
+                fcntl.ioctl(descriptor, EVIOCGRAB, 0)
+            except OSError:
+                pass
+            os.close(descriptor)
+        for number, handler in previous.items():
+            signal.signal(number, handler)
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser()
+    subparsers = parser.add_subparsers(dest="command", required=True)
+    status = subparsers.add_parser("status")
+    status.add_argument("--json", action="store_true")
+    setter = subparsers.add_parser("set")
+    setter.add_argument("shortcut")
+    subparsers.add_parser("record")
+    args = parser.parse_args()
+    try:
+        if args.command == "status":
+            shortcut = read_shortcut()
+            if args.json:
+                print(json.dumps({"ok": True, "shortcut": shortcut}))
+            else:
+                print(shortcut)
+        elif args.command == "set":
+            save_shortcut(args.shortcut)
+            print(read_shortcut())
+        else:
+            shortcut = record()
+            save_shortcut(shortcut)
+            print("Saved · four-finger tap → " + shortcut, flush=True)
+        return 0
+    except KeyboardInterrupt:
+        print("Recording cancelled; previous shortcut kept", flush=True)
+        return 130
+    except (OSError, RuntimeError, ValueError) as error:
+        print(f"four-finger shortcut: {error}", flush=True)
+        return 1
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

@@ -30,7 +30,7 @@ Item {
         const names = {
             updates: root.backend.operationCritical ? "Restoring" : "Updating",
             backup: "Backing up",
-            touchpad: "Applying input",
+            touchpad: root.backend.taskStage === "record_shortcut" ? "Recording shortcut" : "Applying input",
             network: "Applying DNS",
             battery: "Applying power",
             macros: "Recording macro"

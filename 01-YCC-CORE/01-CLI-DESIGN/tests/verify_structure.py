@@ -94,6 +94,7 @@ required = (
     screen_to_text / "README.md",
     touchpad_gestures / "README.md",
     touchpad_gestures / "src" / "four_finger_ocr.c",
+    touchpad_gestures / "bin" / "four-finger-tap-control",
     touchpad_gestures / "scripts" / "build-four-finger-ocr",
     touchpad_gestures / "systemd" / "yesko-four-finger-ocr.service",
     yesko_runtime / "lib" / "hyprland-session.sh",
@@ -258,7 +259,7 @@ for token in (
     "yesko-four-finger-ocr",
 ):
     if token not in installer:
-        raise SystemExit(f"Installer lacks four-finger OCR integration: {token}")
+        raise SystemExit(f"Installer lacks configurable four-finger tap integration: {token}")
 
 for token in ("09-MACRO-RECORDER", "yesko-macro", "action-macros.lua"):
     if token not in installer:
@@ -431,7 +432,7 @@ for active_root in active_backup_roots:
 
 print("PASS: YESKO Control Center core + independent feature structure")
 print("PASS: legacy workspace folders absent")
-print("PASS: native gestures plus isolated four-finger OCR tap")
+print("PASS: native gestures plus isolated configurable four-finger tap")
 print("PASS: canonical Dashboard names and CLI commands")
 print("PASS: Syncthing is an external Web GUI portal")
 print("PASS: event-driven Kitty PNG pet assets")
