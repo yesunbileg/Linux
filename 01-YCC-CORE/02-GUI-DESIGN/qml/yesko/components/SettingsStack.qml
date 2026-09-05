@@ -71,9 +71,15 @@ StackView {
 
     Connections {
         target: root.nState
-        function onSubPageOpened(index: int): void { root.openSubPage(index, false); }
+        // Pages.qml keeps visited root pages cached. Hidden stacks share the
+        // same NexusState signals, but must not reject or consume a subpage
+        // opened by the currently visible stack.
+        function onSubPageOpened(index: int): void {
+            if (root.visible)
+                root.openSubPage(index, false);
+        }
         function onSubPageClosed(): void {
-            if (root.depth >= root.nState.subPageIdxStack.length)
+            if (root.visible && root.depth >= root.nState.subPageIdxStack.length)
                 root.pop(root.reducedMotion ? StackView.Immediate : StackView.PopTransition);
         }
     }

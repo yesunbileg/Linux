@@ -281,6 +281,8 @@ class IntegrationTests(unittest.TestCase):
         self.assertIn("while (root.nState.subPageIdxStack.length > 0)", pages)
         self.assertIn("resetToRoot", stack)
         self.assertIn("reducedMotion", stack)
+        self.assertIn("if (root.visible)", stack)
+        self.assertIn("if (root.visible && root.depth", stack)
         for page in ("InputPage.qml", "BrowserScriptsPage.qml"):
             self.assertIn("function pageActivated", (GUI_ROOT / "qml/yesko/pages" / page).read_text(encoding="utf-8"))
 
