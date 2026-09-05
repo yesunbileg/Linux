@@ -96,6 +96,7 @@ Item {
 
     BlobRect {
         id: taskDockRect
+        z: 2
         anchors.top: parent.top
         anchors.horizontalCenter: parent.horizontalCenter
         anchors.horizontalCenterOffset: (nav.width + nav.anchors.margins * 2) / 2
@@ -172,9 +173,7 @@ Item {
         anchors.bottom: parent.bottom
         anchors.leftMargin: nav.anchors.margins + anchors.margins
         anchors.margins: Tokens.padding.extraLarge
-        anchors.topMargin: root.backend.busy
-            ? taskDockRect.implicitHeight + Tokens.padding.extraLarge
-            : Tokens.padding.extraLarge
+        anchors.topMargin: Tokens.padding.extraLarge
         anchors.bottomMargin: root.inputRootPageActive
             ? sensitivityDockRect.implicitHeight + Tokens.padding.extraLarge
             : Tokens.padding.extraLarge

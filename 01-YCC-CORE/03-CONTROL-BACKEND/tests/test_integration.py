@@ -266,6 +266,11 @@ class IntegrationTests(unittest.TestCase):
         center = (GUI_ROOT / "qml/yesko/ControlCenter.qml").read_text(encoding="utf-8")
         self.assertIn("root.backend.authVisible || root.backend.confirmationVisible", center)
         self.assertIn("id: taskDockRect", center)
+        task_dock = center[center.index("id: taskDockRect"):center.index("IconButton {")]
+        self.assertIn("z: 2", task_dock)
+        pages = center[center.index("Pages {"):center.index("SensitivityDock {")]
+        self.assertIn("anchors.topMargin: Tokens.padding.extraLarge", pages)
+        self.assertNotIn("root.backend.busy", pages)
         self.assertIn('text: "Stop"', center)
         self.assertNotIn("started \" + root.backend.operationStartedAt", center)
 
