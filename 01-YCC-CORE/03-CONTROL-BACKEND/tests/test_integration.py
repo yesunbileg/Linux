@@ -345,6 +345,8 @@ class IntegrationTests(unittest.TestCase):
         self.assertIn("savePending", page)
         self.assertIn("root.nState.closeSubPage()", page)
         self.assertIn("result.ok === true", page)
+        self.assertIn('result.action === "snippet_delete"', page)
+        self.assertNotIn('root.backend.refreshStatus("hotkeys")', page)
         self.assertIn("TextArea", page)
         self.assertIn("dirty", page)
         self.assertIn("Keys.onEscapePressed", page)

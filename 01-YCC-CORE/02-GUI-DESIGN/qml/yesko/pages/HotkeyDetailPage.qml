@@ -171,16 +171,18 @@ PageBase {
         Connections {
             target: root.backend
             function onOperationFinished(): void {
-                if (!root.savePending)
-                    return;
                 const result = root.backend.lastResult ?? {};
-                if (result.module === "hotkeys" && result.action === "snippet_save") {
+                if (result.module !== "hotkeys")
+                    return;
+                if (result.action === "snippet_save" && root.savePending) {
                     root.savePending = false;
-                    if (result.ok === true && result.state === "success") {
-                        root.backend.refreshStatus("hotkeys");
+                    if (result.ok === true && result.state === "success")
                         root.nState.closeSubPage();
-                    }
+                    return;
                 }
+                if (result.action === "snippet_delete"
+                        && result.ok === true && result.state === "success")
+                    root.nState.closeSubPage();
             }
         }
     }
