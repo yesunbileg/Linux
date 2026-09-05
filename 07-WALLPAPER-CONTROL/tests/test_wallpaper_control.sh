@@ -41,8 +41,13 @@ grep -q '^PATCH APPLIED$' <<< "$apply_output"
 patched_file="$local/modules/launcher/WallpaperList.qml"
 service_file="$local/services/Wallpapers.qml"
 background_file="$local/modules/background/Wallpaper.qml"
+ycc_overlay="$local/modules/yesko/YeskoIntegration.qml"
+shell_file="$local/shell.qml"
 
 [[ -f "$patched_file" ]]
+[[ -f "$ycc_overlay" ]]
+[[ "$(grep -c 'YESKO_CONTROL_CENTER_IMPORT_BEGIN' "$shell_file")" -eq 1 ]]
+[[ "$(grep -c 'YESKO_CONTROL_CENTER_BEGIN' "$shell_file")" -eq 1 ]]
 [[ "$(grep -c 'YESKO_WALLPAPER_SCROLL_BEGIN' "$patched_file")" -eq 1 ]]
 [[ "$(grep -c 'YESKO_WALLPAPER_SCROLL_END' "$patched_file")" -eq 1 ]]
 [[ "$(grep -c 'YESKO_LIVE_WALLPAPER_BEGIN' "$service_file")" -eq 1 ]]

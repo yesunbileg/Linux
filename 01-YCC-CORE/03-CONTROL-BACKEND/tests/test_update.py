@@ -38,6 +38,7 @@ class UpdateWorkflowTests(unittest.TestCase):
         })
         manifest["commands"]["battery"] = "/usr/bin/true"
         manifest["commands"]["dns"] = "/usr/bin/true"
+        manifest["commands"]["wallpaper"] = "/usr/bin/true"
         for relative in manifest["caelestia"]["required_qml"]:
             path = shell_root / relative
             path.parent.mkdir(parents=True, exist_ok=True)
@@ -184,22 +185,40 @@ class UpdateWorkflowTests(unittest.TestCase):
             self.assertEqual(os.readlink(link), "real.txt")
 
 
-    def test_incompatibility_stops_before_package_update(self) -> None:
+    def test_new_stock_incompatibility_stops_before_live_rebuild_or_reapply(self) -> None:
         with tempfile.TemporaryDirectory() as raw:
             temp = Path(raw)
-            manifest, _ = self.fixture(temp, compatible=False)
-            marker = temp / "should-not-run"
+            manifest_path, _ = self.fixture(temp)
+            manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+            apply_marker = temp / "wallpaper-apply-ran"
+            update_marker = temp / "package-update-ran"
+            wallpaper = temp / "wallpaper-tool"
+            wallpaper.write_text(
+                "#!/bin/sh\n"
+                "if [ \"$1\" = \"--check\" ]; then exit 9; fi\n"
+                f"touch {str(apply_marker)!r}\n",
+                encoding="utf-8",
+            )
+            wallpaper.chmod(0o755)
+            manifest["commands"]["wallpaper"] = str(wallpaper)
+            manifest_path.write_text(json.dumps(manifest), encoding="utf-8")
+            shell = temp / "shell" / "shell.qml"
+            before_shell = shell.read_text(encoding="utf-8")
             env = {
                 "HOME": str(temp),
-                "YESKO_CONTROL_MANIFEST": str(manifest),
+                "YESKO_CONTROL_MANIFEST": str(manifest_path),
                 "YESKO_SKIP_AUTH": "1",
-                "YESKO_UPDATE_COMMAND_JSON": json.dumps([sys.executable, "-c", f"open({str(marker)!r},'w').write('bad')"]),
+                "YESKO_UPDATE_COMMAND_JSON": json.dumps([sys.executable, "-c", f"open({str(update_marker)!r},'w').write('updated')"]),
             }
             with patch.dict(os.environ, env, clear=False):
                 events = list(run_update(auth_stdin=False))
+            self.assertEqual(events[-1]["stage"], "stock-to-local-rebuild-check")
             self.assertEqual(events[-1]["state"], "incompatible")
             self.assertTrue(events[-1]["rollback_available"])
-            self.assertFalse(marker.exists())
+            self.assertTrue(update_marker.exists())
+            self.assertFalse(apply_marker.exists())
+            self.assertEqual(shell.read_text(encoding="utf-8"), before_shell)
+            self.assertFalse((temp / "shell" / "modules" / "yesko").exists())
 
     def test_partial_failure_offers_rollback_and_restore_works(self) -> None:
         with tempfile.TemporaryDirectory() as raw:

@@ -319,14 +319,14 @@ void CurrencyConverter::saveCachedRate(const QString& date)
 
 void CurrencyConverter::requestRate()
 {
-    if (fromCurrency_ == toCurrency_) {
-        applyRate(QStringLiteral("1"), QDate::currentDate().toString(Qt::ISODate), false);
-        return;
-    }
-
     if (pendingReply_) {
         pendingReply_->abort();
         pendingReply_.clear();
+    }
+
+    if (fromCurrency_ == toCurrency_) {
+        applyRate(QStringLiteral("1"), QDate::currentDate().toString(Qt::ISODate), false);
+        return;
     }
 
     loading_ = true;
@@ -336,13 +336,15 @@ void CurrencyConverter::requestRate()
     const QUrl url(QStringLiteral("https://api.frankfurter.dev/v2/rate/%1/%2").arg(fromCurrency_, toCurrency_));
     QNetworkRequest request(url);
     request.setHeader(QNetworkRequest::UserAgentHeader, QStringLiteral("yesko-win-calc/0.1"));
-    pendingReply_ = networkManager_.get(request);
-    connect(pendingReply_, &QNetworkReply::finished, this, [this]() {
-        QNetworkReply* reply = pendingReply_;
-        pendingReply_.clear();
-        if (!reply) {
+    QNetworkReply* requestedReply = networkManager_.get(request);
+    pendingReply_ = requestedReply;
+    connect(requestedReply, &QNetworkReply::finished, this, [this, requestedReply]() {
+        if (pendingReply_ != requestedReply) {
+            requestedReply->deleteLater();
             return;
         }
+        QNetworkReply* reply = requestedReply;
+        pendingReply_.clear();
 
         const QByteArray payload = reply->readAll();
         const bool requestSucceeded = reply->error() == QNetworkReply::NoError;

@@ -9,7 +9,7 @@ PROJECT_ROOT="$(cd "$(dirname "$SCRIPT_PATH")/.." && pwd)"
 readonly TOOL_NAME="dnsctl"
 readonly TEMPLATE="$PROJECT_ROOT/systemd/70-nextdns-primary.conf"
 readonly SYSTEM_DROPIN="${DNSCTL_SYSTEM_DROPIN:-/etc/systemd/resolved.conf.d/70-nextdns-primary.conf}"
-readonly STATE_DIR="${DNSCTL_STATE_DIR:-$PROJECT_ROOT/state}"
+readonly STATE_DIR="${DNSCTL_STATE_DIR:-/var/lib/yesko-dns-network-control}"
 readonly BACKUP_FILE="$STATE_DIR/last-dropin.conf"
 readonly BACKUP_STATE="$STATE_DIR/last-dropin.state"
 readonly PRIMARY_DNS="45.90.28.0#2d4d39.dns1.nextdns.io"
@@ -29,11 +29,11 @@ require_command() {
 }
 
 run_as_root() {
-  if [[ "${DNSCTL_TEST_ROOT:-}" == "1" ]]; then
+  if [[ "${DNSCTL_TEST_ROOT:-}" == "1" || "$(id -u)" == "0" ]]; then
     "$@"
-  else
-    sudo "$@"
+    return
   fi
+  die "privileged DNS action was not authorized graphically"
 }
 
 restart_resolved() {
@@ -44,9 +44,11 @@ restart_resolved() {
 }
 
 require_privilege() {
-  if [[ "${DNSCTL_TEST_ROOT:-}" != "1" ]]; then
-    sudo -v
+  if [[ "${DNSCTL_TEST_ROOT:-}" == "1" || "$(id -u)" == "0" ]]; then
+    return
   fi
+  command -v pkexec >/dev/null 2>&1 || die "graphical authentication requires pkexec"
+  exec pkexec "$SCRIPT_PATH" "$ACTION"
 }
 
 snapshot_current_dropin() {
@@ -162,7 +164,9 @@ disable_policy() {
   run_as_root rm -f -- "$SYSTEM_DROPIN"
   rm -f -- "$FALLBACK_ENABLED_FILE" "$FALLBACK_FAILURE_FILE"
   printf 'standard\n' > "$FALLBACK_MODE_FILE" 2>/dev/null || true
-  systemctl disable --now yesko-nextdns-failover.timer 2>/dev/null || true
+  if [[ "${DNSCTL_TEST_ROOT:-}" != "1" ]]; then
+    systemctl disable --now yesko-nextdns-failover.timer 2>/dev/null || true
+  fi
   restart_resolved
   printf 'PASS: managed DNS policy disabled\n'
   print_status
@@ -325,17 +329,19 @@ usage() {
 Usage: dnsctl [status|on|off|check|rollback|fallback-on|fallback-off|fallback-probe|--self-test]
 
   status       Show systemd-resolved and current private NextDNS policy state.
-  on           Enable the managed DoT policy. Requires sudo and records rollback state.
-  off          Remove the managed drop-in. Requires sudo and records rollback state.
+  on           Enable the managed DoT policy. Uses graphical authentication and records rollback state.
+  off          Remove the managed drop-in. Uses graphical authentication and records rollback state.
   check        Read-only TLS readiness check for private NextDNS on port 853.
-  rollback     Restore the state from the last dnsctl on/off action. Requires sudo.
-  fallback-on  Enable the dedicated one-shot automatic fallback timer. Requires sudo.
-  fallback-off Disable the fallback timer. Requires sudo.
+  rollback     Restore the state from the last dnsctl on/off action. Uses graphical authentication.
+  fallback-on  Enable the dedicated one-shot automatic fallback timer. Uses graphical authentication.
+  fallback-off Disable the fallback timer. Uses graphical authentication.
   fallback-probe Run one health probe and apply a state transition when needed.
 EOF
 }
 
-case "${1:-status}" in
+ACTION="${1:-status}"
+
+case "$ACTION" in
   status)
     print_status
     ;;

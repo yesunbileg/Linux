@@ -11,10 +11,11 @@ dnsctl check
 dnsctl rollback
 ```
 
-`on`, `off`, and `rollback` require `sudo` because the system integration file
-is `/etc/systemd/resolved.conf.d/70-nextdns-primary.conf`. Every mutating action
-records the previous drop-in state under `state/` before restarting
-`systemd-resolved`.
+`on`, `off`, and `rollback` use graphical privilege authentication because the
+system integration file is
+`/etc/systemd/resolved.conf.d/70-nextdns-primary.conf`. Every mutating action
+records generated rollback state under `/var/lib/yesko-dns-network-control/`
+before restarting `systemd-resolved`.
 
 `systemd-resolved` sends regular `DNS=` servers in parallel, so Quad9 is a
 secondary ready upstream rather than a strict sequential fallback.

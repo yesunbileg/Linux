@@ -148,6 +148,7 @@ class IntegrationTests(unittest.TestCase):
         self.assertEqual(manifest["commands"]["macro_recorder"], "../../09-MACRO-RECORDER/bin/yesko-macro")
         self.assertEqual(manifest["commands"]["phone_control"], "../../13-TERMINA-HOTKEYS/bin/phone-control")
         self.assertEqual(manifest["commands"]["y_editor_control"], "../../14-Y-EDITOR/bin/y-editor-control")
+        self.assertEqual(manifest["commands"]["wallpaper"], "../../07-WALLPAPER-CONTROL/bin/caelestia-reapply-wallpaper-loop")
         self.assertNotIn("sudo", registry.lower())
         self.assertNotIn("sudo", (GUI_ROOT / "qml/yesko/Backend.qml").read_text(encoding="utf-8").lower())
         self.assertFalse((GUI_ROOT / "qml/yesko/pages/ToolsPage.qml").exists())

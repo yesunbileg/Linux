@@ -62,6 +62,12 @@ safe_link "$WORKSPACE_ROOT/02-SCREEN-TO-TEXT/bin/screen-to-text" \
 safe_link "$WORKSPACE_ROOT/09-MACRO-RECORDER/bin/yesko-macro" \
   "$HOME/.local/bin/yesko-macro"
 
+ANIME_FILE_PICKER="$WORKSPACE_ROOT/11-ANIME-ENGLISH/bin/anime-learning-file-picker"
+migrate_known_launcher "$HOME/.local/libexec/yesko-control/anime-learning-file-picker" \
+  6950a1325c3a7a89593279c38406bb6a7158adcd2dcb09ccc22be087946f0c02
+safe_link "$ANIME_FILE_PICKER" \
+  "$HOME/.local/libexec/yesko-control/anime-learning-file-picker"
+
 TERMINAL_HOTKEYS="$WORKSPACE_ROOT/13-TERMINA-HOTKEYS"
 migrate_known_launcher "$HOME/.local/bin/on" \
   189622db3f1df2e0c8e8da4c1c31606bad72166957f619784421cf0f0e7596bc

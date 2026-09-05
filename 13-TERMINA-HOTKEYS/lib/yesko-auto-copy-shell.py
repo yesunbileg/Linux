@@ -31,7 +31,7 @@ from pathlib import Path
 from typing import Callable
 
 
-VERSION = "4.0"
+VERSION = "4.3"
 MAX_CAPTURE_BYTES = 32 * 1024 * 1024
 READ_SIZE = 64 * 1024
 MAX_IO_QUEUE_BYTES = 4 * 1024 * 1024
@@ -208,7 +208,7 @@ else
 fi
 
 printf '\\n'
-printf 'YCOPY v4.2: ON\\n'
+printf 'YCOPY v{VERSION}: ON\\n'
 printf 'Real TTY preserved; command output -> clipboard\\n'
 printf 'YCOPY exits with this terminal/shell\\n'
 printf '\\n'
@@ -407,7 +407,6 @@ class OutputParser:
         self.capture_tail = b""
         self.skip_visual = False
         self.overflow = False
-        self.input_seen = False
 
     def _begin_capture(self) -> None:
         self.active = True
@@ -415,11 +414,6 @@ class OutputParser:
         self.capture_tail = b""
         self.skip_visual = False
         self.overflow = False
-        self.input_seen = False
-
-    def note_input(self, data: bytes) -> None:
-        if self.active and data:
-            self.input_seen = True
 
     def _record_and_forward(self, data: bytes) -> None:
         if not data:
@@ -452,7 +446,9 @@ class OutputParser:
 
         # Ctrl+C is an explicit cancel.  Full-screen/graphics commands and
         # unbounded output must not replace the text clipboard with garbage.
-        if status == 130 or self.skip_visual or self.overflow or self.input_seen:
+        # Input alone is not a cancel: it includes answers to command prompts,
+        # typing ahead, and automatic replies sent by the terminal itself.
+        if status == 130 or self.skip_visual or self.overflow:
             return
         text = clipboard_text(bytes(self.capture))
         if text:
@@ -531,7 +527,6 @@ class OutputParser:
             self.capture_tail = b""
             self.skip_visual = False
             self.overflow = False
-            self.input_seen = False
 
 
 def child_exit_code(wait_status: int) -> int:
@@ -645,7 +640,6 @@ def run_shell() -> int:
                 if not incoming:
                     stdin_open = False
                 else:
-                    parser.note_input(incoming)
                     input_queue.append(incoming)
 
             if master_fd in writable_ready and input_queue:

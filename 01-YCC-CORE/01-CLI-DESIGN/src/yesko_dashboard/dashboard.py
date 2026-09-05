@@ -1189,8 +1189,8 @@ class Dashboard:
         selected = 0
         options = [
             MenuItem("Одоогийн DNS төлөв", "systemd-resolved болон DoT policy-г харна"),
-            MenuItem("DoT policy асаах", "NextDNS + Quad9 policy-г sudo-оор идэвхжүүлнэ"),
-            MenuItem("DoT policy унтраах", "Managed drop-in-ийг sudo-оор салгана"),
+            MenuItem("DoT policy асаах", "NextDNS + Quad9 policy-г graphical auth-аар идэвхжүүлнэ"),
+            MenuItem("DoT policy унтраах", "Managed drop-in-ийг graphical auth-аар салгана"),
             MenuItem("Quad9 readiness шалгах", "Хоёр DoT endpoint-ийн TLS-ийг read-only шалгана"),
             MenuItem("Rollback", "Сүүлийн dnsctl on/off-ийн өмнөх төлөв рүү буцна"),
         ]

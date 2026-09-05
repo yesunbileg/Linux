@@ -3,6 +3,9 @@ set -euo pipefail
 
 script_path="$(readlink -f -- "${BASH_SOURCE[0]}")"
 project_root="$(cd -- "$(dirname -- "$script_path")/.." && pwd -P)"
+workspace_root="$(cd -- "$project_root/.." && pwd -P)"
+control_backend_src="$workspace_root/01-YCC-CORE/03-CONTROL-BACKEND/src"
+ycc_qml_source="$workspace_root/01-YCC-CORE/02-GUI-DESIGN/qml/yesko"
 
 stock="${CAELESTIA_STOCK_DIR:-/etc/xdg/quickshell/caelestia}"
 local="${CAELESTIA_LOCAL_DIR:-${XDG_CONFIG_HOME:-$HOME/.config}/quickshell/caelestia}"
@@ -90,6 +93,25 @@ install_live_controller() {
     ln -sfn -- "$controller_source" "$live_controller"
 }
 
+apply_ycc_integration() {
+    local destination="$1"
+
+    command -v python3 >/dev/null || die "required command not found: python3"
+    [[ -d "$control_backend_src/yesko_control" ]] || die "YESKO control backend source is missing"
+    [[ -f "$ycc_qml_source/YeskoIntegration.qml" ]] || die "YESKO QML overlay source is missing"
+
+    PYTHONPATH="$control_backend_src${PYTHONPATH:+:$PYTHONPATH}" \
+        python3 - "$destination" "$ycc_qml_source" <<'PY'
+from pathlib import Path
+import sys
+
+from yesko_control.update import prepare_shell_tree
+
+prepare_shell_tree(Path(sys.argv[1]), qml_source=Path(sys.argv[2]))
+PY
+}
+
+
 build_patched_tree() {
     local destination="$1"
 
@@ -97,6 +119,7 @@ build_patched_tree() {
     mkdir -p "$destination"
     cp -a -- "$stock/." "$destination/"
     patch --batch --forward -d "$destination" -p1 < "$patch_file"
+    apply_ycc_integration "$destination"
 
     wallpaper_patch_valid "$destination" ||
         die "patched tree is missing a wallpaper-control integration marker"

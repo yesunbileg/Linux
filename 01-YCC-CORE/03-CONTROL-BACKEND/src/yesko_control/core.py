@@ -327,8 +327,6 @@ def battery_status() -> dict[str, Any]:
     normalized_output = payload["output"].lower()
     full_mode = "100 mode: on" in normalized_output
     auto_mode = "armed" in normalized_output
-    temporary_match = re.search(r"(?im)^\s*temporary\s+full\s*:\s*([^\n]+)$", payload["output"])
-    temporary_deadline = temporary_match.group(1).strip() if temporary_match else None
     mode = "auto" if auto_mode else "full" if full_mode else "safe" if end_threshold is not None and end_threshold <= 85 else "unknown"
     payload.update(
         capacity=capacity,
@@ -339,8 +337,6 @@ def battery_status() -> dict[str, Any]:
         auto_mode=auto_mode,
         mode=mode,
         protection_active=mode == "safe",
-        temporary_full_active=bool(temporary_deadline and temporary_deadline.lower() != "inactive"),
-        temporary_full_deadline=temporary_deadline,
     )
     return payload
 

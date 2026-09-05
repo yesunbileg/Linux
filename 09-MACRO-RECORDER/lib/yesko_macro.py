@@ -850,8 +850,12 @@ class TouchGestureDetector:
         dx_ratio, dy_ratio = dx / range_x, dy / range_y
         movement = max(abs(dx_ratio), abs(dy_ratio))
         elapsed_ms = (now_ns - started) / 1_000_000
+        # The dedicated four-finger service emits the user's configured
+        # shortcut through its virtual keyboard. Record those key events as-is;
+        # assigning a second semantic action here would replay both the old OCR
+        # action and the saved shortcut.
         if fingers == 4 and elapsed_ms <= 250 and movement <= 0.04:
-            return "screen_to_text"
+            return None
         if fingers == 4 and abs(dx_ratio) >= 0.08 and abs(dx_ratio) > abs(dy_ratio):
             return "workspace_next" if dx_ratio < 0 else "workspace_previous"
         if abs(dy_ratio) >= 0.06 and abs(dy_ratio) > abs(dx_ratio):
@@ -1447,8 +1451,8 @@ def self_test() -> None:
     for slot in range(4):
         detector.feed(ABS_MT_SLOT, slot, now + 150_000_000)
         action = detector.feed(ABS_MT_TRACKING_ID, -1, now + 150_000_000) or action
-    if action != "screen_to_text":
-        raise MacroError("four-finger tap classifier self-test failed")
+    if action is not None:
+        raise MacroError("four-finger tap must be recorded from the configured shortcut")
     print("PASS: YESKO macro recorder self-test")
 
 

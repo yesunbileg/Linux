@@ -198,7 +198,8 @@ Item {
         visible: root.closeConfirmVisible
         onContinueTask: {
             root.closeConfirmVisible = false;
-            WindowFactory.hideForTask();
+            if (!root.backend.authVisible && !root.backend.confirmationVisible)
+                WindowFactory.hideForTask();
         }
         onStopAndClose: {
             root.closeConfirmVisible = false;

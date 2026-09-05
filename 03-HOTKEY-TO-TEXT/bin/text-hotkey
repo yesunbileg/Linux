@@ -218,7 +218,7 @@ previous_type="$(wl-paste --list-types 2>/dev/null | awk '
     }
 ')"
 if [[ -n "${previous_type}" ]] \
-    && wl-paste --type "${previous_type}" > "${PREVIOUS_FILE}" 2>/dev/null; then
+    && wl-paste --no-newline --type "${previous_type}" > "${PREVIOUS_FILE}" 2>/dev/null; then
     had_previous=1
     printf '%s\n' "${previous_type}" > "${PREVIOUS_TYPE_FILE}"
 elif [[ -n "${previous_type}" ]]; then

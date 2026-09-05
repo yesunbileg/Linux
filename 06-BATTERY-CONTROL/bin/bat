@@ -40,9 +40,6 @@ STATE_FILE="${STATE_DIR}/charge-100.env"
 LEGACY_STATE_FILE="${real_home}/.config/charge-100/state.env"
 AUTO_SWITCH_SERVICE="yesko-battery-auto-switch.service"
 AUTO_SWITCH_TIMER="yesko-battery-auto-switch.timer"
-TEMPORARY_FULL_UNIT="yesko-battery-temporary-full.service"
-TEMPORARY_STATE_DIR="${BATTERY_TEMPORARY_STATE_DIR:-/var/lib/yesko-battery}"
-TEMPORARY_STATE_FILE="$TEMPORARY_STATE_DIR/temporary-full.env"
 
 die() {
   printf 'error: %s\n' "$*" >&2
@@ -226,43 +223,10 @@ show_status() {
   printf 'thresholds: start %s%%, stop %s%%\n' "$start" "$end"
   printf 'auto switch: %s\n' "$auto_switch"
   printf 'auto-switch timer: %s\n' "$(auto_switch_timer_status)"
-  if [[ -f "$TEMPORARY_STATE_FILE" ]]; then
-    printf 'temporary full: %s\n' "$(awk -F= '$1 == "DEADLINE" { print $2; exit }' "$TEMPORARY_STATE_FILE")"
-  else
-    printf 'temporary full: inactive\n'
-  fi
   if [[ -n "$(active_state_file)" ]]; then
     load_safe_state
     printf 'saved safe limit: start %s%%, stop %s%%\n' "$SAFE_START" "$SAFE_END"
   fi
-}
-
-temporary_full_start() {
-  local minutes="$1"
-  [[ "$minutes" =~ ^[1-9][0-9]{0,3}$ ]] || die "temporary full duration must be a positive number of minutes"
-  require_write_access "$@"
-  save_current_safe_state_if_needed
-  set_thresholds "$FULL_START" "$FULL_END"
-  set_auto_switch_state 0
-  mkdir -p "$TEMPORARY_STATE_DIR"
-  local deadline
-  deadline="$(date -d "+${minutes} minutes" --iso-8601=seconds)"
-  printf 'DEADLINE=%s\nMINUTES=%s\n' "$deadline" "$minutes" > "$TEMPORARY_STATE_FILE"
-  chmod 600 "$TEMPORARY_STATE_FILE"
-  systemctl stop "$TEMPORARY_FULL_UNIT" 2>/dev/null || true
-  systemd-run --unit="${TEMPORARY_FULL_UNIT%.service}" --service-type=oneshot --on-active="${minutes}m" \
-    "$SCRIPT_PATH" off >/dev/null
-  show_status
-}
-
-temporary_full_cancel() {
-  require_write_access "$@"
-  systemctl stop "$TEMPORARY_FULL_UNIT" 2>/dev/null || true
-  rm -f -- "$TEMPORARY_STATE_FILE"
-  load_safe_state
-  set_thresholds "$SAFE_START" "$SAFE_END"
-  set_auto_switch_state 0
-  show_status
 }
 
 install_auto_switch() {
@@ -308,10 +272,6 @@ usage:
   100 on       allow charging to 100%
   100 off      restore saved safe charge limit
   100 auto     switch to 80% protection automatically after reaching 100%
-  100 timed MINUTES
-               temporarily allow 100%, then return to the saved safe limit
-  100 cancel-timer
-               stop temporary full mode and restore the saved safe limit
   100 status   show current battery threshold state
   install-auto-switch
                install the one-minute 100%-to-80% protection timer
@@ -342,12 +302,6 @@ main() {
       set_thresholds "$FULL_START" "$FULL_END"
       set_auto_switch_state 1
       show_status
-      ;;
-    timed)
-      temporary_full_start "${2:-}"
-      ;;
-    cancel-timer)
-      temporary_full_cancel
       ;;
     off)
       require_write_access "$@"

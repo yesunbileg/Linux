@@ -46,7 +46,7 @@ WALLPAPER_TOOL = WALLPAPER_CONTROL_PROJECT / "bin" / "caelestia-reapply-wallpape
 DASHBOARD_TOOL = DASHBOARD_PROJECT / "bin" / "yesko"
 DASHBOARD_BRANDING = DASHBOARD_PROJECT / "src" / "yesko_dashboard" / "branding.py"
 PET_POSES_DIR = DASHBOARD_PROJECT / "assets" / "pet" / "poses"
-EXPECTED_HOTKEYS = {str(index) for index in range(1, 10)}
+EXPECTED_HOTKEYS = {str(index) for index in range(1, 5)}
 
 CSI = "\x1b["
 RESET = f"{CSI}0m"
@@ -652,19 +652,24 @@ def clipboard_history_checks() -> list[Check]:
     entries = [line for line in history.output.splitlines() if line]
     capacity = Check(
         section,
-        "PASS" if len(entries) >= 9 else "WARN",
+        "PASS" if len(entries) >= len(EXPECTED_HOTKEYS) else "WARN",
         "Clipboard history slots",
-        f"{len(entries)} mixed text/image entries; Alt+1…9 needs 9",
+        f"{len(entries)} mixed text/image entries; Alt+1…4 needs 4",
     )
 
     watchers = run_command(["ps", "-C", "wl-paste", "-o", "args="])
     watcher_lines = watchers.output.splitlines()
-    text_filter_active = any(
-        "--type text" in line and str(CLIPHIST_FILTER) in line for line in watcher_lines
-    )
-    image_filter_active = any(
-        "--type image" in line and str(CLIPHIST_FILTER) in line for line in watcher_lines
-    )
+    def filter_watcher_active(line: str, mime: str) -> bool:
+        if f"--type {mime}" not in line:
+            return False
+        return any(
+            Path(token).expanduser().resolve() == CLIPHIST_FILTER.resolve()
+            for token in line.split()
+            if token.startswith(("/", "~"))
+        )
+
+    text_filter_active = any(filter_watcher_active(line, "text") for line in watcher_lines)
+    image_filter_active = any(filter_watcher_active(line, "image") for line in watcher_lines)
     filter_active = text_filter_active and image_filter_active
     watcher = Check(
         section,

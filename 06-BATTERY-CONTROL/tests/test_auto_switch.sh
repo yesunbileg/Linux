@@ -44,4 +44,6 @@ sed -i 's/^AUTO_SWITCH=0$/AUTO_SWITCH=1/' "$STATE_FILE"
 status="$(BATTERY_DIR="$BATTERY_DIR" BATTERY_STATE_DIR="$STATE_DIR" "$BAT" status)"
 grep -Fqx 'auto switch: armed (at 100%: notify, then set 75%/80%)' <<<"$status"
 
+! grep -Eq 'temporary_full|timed MINUTES|cancel-timer|TEMPORARY_FULL' "$BAT"
+
 printf 'PASS: BATTERY-CONTROL auto-switch tests\n'

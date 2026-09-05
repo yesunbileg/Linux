@@ -29,6 +29,13 @@ def run(action: str, env: dict[str, str]) -> str:
 
 assert "PASS:" in run("--self-test", os.environ.copy())
 
+source = TOOL.read_text(encoding="utf-8")
+assert "sudo -v" not in source
+assert 'sudo "$@"' not in source
+assert "pkexec" in source
+assert 'DNSCTL_STATE_DIR:-/var/lib/yesko-dns-network-control' in source
+assert 'DNSCTL_STATE_DIR:-$PROJECT_ROOT/state' not in source
+
 with tempfile.TemporaryDirectory() as temporary_directory:
     temporary_root = Path(temporary_directory)
     dropin = temporary_root / "70-nextdns-primary.conf"
@@ -39,6 +46,8 @@ with tempfile.TemporaryDirectory() as temporary_directory:
         "DNSCTL_TEST_ROOT": "1",
         "DNSCTL_SYSTEM_DROPIN": str(dropin),
         "DNSCTL_STATE_DIR": str(temporary_root / "state"),
+        "DNSCTL_FALLBACK_STATE_DIR": str(temporary_root / "fallback-state"),
+        "DNSCTL_UNIT_DIR": str(temporary_root / "units"),
     }
 
     assert "enabled" in run("on", env)

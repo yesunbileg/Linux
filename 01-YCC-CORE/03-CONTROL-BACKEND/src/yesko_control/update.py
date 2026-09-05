@@ -121,6 +121,64 @@ def _install_overlay(source: Path, target: Path) -> None:
         shutil.rmtree(transaction, ignore_errors=True)
 
 
+def _block_patch_ready(text: str, begin: str, end: str, anchor: str) -> bool:
+    has_begin = begin in text
+    has_end = end in text
+    if has_begin != has_end:
+        return False
+    return (has_begin and has_end) or anchor in text
+
+
+def _shell_patch_compatible(path: Path) -> bool:
+    if not path.is_file():
+        return False
+    text = path.read_text(encoding="utf-8")
+    return _block_patch_ready(
+        text,
+        "// YESKO_CONTROL_CENTER_IMPORT_BEGIN",
+        "// YESKO_CONTROL_CENTER_IMPORT_END",
+        'import "modules/lock"',
+    ) and _block_patch_ready(
+        text,
+        "// YESKO_CONTROL_CENTER_BEGIN",
+        "// YESKO_CONTROL_CENTER_END",
+        "    BatteryMonitor {}",
+    )
+
+
+def _preflight_root(shell_root: Path, *, qml_source: Path | None = None) -> dict[str, Any]:
+    manifest = load_manifest()
+    source = qml_source or (project_root() / manifest["integration"]["qml_source"])
+    required = {rel: (shell_root / rel).is_file() for rel in manifest["caelestia"]["required_qml"]}
+    checks = {
+        "project_overlay": (source / "YeskoIntegration.qml").is_file(),
+        "shell_patch": _shell_patch_compatible(shell_root / "shell.qml"),
+        **required,
+    }
+    ok = all(checks.values())
+    return {
+        "ok": ok,
+        "module": "updates",
+        "action": "check",
+        "state": "ready" if ok else "incompatible",
+        "summary": "Caelestia compatibility check passed." if ok else "Caelestia compatibility needs attention.",
+        "checks": checks,
+        "minimum_shell": manifest["caelestia"]["minimum_shell"],
+    }
+
+
+def prepare_shell_tree(shell_root: Path, *, qml_source: Path | None = None) -> dict[str, Any]:
+    """Apply the canonical YESKO QML layer to a preflighted shell tree."""
+    check = _preflight_root(shell_root, qml_source=qml_source)
+    if not check["ok"]:
+        raise ControlError(f"shell tree is incompatible: {check['checks']}")
+    manifest = load_manifest()
+    source = qml_source or (project_root() / manifest["integration"]["qml_source"])
+    _install_overlay(source, shell_root / "modules" / "yesko")
+    _patch_shell(shell_root / "shell.qml")
+    return _preflight_root(shell_root, qml_source=source)
+
+
 def _restore_stock_media_lyrics(manifest: dict[str, Any], local_root: Path) -> dict[str, Any]:
     """Remove the old Caelestia Lyrics patch while keeping YESKO's controls."""
     configured = manifest.get("caelestia", {}).get("stock_root", "/etc/xdg/quickshell/caelestia")
@@ -236,8 +294,6 @@ def _validate_link_target(path: Path, target: Path, label: str) -> None:
 
 def reapply() -> dict[str, Any]:
     manifest = load_manifest()
-    source = project_root() / manifest["integration"]["qml_source"]
-    target = Path(os.path.expanduser(manifest["integration"]["qml_target"]))
     shell = Path(os.path.expanduser(manifest["integration"]["shell"]))
     hypr = Path(os.path.expanduser(manifest["integration"]["hyprland"]))
     hypr_lua = Path(os.path.expanduser(manifest["integration"]["hyprland_lua"]))
@@ -245,13 +301,15 @@ def reapply() -> dict[str, Any]:
     project_link = integration_path("project_link")
     _validate_link_target(launcher, project_root() / "bin" / "yesko-control", "launcher")
     _validate_link_target(project_link, workspace_root(), "project link")
+    check = preflight()
+    if not check["ok"]:
+        raise ControlError(f"current shell is incompatible: {check['checks']}")
     # Validate and build the native dependency before touching live desktop
     # configuration. A compiler/dependency failure therefore leaves QML and
     # keybind files unchanged.
     broker = _compile_broker()
     stock_media = _restore_stock_media_lyrics(manifest, shell.parent)
-    _install_overlay(source, target)
-    _patch_shell(shell)
+    prepared = prepare_shell_tree(shell.parent)
     _patch_hypr(hypr)
     _patch_hypr_lua(hypr_lua)
     _secure_local_data()
@@ -266,6 +324,7 @@ def reapply() -> dict[str, Any]:
         "action": "reapply",
         "state": "success",
         "compatibility": result,
+        "shell_preflight": prepared,
         "auth_broker": str(broker),
         "stock_media": stock_media,
         "updated_at": utc_now(),
@@ -275,19 +334,7 @@ def reapply() -> dict[str, Any]:
 def preflight() -> dict[str, Any]:
     manifest = load_manifest()
     shell_root = Path(os.path.expanduser(manifest["integration"]["shell"])).parent
-    required = {rel: (shell_root / rel).is_file() for rel in manifest["caelestia"]["required_qml"]}
-    source_ok = (project_root() / manifest["integration"]["qml_source"] / "YeskoIntegration.qml").is_file()
-    checks = {"project_overlay": source_ok, **required}
-    ok = all(checks.values())
-    return {
-        "ok": ok,
-        "module": "updates",
-        "action": "check",
-        "state": "ready" if ok else "incompatible",
-        "summary": "Caelestia compatibility check passed." if ok else "Caelestia compatibility needs attention.",
-        "checks": checks,
-        "minimum_shell": manifest["caelestia"]["minimum_shell"],
-    }
+    return _preflight_root(shell_root)
 
 
 def _snapshot_root() -> Path:
@@ -617,6 +664,31 @@ def _authenticate_update() -> None:
         raise ControlError(redact(result.stderr.strip()) or "authentication failed")
 
 
+def _wallpaper_step(action: str, *, no_restart: bool = False) -> dict[str, Any]:
+    command = [command_path("wallpaper"), action]
+    environment = os.environ.copy()
+    if no_restart:
+        environment["YESKO_NO_RESTART"] = "1"
+    try:
+        result = subprocess.run(
+            command,
+            stdin=subprocess.DEVNULL,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.STDOUT,
+            text=True,
+            check=False,
+            timeout=180,
+            env=environment,
+        )
+    except (OSError, subprocess.TimeoutExpired) as error:
+        return {"ok": False, "output": redact(str(error)), "exit_code": None}
+    return {
+        "ok": result.returncode == 0,
+        "output": redact(result.stdout.strip()),
+        "exit_code": result.returncode,
+    }
+
+
 def run_update(*, auth_stdin: bool) -> Iterator[dict[str, Any]]:
     if not auth_stdin and os.environ.get("YESKO_SKIP_AUTH") != "1":
         raise ControlError("update requires --auth-stdin")
@@ -624,11 +696,6 @@ def run_update(*, auth_stdin: bool) -> Iterator[dict[str, Any]]:
     yield {"ok": True, "event": "progress", "stage": "authentication", "state": "success", "message": "Authorization accepted"}
     snapshot = create_snapshot()
     yield {"ok": True, "event": "progress", "stage": "snapshot", "state": "success", "message": str(snapshot)}
-    check = preflight()
-    if not check["ok"]:
-        yield {"ok": False, "event": "finished", "stage": "preflight", "state": "incompatible", "detail": check, "rollback_available": True, "snapshot": str(snapshot)}
-        return
-    yield {"ok": True, "event": "progress", "stage": "preflight", "state": "success", "message": "Custom layer is compatible"}
     command = _update_command()
     try:
         process = subprocess.Popen(command, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
@@ -672,6 +739,61 @@ def run_update(*, auth_stdin: bool) -> Iterator[dict[str, Any]]:
     if code:
         yield {"ok": False, "event": "finished", "stage": "update", "state": "error", "exit_code": code, "rollback_available": True, "snapshot": str(snapshot)}
         return
+
+    rebuild_check = _wallpaper_step("--check")
+    if not rebuild_check["ok"]:
+        yield {
+            "ok": False,
+            "event": "finished",
+            "stage": "stock-to-local-rebuild-check",
+            "state": "incompatible",
+            "detail": rebuild_check,
+            "rollback_available": True,
+            "snapshot": str(snapshot),
+        }
+        return
+    yield {
+        "ok": True,
+        "event": "progress",
+        "stage": "stock-to-local-rebuild-check",
+        "state": "success",
+        "detail": rebuild_check,
+    }
+
+    rebuilt = _wallpaper_step("--apply", no_restart=True)
+    if not rebuilt["ok"]:
+        yield {
+            "ok": False,
+            "event": "finished",
+            "stage": "stock-to-local-rebuild",
+            "state": "error",
+            "detail": rebuilt,
+            "rollback_available": True,
+            "snapshot": str(snapshot),
+        }
+        return
+    yield {
+        "ok": True,
+        "event": "progress",
+        "stage": "stock-to-local-rebuild",
+        "state": "success",
+        "detail": rebuilt,
+    }
+
+    check = preflight()
+    if not check["ok"]:
+        yield {
+            "ok": False,
+            "event": "finished",
+            "stage": "preflight",
+            "state": "incompatible",
+            "detail": check,
+            "rollback_available": True,
+            "snapshot": str(snapshot),
+        }
+        return
+    yield {"ok": True, "event": "progress", "stage": "preflight", "state": "success", "message": "Current target is compatible"}
+
     try:
         reapplied = reapply()
     except ControlError as error:
