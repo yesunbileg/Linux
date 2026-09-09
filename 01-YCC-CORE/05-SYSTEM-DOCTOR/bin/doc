@@ -738,16 +738,23 @@ def upstream_input_checks() -> list[Check]:
 
 def battery_auto_switch_checks() -> list[Check]:
     section = "LIVE BATTERY"
+    status = run_command([str(BATTERY_TOOL), "status"])
     timer = run_command(["systemctl", "is-active", BATTERY_AUTO_SWITCH_TIMER])
     active = timer.returncode == 0 and timer.output == "active"
+    armed = status.returncode == 0 and "auto switch: armed" in status.output.lower()
+    healthy = active if armed else not active
     return [
         Check(
             section,
-            "PASS" if active else "FAIL",
+            "PASS" if healthy else "FAIL",
             "100% to 80% auto-switch timer",
-            "active; checks once per minute and notifies before enabling 80% protection"
-            if active
-            else failed_detail(timer),
+            "active; auto mode is armed and checks once per minute"
+            if armed and active
+            else "inactive; auto mode is off"
+            if not armed and not active
+            else "auto mode is armed but its timer is inactive"
+            if armed
+            else "timer is active while auto mode is off",
         )
     ]
 

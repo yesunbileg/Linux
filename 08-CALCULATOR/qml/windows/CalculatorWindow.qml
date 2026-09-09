@@ -19,11 +19,20 @@ FocusScope {
         else standard.forceActiveFocus()
     }
 
+    function copyCurrentOutput() {
+        const text = root.converterOpen
+            ? root.converter.resultText
+            : root.engine.displayText
+        if (!text || (root.converterOpen && !root.converter.hasRate)) return
+        clipboardBridge.copyText(text)
+        copiedToastAnimation.restart()
+    }
+
     function toggleWindow() {
         if (!root.targetWindow) return
 
         if (root.targetWindow.visible && root.targetWindow.visibility !== Window.Minimized) {
-            root.targetWindow.hide()
+            Qt.quit()
             return
         }
 
@@ -86,6 +95,71 @@ FocusScope {
         metrics: root.metrics
         focus: root.converterOpen
         onBackRequested: root.converterOpen = false
+        onCopyRequested: root.copyCurrentOutput()
+    }
+
+    Rectangle {
+        id: copiedToast
+        z: 30
+        anchors.horizontalCenter: parent.horizontalCenter
+        anchors.bottom: parent.bottom
+        anchors.bottomMargin: lift
+        width: 92
+        height: 34
+        radius: 8
+        color: root.theme.converterSurface
+        border.width: 1
+        border.color: root.theme.windowBorder
+        opacity: 0
+        visible: opacity > 0
+        property real lift: 0
+
+        Text {
+            anchors.centerIn: parent
+            text: "Copied"
+            color: root.theme.primaryText
+            font.family: "Segoe UI, Segoe UI Variable, sans-serif"
+            font.pixelSize: 13
+        }
+    }
+
+    SequentialAnimation {
+        id: copiedToastAnimation
+        ScriptAction {
+            script: {
+                copiedToast.opacity = 1
+                copiedToast.lift = 0
+            }
+        }
+        PauseAnimation { duration: 100 }
+        NumberAnimation {
+            target: copiedToast
+            property: "lift"
+            to: 10
+            duration: 170
+            easing.type: Easing.OutCubic
+        }
+        PauseAnimation { duration: 700 }
+        NumberAnimation {
+            target: copiedToast
+            property: "opacity"
+            to: 0
+            duration: 220
+            easing.type: Easing.OutCubic
+        }
+    }
+
+    Shortcut {
+        sequence: "Ctrl+C"
+        context: Qt.WindowShortcut
+        onActivated: root.copyCurrentOutput()
+    }
+
+    Shortcut {
+        sequence: "Ctrl+V"
+        context: Qt.WindowShortcut
+        enabled: !root.converterOpen
+        onActivated: root.engine.pasteValue(clipboardBridge.text())
     }
 
     Rectangle {

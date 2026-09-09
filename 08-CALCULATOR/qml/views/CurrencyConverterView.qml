@@ -9,6 +9,7 @@ FocusScope {
     property var theme
     property var metrics
     signal backRequested()
+    signal copyRequested(string text)
 
     function focusAmountInput() {
         amountInput.forceActiveFocus()
@@ -97,6 +98,16 @@ FocusScope {
                 onTextChanged: {
                     if (activeFocus) root.converter.amountText = text
                 }
+                Keys.onPressed: function(event) {
+                    if (event.key === Qt.Key_C
+                            && (event.modifiers & Qt.ControlModifier)) {
+                        if (root.converter.hasRate
+                                && root.converter.resultText.length > 0) {
+                            root.copyRequested(root.converter.resultText)
+                        }
+                        event.accepted = true
+                    }
+                }
             }
             Text {
                 anchors.right: parent.right
@@ -165,14 +176,32 @@ FocusScope {
                     font.family: "Segoe UI, Segoe UI Variable, sans-serif"
                     font.pixelSize: 12
                 }
-                Text {
-                    text: root.converter.resultText
-                    color: root.theme.primaryText
-                    font.family: "Segoe UI Variable, Segoe UI, sans-serif"
-                    font.pixelSize: 30
-                    font.weight: Font.DemiBold
-                    elide: Text.ElideRight
+                Row {
                     width: parent.width
+                    height: 42
+                    spacing: 6
+
+                    Text {
+                        width: parent.width - copyButton.width - parent.spacing
+                        text: root.converter.resultText
+                        color: root.theme.primaryText
+                        font.family: "Segoe UI Variable, Segoe UI, sans-serif"
+                        font.pixelSize: 30
+                        font.weight: Font.DemiBold
+                        elide: Text.ElideRight
+                    }
+                    IconButton {
+                        id: copyButton
+                        width: 34
+                        height: 34
+                        anchors.verticalCenter: parent.verticalCenter
+                        iconName: "copy"
+                        iconColor: root.theme.secondaryText
+                        hoverColor: root.theme.functionHover
+                        pressedColor: root.theme.functionPressed
+                        enabled: root.converter.hasRate && root.converter.resultText.length > 0
+                        onClicked: root.copyRequested(root.converter.resultText)
+                    }
                 }
                 Text {
                     text: root.converter.hasRate ? root.converter.toCurrency : ""

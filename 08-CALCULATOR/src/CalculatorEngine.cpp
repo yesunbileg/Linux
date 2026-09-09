@@ -361,6 +361,26 @@ void CalculatorEngine::pressMemoryStore()
     emitState();
 }
 
+bool CalculatorEngine::pasteValue(const QString& text)
+{
+    QString normalized = text.trimmed();
+    normalized.remove(QLatin1Char(','));
+    if (normalized.size() > 82) {
+        return false;
+    }
+
+    mpq_class value;
+    if (!parseInput(normalized, value)) {
+        return false;
+    }
+
+    resetCalculation();
+    setResult(value);
+    justEvaluated_ = false;
+    emitState();
+    return true;
+}
+
 bool CalculatorEngine::parseInput(const QString& input, mpq_class& result)
 {
     QString value = input.trimmed();

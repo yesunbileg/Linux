@@ -72,6 +72,8 @@ assert sync == [module.Check("LIVE SYNC", "WARN", "Syncthing service", "service 
 
 
 def active_battery_timer(command: list[str], timeout: float = 8.0):
+    if command == [str(module.BATTERY_TOOL), "status"]:
+        return module.CommandResult(0, "auto switch: armed (at 100%: notify, then set 75%/80%)")
     assert command == ["systemctl", "is-active", "yesko-battery-auto-switch.timer"]
     return module.CommandResult(0, "active")
 
@@ -87,7 +89,7 @@ assert battery_timer == [
         "LIVE BATTERY",
         "PASS",
         "100% to 80% auto-switch timer",
-        "active; checks once per minute and notifies before enabling 80% protection",
+        "active; auto mode is armed and checks once per minute",
     )
 ]
 

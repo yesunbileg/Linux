@@ -195,8 +195,24 @@ auto_switch_timer_status() {
     printf 'unknown'
   elif systemctl is-active --quiet "$AUTO_SWITCH_TIMER" 2>/dev/null; then
     printf 'active'
+  elif systemctl cat "$AUTO_SWITCH_TIMER" >/dev/null 2>&1; then
+    printf 'inactive'
   else
     printf 'not installed'
+  fi
+}
+
+enable_auto_switch_timer() {
+  if ! systemctl cat "$AUTO_SWITCH_TIMER" >/dev/null 2>&1; then
+    install_auto_switch
+    return
+  fi
+  systemctl enable --now "$AUTO_SWITCH_TIMER"
+}
+
+disable_auto_switch_timer() {
+  if systemctl cat "$AUTO_SWITCH_TIMER" >/dev/null 2>&1; then
+    systemctl disable --now "$AUTO_SWITCH_TIMER"
   fi
 }
 
@@ -291,16 +307,15 @@ main() {
       save_current_safe_state_if_needed
       set_thresholds "$FULL_START" "$FULL_END"
       set_auto_switch_state 0
+      disable_auto_switch_timer
       show_status
       ;;
     auto)
       require_write_access "$@"
-      if ! systemctl is-active --quiet "$AUTO_SWITCH_TIMER" 2>/dev/null; then
-        install_auto_switch
-      fi
       save_current_safe_state_if_needed
       set_thresholds "$FULL_START" "$FULL_END"
       set_auto_switch_state 1
+      enable_auto_switch_timer
       show_status
       ;;
     off)
@@ -308,6 +323,7 @@ main() {
       load_safe_state
       set_thresholds "$SAFE_START" "$SAFE_END"
       set_auto_switch_state 0
+      disable_auto_switch_timer
       show_status
       ;;
     status)

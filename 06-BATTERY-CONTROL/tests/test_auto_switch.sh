@@ -10,8 +10,12 @@ trap 'rm -rf "$TMP"' EXIT
 BATTERY_DIR="$TMP/BAT0"
 STATE_DIR="$TMP/state"
 STATE_FILE="$STATE_DIR/charge-100.env"
+FAKE_BIN="$TMP/bin"
+TIMER_STATE="$TMP/timer-state"
+TIMER_LOG="$TMP/timer-log"
 mkdir -p "$BATTERY_DIR"
 mkdir -p "$STATE_DIR"
+mkdir -p "$FAKE_BIN"
 printf '95\n' > "$BATTERY_DIR/charge_control_start_threshold"
 printf '100\n' > "$BATTERY_DIR/charge_control_end_threshold"
 printf '100\n' > "$BATTERY_DIR/capacity"
@@ -22,6 +26,28 @@ SAFE_START=75
 SAFE_END=80
 AUTO_SWITCH=0
 EOF
+
+cat > "$FAKE_BIN/systemctl" <<'EOF'
+#!/usr/bin/env bash
+set -Eeuo pipefail
+case "$1" in
+  cat) exit 0 ;;
+  is-active)
+    [[ "$(<"$YESKO_TEST_TIMER_STATE")" == active ]]
+    ;;
+  enable)
+    printf 'active\n' > "$YESKO_TEST_TIMER_STATE"
+    printf 'enable --now\n' >> "$YESKO_TEST_TIMER_LOG"
+    ;;
+  disable)
+    printf 'inactive\n' > "$YESKO_TEST_TIMER_STATE"
+    printf 'disable --now\n' >> "$YESKO_TEST_TIMER_LOG"
+    ;;
+  *) exit 2 ;;
+esac
+EOF
+chmod +x "$FAKE_BIN/systemctl"
+printf 'inactive\n' > "$TIMER_STATE"
 manual_no_change="$(YESKO_BATTERY_DIR="$BATTERY_DIR" YESKO_BATTERY_STATE_FILE="$STATE_FILE" YESKO_BATTERY_AUTO_SWITCH_TEST=1 "$HELPER")"
 [[ -z "$manual_no_change" ]]
 [[ "$(<"$BATTERY_DIR/charge_control_start_threshold")" == 95 ]]
@@ -32,6 +58,7 @@ output="$(YESKO_BATTERY_DIR="$BATTERY_DIR" YESKO_BATTERY_STATE_FILE="$STATE_FILE
 [[ "$output" == 'SWITCHED: 100% reached -> 75%/80% protection' ]]
 [[ "$(<"$BATTERY_DIR/charge_control_start_threshold")" == 75 ]]
 [[ "$(<"$BATTERY_DIR/charge_control_end_threshold")" == 80 ]]
+grep -Fqx 'AUTO_SWITCH=0' "$STATE_FILE"
 
 no_change="$(YESKO_BATTERY_DIR="$BATTERY_DIR" YESKO_BATTERY_STATE_FILE="$STATE_FILE" YESKO_BATTERY_AUTO_SWITCH_TEST=1 "$HELPER")"
 [[ -z "$no_change" ]]
@@ -43,6 +70,33 @@ grep -Fqx 'auto switch: off (manual 100% mode)' <<<"$status"
 sed -i 's/^AUTO_SWITCH=0$/AUTO_SWITCH=1/' "$STATE_FILE"
 status="$(BATTERY_DIR="$BATTERY_DIR" BATTERY_STATE_DIR="$STATE_DIR" "$BAT" status)"
 grep -Fqx 'auto switch: armed (at 100%: notify, then set 75%/80%)' <<<"$status"
+
+run_bat() {
+  PATH="$FAKE_BIN:$PATH" \
+    YESKO_TEST_TIMER_STATE="$TIMER_STATE" \
+    YESKO_TEST_TIMER_LOG="$TIMER_LOG" \
+    BATTERY_DIR="$BATTERY_DIR" \
+    BATTERY_STATE_DIR="$STATE_DIR" \
+    "$BAT" "$@"
+}
+
+printf '75\n' > "$BATTERY_DIR/charge_control_start_threshold"
+printf '80\n' > "$BATTERY_DIR/charge_control_end_threshold"
+sed -i 's/^AUTO_SWITCH=1$/AUTO_SWITCH=0/' "$STATE_FILE"
+run_bat auto >/dev/null
+[[ "$(<"$BATTERY_DIR/charge_control_end_threshold")" == 100 ]]
+grep -Fqx 'AUTO_SWITCH=1' "$STATE_FILE"
+grep -Fqx 'enable --now' "$TIMER_LOG"
+
+run_bat off >/dev/null
+[[ "$(<"$BATTERY_DIR/charge_control_end_threshold")" == 80 ]]
+grep -Fqx 'AUTO_SWITCH=0' "$STATE_FILE"
+grep -Fqx 'disable --now' "$TIMER_LOG"
+
+run_bat on >/dev/null
+[[ "$(<"$BATTERY_DIR/charge_control_end_threshold")" == 100 ]]
+grep -Fqx 'AUTO_SWITCH=0' "$STATE_FILE"
+[[ "$(tail -n 1 "$TIMER_LOG")" == 'disable --now' ]]
 
 ! grep -Eq 'temporary_full|timed MINUTES|cancel-timer|TEMPORARY_FULL' "$BAT"
 

@@ -48,6 +48,9 @@ Item {
             } else if (root.name === "swap") {
                 ctx.beginPath(); ctx.moveTo(w * 0.18, h * 0.35); ctx.lineTo(w * 0.80, h * 0.35); ctx.moveTo(w * 0.80, h * 0.35); ctx.lineTo(w * 0.62, h * 0.18); ctx.moveTo(w * 0.80, h * 0.35); ctx.lineTo(w * 0.62, h * 0.52); ctx.stroke()
                 ctx.beginPath(); ctx.moveTo(w * 0.82, h * 0.65); ctx.lineTo(w * 0.20, h * 0.65); ctx.moveTo(w * 0.20, h * 0.65); ctx.lineTo(w * 0.38, h * 0.48); ctx.moveTo(w * 0.20, h * 0.65); ctx.lineTo(w * 0.38, h * 0.82); ctx.stroke()
+            } else if (root.name === "copy") {
+                ctx.strokeRect(w * 0.30, h * 0.28, w * 0.52, h * 0.56)
+                ctx.strokeRect(w * 0.18, h * 0.16, w * 0.52, h * 0.56)
             }
         }
     }

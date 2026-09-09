@@ -43,6 +43,8 @@ qt_add_qml_module(yesko-win-calc
     SOURCES
         src/CalculatorEngine.cpp
         src/CalculatorEngine.hpp
+        src/ClipboardBridge.cpp
+        src/ClipboardBridge.hpp
         src/CurrencyConverter.cpp
         src/CurrencyConverter.hpp
 )

@@ -18,6 +18,7 @@ private slots:
     void percentageAndEditing();
     void errorsAndClear();
     void memory();
+    void pasteValue();
     void sameCurrencyConversion();
     void fractionalCurrencyRateWithLeadingZeros();
 };
@@ -133,6 +134,22 @@ void CalculatorEngineTest::memory()
     QCOMPARE(engine.displayText(), QStringLiteral("14"));
     engine.pressMemoryClear();
     QVERIFY(!engine.memoryAvailable());
+}
+
+void CalculatorEngineTest::pasteValue()
+{
+    CalculatorEngine engine;
+    QVERIFY(engine.pasteValue(QStringLiteral(" 12,345.60 ")));
+    QCOMPARE(engine.displayText(), QStringLiteral("12,345.6"));
+
+    engine.pressOperator("+");
+    engine.pressDigit("5");
+    QVERIFY(engine.pasteValue(QStringLiteral("-7.25")));
+    QCOMPARE(engine.displayText(), QStringLiteral("-7.25"));
+    QVERIFY(engine.expressionText().isEmpty());
+
+    QVERIFY(!engine.pasteValue(QStringLiteral("2 + 3")));
+    QCOMPARE(engine.displayText(), QStringLiteral("-7.25"));
 }
 
 void CalculatorEngineTest::sameCurrencyConversion()

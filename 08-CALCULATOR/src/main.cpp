@@ -1,4 +1,5 @@
 #include "CalculatorEngine.hpp"
+#include "ClipboardBridge.hpp"
 #include "CurrencyConverter.hpp"
 
 #include <QGuiApplication>
@@ -35,9 +36,11 @@ int main(int argc, char* argv[])
     }
 
     CalculatorEngine calculator;
+    ClipboardBridge clipboard;
     CurrencyConverter currencyConverter;
     QQmlApplicationEngine engine;
     engine.rootContext()->setContextProperty(QStringLiteral("calculator"), &calculator);
+    engine.rootContext()->setContextProperty(QStringLiteral("clipboardBridge"), &clipboard);
     engine.rootContext()->setContextProperty(QStringLiteral("currencyConverter"), &currencyConverter);
     engine.loadFromModule(QStringLiteral("Yesko.WinCalc"), QStringLiteral("Main"));
     if (engine.rootObjects().isEmpty()) {

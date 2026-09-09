@@ -40,6 +40,7 @@ public:
     Q_INVOKABLE void pressMemoryAdd();
     Q_INVOKABLE void pressMemorySubtract();
     Q_INVOKABLE void pressMemoryStore();
+    Q_INVOKABLE bool pasteValue(const QString& text);
 
     static bool parseInput(const QString& input, mpq_class& result);
 

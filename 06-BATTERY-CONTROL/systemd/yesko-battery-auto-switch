@@ -29,10 +29,22 @@ capacity="$(read_number "$CAPACITY_FILE")"
 printf '75\n' > "$START_FILE"
 printf '80\n' > "$END_FILE"
 
+state_tmp="$(mktemp "${STATE_FILE}.tmp.XXXXXX")"
+awk -F= '
+  $1 == "AUTO_SWITCH" { print "AUTO_SWITCH=0"; found=1; next }
+  { print }
+  END { if (!found) print "AUTO_SWITCH=0" }
+' "$STATE_FILE" > "$state_tmp"
+chmod --reference="$STATE_FILE" "$state_tmp"
+chown --reference="$STATE_FILE" "$state_tmp" 2>/dev/null || true
+mv -f "$state_tmp" "$STATE_FILE"
+
 if [[ "${YESKO_BATTERY_AUTO_SWITCH_TEST:-}" == "1" ]]; then
   printf 'SWITCHED: 100%% reached -> 75%%/80%% protection\n'
   exit 0
 fi
+
+systemctl disable --now yesko-battery-auto-switch.timer
 
 if [[ "$NOTIFY_UID" =~ ^[0-9]+$ && -S "/run/user/$NOTIFY_UID/bus" ]]; then
   runuser -u "$NOTIFY_USER" -- env \
