@@ -7,13 +7,8 @@ for mode in 1 2 3 4; do
 done
 payload="$($root/bin/phone-control status --json)"
 python3 -c 'import json,sys; p=json.load(sys.stdin); assert p["module"] == "phone" and set(p["tools"]) == {"adb","scrcpy","wpctl"}' <<<"$payload"
-grep -Fq 'pkexec "$root/libexec/sudo-password-mode" on' "$root/bin/on"
-grep -Fq 'pkexec "$root/libexec/sudo-password-mode" off' "$root/bin/off"
-if grep -Eq 'sudo (rm|tee|chmod|visudo|-v)' "$root/bin/on" "$root/bin/off"; then
-  printf 'terminal sudo authorization must not be used\n' >&2
-  exit 1
-fi
-grep -Fq 'visudo -cf "$temporary"' "$root/libexec/sudo-password-mode"
+[[ ! -e "$root/bin/on" && ! -e "$root/bin/off" && ! -e "$root/libexec/sudo-password-mode" ]]
+! grep -R -E 'NOPASSWD|sudo-password-mode' "$root" --exclude='test_terminal_hotkeys.sh'
 grep -Fq 'lib/yesko-auto-copy-shell.py' "$root/bin/yesko-auto-copy-shell"
 if grep -Fq '.local/lib/yesko-auto-copy-shell' "$root/bin/yesko-auto-copy-shell"; then
   printf 'auto-copy launcher still uses an external source path\n' >&2

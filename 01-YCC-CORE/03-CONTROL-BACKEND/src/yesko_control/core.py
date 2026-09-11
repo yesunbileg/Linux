@@ -112,7 +112,6 @@ def _action_human_summary(payload: Mapping[str, Any]) -> str:
             ("macros", "delete"): "Macro deleted.",
             ("macros", "play"): "Macro playback started.",
             ("tools", "screen_to_text"): "Screen to Text capture started.",
-            ("tools", "install_screen_text_language"): "Language installer opened.",
             ("updates", "backup"): "Safety backup created.",
             ("updates", "rollback"): "Selected backup restored.",
         }
@@ -547,7 +546,10 @@ def tools_status() -> dict[str, Any]:
     installed_ocr_languages: list[str] = []
     tesseract = shutil.which("tesseract")
     if tesseract:
-        language_result = run_command([tesseract, "--list-langs"], timeout=8)
+        model_dir = Path(screen_to_text_command).resolve().parent.parent / "models"
+        language_result = run_command(
+            [tesseract, "--tessdata-dir", str(model_dir), "--list-langs"], timeout=8
+        )
         if language_result.ok:
             installed_ocr_languages = sorted({
                 line.strip() for line in language_result.stdout.splitlines()
@@ -563,8 +565,6 @@ def tools_status() -> dict[str, Any]:
         syncthing=shutil.which("syncthing") is not None,
         screen_to_text=Path(screen_to_text_command).is_file() and os.access(screen_to_text_command, os.X_OK),
         screen_to_text_languages=installed_ocr_languages,
-        pacman=shutil.which("pacman") is not None,
-        terminal=(shutil.which("foot") or shutil.which("kitty")) is not None,
         y_editor=y_editor.get("available") is True,
     )
     required_ok = tools["doctor"]
@@ -1017,20 +1017,6 @@ def _tools_action(name: str, params: Mapping[str, str]) -> dict[str, Any]:
             raise ControlError("Y Editor enabled state must be true or false")
         result = run_command([_command("y_editor_control"), "set", "on" if enabled == "true" else "off"], timeout=5)
         return command_payload(result, module=module, action=name)
-    elif name == "install_screen_text_language":
-        language = str(params.get("language", "")).strip().lower()
-        if not re.fullmatch(r"[a-z]{3}(?:_[a-z]{4})?", language):
-            raise ControlError("invalid OCR language")
-        package = "tesseract-data-" + language
-        terminal = shutil.which("foot") or shutil.which("kitty")
-        if not terminal:
-            raise ControlError("no supported terminal is available")
-        command = ["sudo", "pacman", "-S", "--needed", package]
-        args = [terminal, "-e", *command] if Path(terminal).name == "foot" else [terminal, *command]
-        subprocess.Popen(args, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
-                         stderr=subprocess.DEVNULL, start_new_session=True)
-        return {"ok": True, "module": module, "action": name, "state": "success",
-                "output": f"Language installer opened for {package}.", "updated_at": utc_now()}
     raise ControlError(f"unsupported action: tools/{name}")
 
 

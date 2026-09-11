@@ -99,5 +99,7 @@ grep -Fqx 'AUTO_SWITCH=0' "$STATE_FILE"
 [[ "$(tail -n 1 "$TIMER_LOG")" == 'disable --now' ]]
 
 ! grep -Eq 'temporary_full|timed MINUTES|cancel-timer|TEMPORARY_FULL' "$BAT"
+! grep -Eq '(^|[[:space:]])sudo([[:space:]]|$)' "$BAT"
+grep -Fq 'exec pkexec env' "$BAT"
 
 printf 'PASS: BATTERY-CONTROL auto-switch tests\n'

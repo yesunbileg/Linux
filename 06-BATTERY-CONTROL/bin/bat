@@ -76,19 +76,11 @@ require_write_access() {
   if [[ -w "$START_FILE" && -w "$END_FILE" ]]; then
     return
   fi
-  if command -v sudo >/dev/null 2>&1 && sudo -n true >/dev/null 2>&1; then
-    exec sudo -- env YESKO_STANDALONE_CHILD=1 YESKO_BATTERY_USER="$real_user" \
-      YESKO_BATTERY_UID="$real_uid" "$0" "$@"
-  fi
   if command -v pkexec >/dev/null 2>&1; then
     exec pkexec env YESKO_STANDALONE_CHILD=1 YESKO_BATTERY_USER="$real_user" \
       YESKO_BATTERY_UID="$real_uid" "$0" "$@"
   fi
-  if command -v sudo >/dev/null 2>&1; then
-    exec sudo -- env YESKO_STANDALONE_CHILD=1 YESKO_BATTERY_USER="$real_user" \
-      YESKO_BATTERY_UID="$real_uid" "$0" "$@"
-  fi
-  die "root permission required to write battery thresholds"
+  die "graphical authorization is required to write battery thresholds"
 }
 
 write_threshold() {
@@ -259,11 +251,7 @@ install_auto_switch() {
       exec pkexec env YESKO_STANDALONE_CHILD=1 YESKO_BATTERY_USER="$real_user" \
         YESKO_BATTERY_UID="$real_uid" "$SCRIPT_PATH" install-auto-switch
     fi
-    if command -v sudo >/dev/null 2>&1; then
-      exec sudo -- env YESKO_STANDALONE_CHILD=1 YESKO_BATTERY_USER="$real_user" \
-        YESKO_BATTERY_UID="$real_uid" "$SCRIPT_PATH" install-auto-switch
-    fi
-    die "root permission required to install the auto-switch timer"
+    die "graphical authorization is required to install the auto-switch timer"
   fi
 
   generated_service="$(mktemp)"

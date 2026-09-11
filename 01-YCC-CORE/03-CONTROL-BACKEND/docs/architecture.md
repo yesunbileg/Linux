@@ -31,9 +31,7 @@ recovery operations access it. Filesystem symlinks never cross the archive bound
 Some `tools` routes intentionally remain available through
 `yesko-control action` even though the current QML has no caller:
 
-- `tools/frame_list`: bounded frame-directory inspection;
-- `tools/install_screen_text_language`: opens the allowlisted OCR language
-  package installer.
+- `tools/frame_list`: bounded frame-directory inspection.
 
 These are manual/compatibility CLI routes, not background runtime
 dependencies. They are not invoked during normal YCC startup. Absence of a

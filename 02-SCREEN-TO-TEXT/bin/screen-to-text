@@ -10,6 +10,7 @@ script_path="$(readlink -f -- "${BASH_SOURCE[0]}")"
 script_dir="$(cd -- "$(dirname -- "$script_path")" && pwd)"
 preprocess_script="$script_dir/preprocess-image.py"
 tsv_to_text_script="$script_dir/tsv-to-text.py"
+tessdata_dir="${SCREEN_TO_TEXT_TESSDATA_DIR:-$script_dir/../models}"
 
 runtime_dir="${XDG_RUNTIME_DIR:-/tmp}"
 lock_dir="${runtime_dir%/}/screen-to-text.lock.d"
@@ -38,6 +39,7 @@ normalizes the result, and copies it with wl-copy.
 
 Environment overrides:
   SCREEN_TO_TEXT_LANGUAGES              default: eng+mon
+  SCREEN_TO_TEXT_TESSDATA_DIR           default: bundled models directory
   SCREEN_TO_TEXT_MIN_CONF               default: 35 (overall median)
   SCREEN_TO_TEXT_PADDING                default: 20 pixels (always)
   SCREEN_TO_TEXT_SCALE                  default: 1.5
@@ -121,7 +123,8 @@ validate_confidence() {
 validate_languages() {
     [[ "$languages" =~ ^[[:alnum:]_+.-]+$ ]] || die "invalid SCREEN_TO_TEXT_LANGUAGES"
     local available language
-    available="$(tesseract --list-langs 2>/dev/null || true)"
+    [[ -d "$tessdata_dir" ]] || die "bundled Tesseract model directory is missing"
+    available="$(tesseract --tessdata-dir "$tessdata_dir" --list-langs 2>/dev/null || true)"
     IFS='+' read -r -a requested <<<"$languages"
     for language in "${requested[@]}"; do
         grep -Fxq "$language" <<<"$available" || die "missing Tesseract language data: $language"
@@ -209,7 +212,7 @@ timeout --foreground --kill-after=2s "${command_timeout}s" \
     || die "OCR image preprocessing failed"
 
 timeout --foreground --kill-after=2s "${command_timeout}s" \
-    tesseract --tessdata-dir "$HOME/.local/share/tessdata-best" "$prepared_file" stdout \
+    tesseract --tessdata-dir "$tessdata_dir" "$prepared_file" stdout \
     -l "$languages" --oem 1 --psm "$psm" -c tessedit_create_tsv=1 >"$tsv_file" \
     || die "OCR processing failed"
 

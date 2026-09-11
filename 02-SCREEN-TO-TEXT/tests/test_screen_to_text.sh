@@ -22,6 +22,10 @@ import sys
 for source in sys.argv[1:]:
     ast.parse(open(source, encoding="utf-8").read(), filename=source)
 PY
+printf '%s  %s\n' \
+    8280aed0782fe27257a68ea10fe7ef324ca0f8d85bd2fd145d1c2b560bcb66ba "$root/models/eng.traineddata" \
+    4ad9e44d219e2c18ac1d7dccc79863408acde090d9875908517606942a951018 "$root/models/mon.traineddata" \
+    | sha256sum --check --status
 
 fake_bin="$(mktemp -d)"
 trap 'rm -rf -- "$fake_bin"' EXIT
@@ -123,7 +127,7 @@ fi
 
 cat >"$fake_bin/tesseract" <<'EOF'
 #!/usr/bin/env bash
-if [[ "${1:-}" == "--list-langs" ]]; then
+if [[ " $* " == *" --list-langs "* ]]; then
     printf 'List of available languages in /tmp:\neng\nmon\n'
     exit 0
 fi
@@ -175,6 +179,7 @@ chmod +x "$fake_bin/notify-send"
 # requests TSV without relying on an external tessdata config file, writes only
 # recognized text to the clipboard, then reports successful copy.
 PATH="$fake_bin:$PATH" "$script" --self-test | grep -Fq 'PASS:'
+grep -Fq 'SCREEN_TO_TEXT_TESSDATA_DIR' <<<"$help_output"
 for invalid in 'eng;bad'; do
     if PATH="$fake_bin:$PATH" SCREEN_TO_TEXT_LANGUAGES="$invalid" "$script" --self-test >/dev/null 2>&1; then
         printf 'invalid language selection unexpectedly passed\n' >&2

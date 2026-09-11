@@ -37,6 +37,21 @@ migrate_known_launcher() {
   exit 73
 }
 
+remove_retired_launcher() {
+  local link="$1"
+  local former_target="$2"
+  shift 2
+  if [[ -L "$link" ]]; then
+    [[ "$(readlink -f -- "$link" 2>/dev/null || true)" == "$former_target" ]] || {
+      printf 'Refusing to remove unrelated symlink: %s\n' "$link" >&2
+      exit 73
+    }
+    rm -f -- "$link"
+    return 0
+  fi
+  migrate_known_launcher "$link" "$@"
+}
+
 safe_link "$ROOT/bin/yesko" \
   "$HOME/.local/bin/yesko"
 
@@ -69,9 +84,9 @@ safe_link "$ANIME_FILE_PICKER" \
   "$HOME/.local/libexec/yesko-control/anime-learning-file-picker"
 
 TERMINAL_HOTKEYS="$WORKSPACE_ROOT/13-TERMINA-HOTKEYS"
-migrate_known_launcher "$HOME/.local/bin/on" \
+remove_retired_launcher "$HOME/.local/bin/on" "$TERMINAL_HOTKEYS/bin/on" \
   189622db3f1df2e0c8e8da4c1c31606bad72166957f619784421cf0f0e7596bc
-migrate_known_launcher "$HOME/.local/bin/off" \
+remove_retired_launcher "$HOME/.local/bin/off" "$TERMINAL_HOTKEYS/bin/off" \
   200b7660f93adabba941e068a2af2ec5a61a2f2094985be069565c742adb4825
 migrate_known_launcher "$HOME/.local/bin/phone1" \
   13b9e111f3801a17f7e326f9541d790f619f2fe3f5af6b01067e2c7163299cba
@@ -81,7 +96,7 @@ migrate_known_launcher "$HOME/.local/bin/phone3" \
   cb39e160ebff922907db58bfc9590c6027339a020a7107f989a2f8118a0cc7ee
 migrate_known_launcher "$HOME/.local/bin/phone4" \
   247540565eddd50bf3adc7091bcfc1c0c76e92fbec6df0708026f3a7321623a0
-for launcher in on off phone1 phone2 phone3 phone4; do
+for launcher in phone1 phone2 phone3 phone4; do
   safe_link "$TERMINAL_HOTKEYS/bin/$launcher" "$HOME/.local/bin/$launcher"
 done
 migrate_known_launcher "$HOME/.local/bin/yesko-auto-copy-shell" \
