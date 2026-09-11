@@ -7,7 +7,8 @@ It owns one local entry path into one OCR pipeline:
 
 It continues through atomic lock → `grim` → constant 20px padding → 1.5x
 LANCZOS upscale → Tesseract TSV (`eng+mon`, PSM 3) → overall-confidence
-gate/layout reconstruction → conservative normalization → `wl-copy`.
+gate/layout reconstruction → conservative normalization → `wl-copy` → a short
+`Copied` notification after clipboard delivery succeeds.
 
 The capture image and all intermediate files live only in a private temporary
 directory and are removed after each run. `01-YCC-CORE/02-GUI-DESIGN/` owns only
@@ -25,8 +26,9 @@ seconds, and clipboard delivery after 5 seconds. Override the existing
 `SCREEN_TO_TEXT_SELECTION_TIMEOUT` and `SCREEN_TO_TEXT_COMMAND_TIMEOUT`, or the
 granular capture/clipboard variables, when needed. Capture ownership uses an
 atomic PID lock directory, so an orphaned selector cannot permanently block the
-next capture. Cancellation, concurrent invocations, success, and unreadable
-OCR are silent; actual backend failures are written to stderr.
+next capture. Cancellation, concurrent invocations, and unreadable OCR are
+silent; successful clipboard delivery gets one short notification, while
+actual backend failures are written to stderr.
 
 The preprocessing helper uses Python Pillow (`python-pillow`), which is the
 only added software dependency for the deterministic padding/upscale stage; no

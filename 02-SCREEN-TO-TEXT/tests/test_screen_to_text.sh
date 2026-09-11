@@ -127,7 +127,7 @@ if [[ "${1:-}" == "--list-langs" ]]; then
     printf 'List of available languages in /tmp:\neng\nmon\n'
     exit 0
 fi
-if [[ "${!#:-}" == "tsv" ]]; then
+if [[ " $* " == *" -c tessedit_create_tsv=1 "* ]]; then
     if [[ -n "${SCREEN_TO_TEXT_TEST_EXPECTED_PSM:-}" && " $* " != *" --psm ${SCREEN_TO_TEXT_TEST_EXPECTED_PSM} "* ]]; then
         exit 42
     fi
@@ -166,8 +166,14 @@ cat >"$fake_bin/wl-copy" <<'EOF'
 cat >"$SCREEN_TO_TEXT_TEST_CLIPBOARD"
 EOF
 chmod +x "$fake_bin/wl-copy"
+cat >"$fake_bin/notify-send" <<'EOF'
+#!/usr/bin/env bash
+printf '%s\n' "$*" >>"$SCREEN_TO_TEXT_TEST_NOTIFICATION"
+EOF
+chmod +x "$fake_bin/notify-send"
 # Full pipeline uses PSM 3 by default, retains the low-confidence word, and
-# writes only recognized text to the clipboard.
+# requests TSV without relying on an external tessdata config file, writes only
+# recognized text to the clipboard, then reports successful copy.
 PATH="$fake_bin:$PATH" "$script" --self-test | grep -Fq 'PASS:'
 for invalid in 'eng;bad'; do
     if PATH="$fake_bin:$PATH" SCREEN_TO_TEXT_LANGUAGES="$invalid" "$script" --self-test >/dev/null 2>&1; then
@@ -188,21 +194,33 @@ done
 PATH="$fake_bin:$PATH" SCREEN_TO_TEXT_PSM=7 "$script" --self-test | grep -Fq 'PASS:'
 
 clipboard="$fake_bin/clipboard.txt"
+notification="$fake_bin/notification.txt"
 PATH="$fake_bin:$PATH" XDG_RUNTIME_DIR="$fake_bin/runtime-pipeline" \
     SCREEN_TO_TEXT_TEST_IMAGE="$fixture" SCREEN_TO_TEXT_TEST_CLIPBOARD="$clipboard" \
+    SCREEN_TO_TEXT_TEST_NOTIFICATION="$notification" \
     SCREEN_TO_TEXT_TEST_EXPECTED_PSM=3 \
     "$script" >/dev/null 2>&1
 [[ "$(<"$clipboard")" == $'Hello ignored\nworld' ]] || {
     printf 'pipeline output mismatch: %q\n' "$(<"$clipboard")" >&2
     exit 1
 }
+grep -Fqx -- '--app-name=Screen to Text --urgency=low --expire-time=1500 Copied' "$notification" || {
+    printf 'successful clipboard delivery did not emit the expected notification\n' >&2
+    exit 1
+}
 # Unreadable OCR must never overwrite an existing clipboard.
 printf 'sentinel' >"$clipboard"
+rm -f -- "$notification"
 PATH="$fake_bin:$PATH" XDG_RUNTIME_DIR="$fake_bin/runtime-bad" \
     SCREEN_TO_TEXT_TEST_IMAGE="$fixture" SCREEN_TO_TEXT_TEST_CLIPBOARD="$clipboard" \
-    SCREEN_TO_TEXT_TEST_OCR=bad "$script" >/dev/null 2>&1
+    SCREEN_TO_TEXT_TEST_NOTIFICATION="$notification" SCREEN_TO_TEXT_TEST_OCR=bad \
+    "$script" >/dev/null 2>&1
 [[ "$(<"$clipboard")" == sentinel ]] || {
     printf 'unreadable OCR overwrote the clipboard\n' >&2
+    exit 1
+}
+[[ ! -e "$notification" ]] || {
+    printf 'unreadable OCR unexpectedly emitted a copied notification\n' >&2
     exit 1
 }
 

@@ -209,7 +209,8 @@ timeout --foreground --kill-after=2s "${command_timeout}s" \
     || die "OCR image preprocessing failed"
 
 timeout --foreground --kill-after=2s "${command_timeout}s" \
-    tesseract "$prepared_file" stdout -l "$languages" --oem 1 --psm "$psm" tsv >"$tsv_file" \
+    tesseract --tessdata-dir "$HOME/.local/share/tessdata-best" "$prepared_file" stdout \
+    -l "$languages" --oem 1 --psm "$psm" -c tessedit_create_tsv=1 >"$tsv_file" \
     || die "OCR processing failed"
 
 # Use confidence as an overall usability gate; an occasional low-confidence
@@ -246,3 +247,9 @@ fi
 timeout --foreground --kill-after=2s "${clipboard_timeout}s" \
     wl-copy --type 'text/plain;charset=utf-8' <"$clean_file" \
     || die "recognized text could not be copied to the clipboard"
+
+# Notify only after wl-copy confirms that recognized text reached the clipboard.
+if command -v notify-send >/dev/null 2>&1; then
+    notify-send --app-name="Screen to Text" --urgency=low --expire-time=1500 \
+        "Copied" >/dev/null 2>&1 || true
+fi

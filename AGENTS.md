@@ -42,8 +42,8 @@ source, GitHub нь backup + version history.
   3-down default. `04-TOUCHPAD-GESTURES` зөвхөн stationary 4-finger tap;
   ажиллуулах shortcut-ийг хэрэглэгч GUI-ээс record хийгээд atomic хадгална.
 - `02-SCREEN-TO-TEXT`: зөвхөн silent one-off `Super+Shift+T → slurp → grim →
-  padding → 1.5x → Tesseract eng+mon → normalize → wl-copy`; saved area болон
-  `Super+R` байхгүй.
+  padding → 1.5x → Tesseract eng+mon → normalize → wl-copy → copied
+  notification`; saved area болон `Super+R` байхгүй.
 - `14-Y-EDITOR` нь modified Swappy source, build, selector backend-ийг бүхэлд
   нь эзэмшинэ. Runtime `y-editor` binary generated; `swappy` launcher нь GUI
   toggle-ийн atomic state-аар Y Editor эсвэл system Swappy-г сонгоно.
