@@ -1,1 +1,0 @@
-1. Audit → 2. Refactor → 3. Cleanup → 4. Hardening → 5. Final validation/tests

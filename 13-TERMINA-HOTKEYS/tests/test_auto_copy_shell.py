@@ -180,5 +180,42 @@ class AutoCopyTests(unittest.TestCase):
                 self.assertEqual(copied, [b"NEXT\n"])
 
 
+class ClipboardTests(unittest.TestCase):
+    def test_kitty_auto_uses_wayland_clipboard_before_osc52(self):
+        with mock.patch.dict(os.environ, {
+            "TERM": "xterm-kitty",
+            "KITTY_WINDOW_ID": "1",
+        }, clear=True), mock.patch.object(
+            ycopy.shutil, "which", side_effect=lambda name: "/usr/bin/wl-copy"
+            if name == "wl-copy" else None
+        ), mock.patch.object(
+            ycopy.subprocess, "run", return_value=SimpleNamespace(returncode=0)
+        ) as run, mock.patch.object(ycopy.Clipboard, "_copy_osc52") as osc52:
+            clipboard = ycopy.Clipboard(-1)
+            self.assertTrue(clipboard.copy(b"copied text\n"))
+
+        self.assertEqual(run.call_args.args[0][0], "wl-copy")
+        osc52.assert_not_called()
+
+
+class CopyNoticeTests(unittest.TestCase):
+    def test_notice_follows_output_without_entering_the_clipboard(self):
+        copied = []
+        with mock.patch.object(ycopy, "write_all") as write:
+            parser = ycopy.OutputParser(
+                "test-token", -1,
+                SimpleNamespace(copy=lambda data: copied.append(data) or True),
+            )
+            parser.feed(parser.begin + b"first\r\nsecond" + parser.end_prefix + b"0\x07")
+
+        self.assertEqual(copied, [b"first\nsecond"])
+        notice = write.call_args_list[-1].args[1]
+        self.assertTrue(notice.startswith(b"\r\n"))
+        self.assertIn(
+            "╭─ 󰆏  Copied ─╮\r\n─────╯ 2 lines · 12 B ╰".encode(),
+            ycopy.strip_escape_sequences(notice),
+        )
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)

@@ -31,7 +31,7 @@ from pathlib import Path
 from typing import Callable
 
 
-VERSION = "4.3"
+VERSION = "4.6"
 MAX_CAPTURE_BYTES = 32 * 1024 * 1024
 READ_SIZE = 64 * 1024
 MAX_IO_QUEUE_BYTES = 4 * 1024 * 1024
@@ -208,9 +208,8 @@ else
 fi
 
 printf '\\n'
-printf 'YCOPY v{VERSION}: ON\\n'
-printf 'Real TTY preserved; command output -> clipboard\\n'
-printf 'YCOPY exits with this terminal/shell\\n'
+printf '\\033[38;5;111m     ╭─ 󰆏  YCOPY v{VERSION} ─╮\\033[0m\\n'
+printf '\\033[38;5;245m─────╯ real TTY · output → clipboard · exit to leave ╰────────────\\033[0m\\n'
 printf '\\n'
 """
 
@@ -343,6 +342,28 @@ def clipboard_text(raw: bytes) -> bytes | None:
         return None
 
 
+def copied_notice(text: bytes) -> bytes:
+    """Return a compact status line placed between command output and PS1."""
+    line_count = text.count(b"\n")
+    if text and not text.endswith(b"\n"):
+        line_count += 1
+    line_label = "line" if line_count == 1 else "lines"
+    byte_count = len(text)
+    if byte_count < 1024:
+        size = f"{byte_count} B"
+    elif byte_count < 1024 * 1024:
+        size = f"{byte_count / 1024:.1f} KB"
+    else:
+        size = f"{byte_count / (1024 * 1024):.1f} MB"
+
+    # Output ending in a newline already leaves the cursor at the next line.
+    prefix = b"" if text.endswith(b"\n") else b"\r\n"
+    return prefix + (
+        "\x1b[38;5;42m     ╭─ 󰆏  Copied ─╮\x1b[0m\r\n"
+        f"\x1b[38;5;245m─────╯ {line_count} {line_label} · {size} ╰────────────────────\x1b[0m\r\n"
+    ).encode("utf-8")
+
+
 class Clipboard:
     def __init__(self, terminal_fd: int) -> None:
         self.terminal_fd = terminal_fd
@@ -350,16 +371,24 @@ class Clipboard:
         is_kitty = os.environ.get("TERM") == "xterm-kitty" and bool(
             os.environ.get("KITTY_WINDOW_ID")
         )
-        self.use_osc52 = requested == "osc52" or (requested == "auto" and is_kitty)
+        # wl-copy reports whether it could claim the Wayland clipboard.  OSC52
+        # has no acknowledgement, so use it only when explicitly requested or
+        # as a Kitty fallback after every native provider has failed.
+        self.use_osc52 = requested == "osc52"
+        self.allow_osc52_fallback = requested == "auto" and is_kitty
         self.state_path = Path.home() / ".local/state/yesko-last-output.txt"
+
+    def _copy_osc52(self, data: bytes) -> bool:
+        try:
+            encoded = base64.b64encode(data)
+            write_all(self.terminal_fd, b"\x1b]52;c;" + encoded + b"\x07")
+        except OSError:
+            return False
+        return True
 
     def copy(self, data: bytes) -> bool:
         if self.use_osc52:
-            # Kitty owns the clipboard data, so no wl-copy provider survives
-            # after the YCOPY terminal closes.
-            encoded = base64.b64encode(data)
-            write_all(self.terminal_fd, b"\x1b]52;c;" + encoded + b"\x07")
-            return True
+            return self._copy_osc52(data)
 
         commands: list[list[str]] = []
         if shutil.which("wl-copy"):
@@ -384,7 +413,10 @@ class Clipboard:
             except (OSError, subprocess.TimeoutExpired):
                 continue
 
-        # Last-resort recoverable copy.  This path is not used in Kitty.
+        if self.allow_osc52_fallback and self._copy_osc52(data):
+            return True
+
+        # Last-resort recoverable copy when no clipboard provider is available.
         try:
             self.state_path.parent.mkdir(parents=True, exist_ok=True)
             self.state_path.write_bytes(data)
@@ -451,8 +483,8 @@ class OutputParser:
         if status == 130 or self.skip_visual or self.overflow:
             return
         text = clipboard_text(bytes(self.capture))
-        if text:
-            self.clipboard.copy(text)
+        if text and self.clipboard.copy(text):
+            write_all(self.output_fd, copied_notice(text))
 
     def _partial_marker_length(self) -> int:
         pending = bytes(self.pending)

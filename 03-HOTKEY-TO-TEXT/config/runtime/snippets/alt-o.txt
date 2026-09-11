@@ -1,0 +1,12 @@
+GOAL:
+INPUT:
+CONTEXT:
+
+RULES:
+Guess = 0
+
+EVIDENCE:
+
+OUTPUT:
+
+DONE WHEN:

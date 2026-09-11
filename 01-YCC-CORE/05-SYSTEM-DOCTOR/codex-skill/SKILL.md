@@ -1,6 +1,6 @@
 ---
 name: yesko-system-doctor
-description: Audit or diagnose YESKO Control Center, Caelestia, Hyprland, or its feature integrations using the compact on-demand System Doctor report. Do not use for ordinary unrelated edits.
+description: Use only for tasks related to `/mnt/work/PROJECTS/YESKO-CONTROL-CENTER/`. Audit or diagnose YESKO Control Center, Caelestia, Hyprland, or its feature integrations using the compact on-demand System Doctor report. Do not use for ordinary unrelated edits.
 ---
 
 # YESKO System Doctor

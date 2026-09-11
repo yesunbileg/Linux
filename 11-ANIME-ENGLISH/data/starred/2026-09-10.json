@@ -1,0 +1,32 @@
+{
+  "schema": 1,
+  "date": "2026-09-10",
+  "items": [
+    {
+      "id": "24f4111437e0b957032aa66e",
+      "cue_key": "/mnt/work/MEDIA/LYRICS/ANIME/subtitle.learning(1).json\u001f64\u001f467.349000\u001f469.989000\u001fAre you saying you're gonna train us yourself?",
+      "saved_at": "2026-09-10T22:08:33+08:00",
+      "learning_file": "/mnt/work/MEDIA/LYRICS/ANIME/subtitle.learning(1).json",
+      "cue_index": 64,
+      "start": 467.349,
+      "end": 469.989,
+      "english": "Are you saying you're gonna train us yourself?",
+      "mongolian": "Та өөрөө биднийг дасгалжуулна гэж хэлж байна уу?",
+      "vocabulary": [
+        {
+          "english": "Are you saying",
+          "mongolian": "та хэлж байна уу"
+        },
+        {
+          "english": "you're gonna train us",
+          "mongolian": "та биднийг дасгалжуулна"
+        },
+        {
+          "english": "yourself?",
+          "mongolian": "өөрөө"
+        }
+      ],
+      "grammar": []
+    }
+  ]
+}

@@ -16,6 +16,9 @@ folder is the canonical source.
   scrcpy audio stream.
 - `yesko-auto-copy-shell` opens an interactive Bash and copies each completed
   command's plain-text output to the clipboard while preserving a real PTY.
+- `ycopy` (Windows) opens an interactive PowerShell session and copies each
+  completed command's text output to the clipboard. Run `ycopy-off` for
+  interactive/full-screen programs, or `exit` to return to the caller.
 
 Phone authentication remains Android-owned. These launchers never bypass the
 device RSA confirmation.
