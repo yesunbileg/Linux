@@ -53,7 +53,8 @@ PageBase {
 
                 command: [
                     Quickshell.env("HOME")
-                        + "/.local/libexec/yesko-control/anime-learning-file-picker"
+                        + "/.local/libexec/yesko-control/anime-learning-file-picker",
+                    "--learning"
                 ]
 
                 stdout: StdioCollector {
@@ -62,6 +63,25 @@ PageBase {
 
                         if (selectedPath.length > 0)
                             AnimeEnglish.setLearningFile(selectedPath);
+                    }
+                }
+            }
+
+            Process {
+                id: subtitlePicker
+
+                command: [
+                    Quickshell.env("HOME")
+                        + "/.local/libexec/yesko-control/anime-learning-file-picker",
+                    "--srt"
+                ]
+
+                stdout: StdioCollector {
+                    onStreamFinished: {
+                        const selectedPath = this.text.trim();
+
+                        if (selectedPath.length > 0)
+                            AnimeEnglish.setSubtitleFile(selectedPath);
                     }
                 }
             }
@@ -219,8 +239,9 @@ PageBase {
             label: "Learning file"
 
             description:
-                root.fileName(AnimeEnglish.learningFile)
-                || "No file selected"
+                (root.fileName(AnimeEnglish.learningFile)
+                    || "No file selected")
+                + (AnimeEnglish.sourceMode === "learning" ? " • Active" : "")
 
             icon: "folder_open"
             buttonText: "Change"
@@ -228,6 +249,26 @@ PageBase {
             onTriggered: {
                 if (!learningPicker.running)
                     learningPicker.running = true;
+            }
+        }
+
+        ActionRow {
+            first: false
+            last: false
+
+            label: "Subtitle file (.srt)"
+
+            description:
+                (root.fileName(AnimeEnglish.subtitleFile)
+                    || "No SRT selected")
+                + (AnimeEnglish.sourceMode === "srt" ? " • Active" : "")
+
+            icon: "subtitles"
+            buttonText: "Change"
+
+            onTriggered: {
+                if (!subtitlePicker.running)
+                    subtitlePicker.running = true;
             }
         }
 

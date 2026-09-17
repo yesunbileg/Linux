@@ -290,7 +290,17 @@ class QmlContractTests(unittest.TestCase):
         self.assertIn('text: "Alt + E"', page)
         self.assertIn('text: "Pause video with overlay"', page)
         self.assertIn('label: "Learning file"', page)
-        self.assertIn('learning_filter.add_pattern("*.srt")', picker)
+        self.assertIn('label: "Subtitle file (.srt)"', page)
+        self.assertIn('AnimeEnglish.setSubtitleFile(selectedPath)', page)
+        self.assertIn('"--learning"', page)
+        self.assertIn('"--srt"', page)
+        self.assertIn('property string subtitleFile', state)
+        self.assertIn('property string sourceMode', state)
+        self.assertIn('readonly property string activeSourceFile', state)
+        self.assertIn('sourceMode = "learning"', state)
+        self.assertIn('sourceMode = "srt"', state)
+        self.assertIn('source_filter.add_pattern("*.srt")', picker)
+        self.assertIn('source_filter.add_pattern("*.learning.json")', picker)
 
 
 

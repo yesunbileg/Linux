@@ -15,6 +15,13 @@ Singleton {
 
     property string learningFile:
         projectRoot + "/11-ANIME-ENGLISH/data/example.learning.json"
+    property string subtitleFile: ""
+    property string sourceMode: "learning"
+
+    readonly property string activeSourceFile:
+        sourceMode === "srt" && subtitleFile.length
+            ? subtitleFile
+            : learningFile
 
     readonly property string stateFilePath:
         (Quickshell.env("HOME") || "")
@@ -74,7 +81,7 @@ Singleton {
 
     property var learningData: ({ schema: 1, cues: [] })
     readonly property bool plainSrtMode:
-        String(learningData?.sourceFormat ?? "") === "srt"
+        sourceMode === "srt"
     property var currentCue: null
     property int currentCueIndex: -1
     property real currentPosition: -1
@@ -212,7 +219,7 @@ Singleton {
         }
 
         try {
-            const isSrt = learningFile.toLowerCase().endsWith(".srt");
+            const isSrt = activeSourceFile.toLowerCase().endsWith(".srt");
             const parsed = isSrt ? parseSrtData(raw) : JSON.parse(raw);
             learningData =
                 parsed?.schema === 1 && Array.isArray(parsed?.cues)
@@ -236,6 +243,22 @@ Singleton {
         learningFile = value.startsWith("~/")
             ? home + value.slice(1)
             : value;
+        sourceMode = "learning";
+
+        saveState();
+        Qt.callLater(loadLearningData);
+    }
+
+    function setSubtitleFile(path: string): void {
+        const value = String(path ?? "").trim();
+        if (!value.length)
+            return;
+
+        const home = Quickshell.env("HOME") || "";
+        subtitleFile = value.startsWith("~/")
+            ? home + value.slice(1)
+            : value;
+        sourceMode = "srt";
 
         saveState();
         Qt.callLater(loadLearningData);
@@ -842,6 +865,21 @@ Singleton {
                     && state.learningFile.length)
                 learningFile = state.learningFile;
 
+            if (typeof state.subtitleFile === "string")
+                subtitleFile = state.subtitleFile;
+
+            if (state.sourceMode === "srt" && subtitleFile.length)
+                sourceMode = "srt";
+            else if (state.sourceMode === "learning")
+                sourceMode = "learning";
+            else if (learningFile.toLowerCase().endsWith(".srt")) {
+                // Migrate the first SRT implementation, which reused learningFile.
+                subtitleFile = learningFile;
+                learningFile = projectRoot
+                    + "/11-ANIME-ENGLISH/data/example.learning.json";
+                sourceMode = "srt";
+            }
+
             translationVisible =
                 state.translationVisible !== false;
             studyVisible =
@@ -938,6 +976,8 @@ Singleton {
             enabled: enabled,
             overlayVisible: overlayVisible,
             learningFile: learningFile,
+            subtitleFile: subtitleFile,
+            sourceMode: sourceMode,
             translationVisible: translationVisible,
             studyVisible: studyVisible,
             pauseWithOverlay: pauseWithOverlay,
@@ -1002,7 +1042,7 @@ Singleton {
 
     FileView {
         id: learningView
-        path: root.learningFile
+        path: root.activeSourceFile
         blockLoading: true
         watchChanges: true
         printErrors: false
