@@ -19,6 +19,8 @@ doc --ai [codex|gemini] --full [question]
 It emits a compact, failure-first JSON hand-off: passing checks are counted but
 not repeated, host paths are redacted, and no process remains after it exits.
 Use normal mode first; use `--full` only when the listed evidence is not enough.
+Live Hyprland checks resolve the session through `04-YESKO-RUNTIME`, so an
+on-demand audit does not depend on the caller shell inheriting Hyprland variables.
 The System Doctor Codex skill consumes this report before targeted inspection,
 so routine audits use fewer tokens and avoid broad repository scans.
 

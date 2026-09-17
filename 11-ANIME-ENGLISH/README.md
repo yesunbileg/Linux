@@ -6,7 +6,13 @@ Timeline-aware English-learning overlay backend for YCC.
 
 Use Caelestia's active MPRIS player position to select the matching anime subtitle cue.
 
-Each cue may contain:
+The source selector accepts either enriched `.learning.json`/`.json` data or a
+normal `.srt` subtitle file. Enriched JSON keeps the existing two-popup experience;
+plain SRT uses the same MPRIS timeline but shows subtitle text in the translation-style
+popup and hides the empty study table. The Anime English On/Off control, `Alt+E`
+overlay toggle, and pause-with-overlay setting apply to both source types.
+
+Each enriched cue may contain:
 
 - original English subtitle
 - full Mongolian translation

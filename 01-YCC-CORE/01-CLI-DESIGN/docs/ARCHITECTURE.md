@@ -28,6 +28,9 @@ Independent root features own their own runtime and tests:
 - `08-CALCULATOR`: native calculator
 - `09-MACRO-RECORDER`: on-demand macro recording/playback
 - `10-YESKO-BROWSER`: browser userscripts and their source
-- `11-ANIME-ENGLISH`: anime-learning backend, data, config and tests
+- `11-ANIME-ENGLISH`: learning JSON/SRT timeline overlay backend, data, config and tests
+- `12-THUNAR`: Thunar custom actions and integration
+- `13-TERMINA-HOTKEYS`: terminal helpers, phone launchers and explicit sudo password-mode helpers
+- `14-Y-EDITOR`: modified Swappy source, selector backend and build integration
 
 No feature source is duplicated in the CLI design folder.

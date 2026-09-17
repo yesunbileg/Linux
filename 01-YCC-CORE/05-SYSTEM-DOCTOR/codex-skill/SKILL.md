@@ -1,6 +1,6 @@
 ---
 name: yesko-system-doctor
-description: Use only for tasks related to `/mnt/work/PROJECTS/YESKO-CONTROL-CENTER/`. Audit or diagnose YESKO Control Center, Caelestia, Hyprland, or its feature integrations using the compact on-demand System Doctor report. Do not use for ordinary unrelated edits.
+description: Use only when the user explicitly requests a System Doctor audit, or reports a runtime, update/reapply, or cross-feature failure whose resolved source is inside `/mnt/work/PROJECTS/YESKO-CONTROL-CENTER/`. Do not invoke for standalone feature work, general Caelestia/Hyprland desktop tasks, or ordinary edits outside that repository.
 ---
 
 # YESKO System Doctor

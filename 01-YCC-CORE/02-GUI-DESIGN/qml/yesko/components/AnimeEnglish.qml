@@ -73,6 +73,8 @@ Singleton {
     property real studyFontScale: 1.0
 
     property var learningData: ({ schema: 1, cues: [] })
+    readonly property bool plainSrtMode:
+        String(learningData?.sourceFormat ?? "") === "srt"
     property var currentCue: null
     property int currentCueIndex: -1
     property real currentPosition: -1
@@ -143,6 +145,63 @@ Singleton {
         currentCueIndex = match?.index ?? -1;
     }
 
+    function srtTimestampSeconds(value: string): real {
+        const match = String(value ?? "").trim().match(
+            /^(\d{2}):(\d{2}):(\d{2})[,.](\d{3})$/
+        );
+        if (!match)
+            return -1;
+
+        const hours = Number(match[1]);
+        const minutes = Number(match[2]);
+        const seconds = Number(match[3]);
+        const millis = Number(match[4]);
+        if (minutes > 59 || seconds > 59)
+            return -1;
+
+        return hours * 3600 + minutes * 60 + seconds + millis / 1000;
+    }
+
+    function parseSrtData(raw: string): var {
+        const normalized = String(raw ?? "")
+            .replace(/^\uFEFF/, "")
+            .replace(/\r\n/g, "\n")
+            .replace(/\r/g, "\n")
+            .trim();
+        if (!normalized.length)
+            return { schema: 1, sourceFormat: "srt", cues: [] };
+
+        const blocks = normalized.split(/\n{2,}/);
+        const cues = [];
+        for (let blockIndex = 0; blockIndex < blocks.length; ++blockIndex) {
+            const lines = blocks[blockIndex].split("\n");
+            if (lines.length < 3)
+                throw new Error("Invalid SRT block " + (blockIndex + 1));
+
+            const index = Number(lines[0].trim());
+            const timeline = lines[1].split("-->");
+            if (!Number.isInteger(index) || timeline.length !== 2)
+                throw new Error("Invalid SRT cue " + (blockIndex + 1));
+
+            const start = srtTimestampSeconds(timeline[0]);
+            const end = srtTimestampSeconds(timeline[1]);
+            if (start < 0 || end < start)
+                throw new Error("Invalid SRT timeline " + index);
+
+            cues.push({
+                index: index,
+                start: start,
+                end: end,
+                english: lines.slice(2).join("\n").trim(),
+                mongolian: "",
+                vocabulary: [],
+                grammar: []
+            });
+        }
+
+        return { schema: 1, sourceFormat: "srt", cues: cues };
+    }
+
     function loadLearningData(): void {
         const raw = learningView.text();
         if (!raw) {
@@ -153,14 +212,15 @@ Singleton {
         }
 
         try {
-            const parsed = JSON.parse(raw);
+            const isSrt = learningFile.toLowerCase().endsWith(".srt");
+            const parsed = isSrt ? parseSrtData(raw) : JSON.parse(raw);
             learningData =
                 parsed?.schema === 1 && Array.isArray(parsed?.cues)
                     ? parsed
                     : { schema: 1, cues: [] };
             syncCurrentCue();
         } catch (error) {
-            console.warn("AnimeEnglish: invalid learning file:", error);
+            console.warn("AnimeEnglish: invalid learning/subtitle file:", error);
             learningData = { schema: 1, cues: [] };
             currentCue = null;
             currentCueIndex = -1;

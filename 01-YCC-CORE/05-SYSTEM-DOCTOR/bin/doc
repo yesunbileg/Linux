@@ -31,6 +31,7 @@ BATTERY_PROJECT = WORKSPACE_ROOT / "06-BATTERY-CONTROL"
 DNS_NETWORK_PROJECT = PROJECT_ROOT / "06-DNS-NETWORK-CONTROL"
 WALLPAPER_CONTROL_PROJECT = WORKSPACE_ROOT / "07-WALLPAPER-CONTROL"
 YESKO_RUNTIME_PROJECT = CORE_ROOT / "04-YESKO-RUNTIME"
+HYPRLAND_SESSION_HELPER = YESKO_RUNTIME_PROJECT / "lib" / "hyprland-session.sh"
 
 HOTKEY_MODULE = TERMINAL_HOTKEYS_PROJECT / "lib" / "yesko" / "hotkey.py"
 HOTKEY_TOOL = TERMINAL_HOTKEYS_PROJECT / "bin" / "thk"
@@ -96,6 +97,24 @@ def run_command(command: list[str], timeout: float = 8.0) -> CommandResult:
         return CommandResult(126, "", str(error))
     return CommandResult(result.returncode, result.stdout.strip())
 
+
+
+def run_hyprland_command(arguments: list[str], timeout: float = 8.0) -> CommandResult:
+    """Run hyprctl through the canonical on-demand session resolver."""
+    return run_command(
+        [
+            "bash",
+            "-c",
+            'source "$1" || exit 66; '
+            'yesko_load_hyprland_environment system-doctor || exit 69; '
+            'shift; exec "$@"',
+            "yesko-system-doctor",
+            str(HYPRLAND_SESSION_HELPER),
+            "hyprctl",
+            *arguments,
+        ],
+        timeout=timeout,
+    )
 
 def output_summary(output: str, limit: int = 100) -> str:
     lines = [" ".join(line.split()) for line in output.splitlines() if line.strip()]
@@ -602,7 +621,7 @@ def hotkey_test() -> int:
 
 def hyprland_checks() -> list[Check]:
     section = "LIVE HYPRLAND"
-    config = run_command(["hyprctl", "configerrors"])
+    config = run_hyprland_command(["configerrors"])
     if config.returncode:
         config_check = Check(section, "FAIL", "Hyprland config", failed_detail(config))
     elif config.output:
@@ -610,7 +629,7 @@ def hyprland_checks() -> list[Check]:
     else:
         config_check = Check(section, "PASS", "Hyprland config", "no live config errors")
 
-    binds = run_command(["hyprctl", "-j", "binds"])
+    binds = run_hyprland_command(["-j", "binds"])
     if binds.returncode:
         bind_check = Check(section, "FAIL", "Alt text hotkeys", failed_detail(binds))
     else:

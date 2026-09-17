@@ -267,5 +267,32 @@ class QmlContractTests(unittest.TestCase):
         )
 
 
+    def test_plain_srt_uses_single_subtitle_popup_and_shared_controls(self):
+        state = (QML / "AnimeEnglish.qml").read_text(encoding="utf-8")
+        translation = (QML / "AnimeTranslationPanel.qml").read_text(encoding="utf-8")
+        study = (QML / "AnimeStudyPanel.qml").read_text(encoding="utf-8")
+        page = (
+            ROOT / "01-YCC-CORE" / "02-GUI-DESIGN" / "qml"
+            / "yesko" / "pages" / "AnimeEnglishPage.qml"
+        ).read_text(encoding="utf-8")
+        picker = (ROOT / "11-ANIME-ENGLISH" / "bin" / "anime-learning-file-picker").read_text(encoding="utf-8")
+
+        self.assertIn("plainSrtMode", state)
+        self.assertIn("function parseSrtData", state)
+        self.assertIn('endsWith(".srt")', state)
+        self.assertIn("!AnimeEnglish.plainSrtMode", study)
+        self.assertIn("AnimeEnglish.plainSrtMode", translation)
+        self.assertIn("AnimeEnglish.currentCue?.english", translation)
+        self.assertIn("AnimeEnglish.show()", page)
+        self.assertIn("AnimeEnglish.hotkeyPressed()", (QML.parent / "YeskoIntegration.qml").read_text(encoding="utf-8"))
+        self.assertIn("AnimeEnglish.setPauseWithOverlay(value)", page)
+        self.assertIn('text: "Anime English"', page)
+        self.assertIn('text: "Alt + E"', page)
+        self.assertIn('text: "Pause video with overlay"', page)
+        self.assertIn('label: "Learning file"', page)
+        self.assertIn('learning_filter.add_pattern("*.srt")', picker)
+
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -128,6 +128,26 @@ class IsolatedShell:
 
 
 class AutoCopyTests(unittest.TestCase):
+    def test_empty_output_copies_fallback_and_prompt(self):
+        with IsolatedShell() as shell:
+            shell.send(b"true\n")
+            self.assertEqual(shell.next_copy(), "No output\nYCOPY_TEST> ")
+            shell.wait_output(b"NO OUTPUT")
+            shell.wait_output(b"fallback text")
+
+    def test_bracketed_multiline_paste_is_copied_as_one_command(self):
+        with IsolatedShell() as shell:
+            shell.send(
+                b"\x1b[200~"
+                b"printf 'ONE\\n'\n"
+                b"printf 'TWO\\n'\n"
+                b"printf 'THREE\\n'"
+                b"\x1b[201~\r"
+            )
+            self.assertEqual(
+                shell.next_copy(), "ONE\nTWO\nTHREE\nYCOPY_TEST> "
+            )
+
     def test_command_input_and_following_command_are_copied(self):
         with IsolatedShell() as shell:
             shell.send(
@@ -140,9 +160,10 @@ class AutoCopyTests(unittest.TestCase):
             shell.send(b"hello\n")
             copied = shell.next_copy()
             self.assertIn("REPLY:hello\n", copied)
+            self.assertTrue(copied.endswith("YCOPY_TEST> "))
             shell.wait_output(b"YCOPY_TEST> ")
             shell.send(b"printf 'NEXT_COMMAND\\n'\n")
-            self.assertEqual(shell.next_copy(), "NEXT_COMMAND\n")
+            self.assertEqual(shell.next_copy(), "NEXT_COMMAND\nYCOPY_TEST> ")
 
     def test_terminal_response_does_not_cancel_copy(self):
         with IsolatedShell() as shell:
@@ -154,7 +175,7 @@ class AutoCopyTests(unittest.TestCase):
             shell.wait_output(b"\x1b]133;C\x07")
             shell.wait_output(b"\x1b[6n")
             shell.send(b"\x1b[12;34R")
-            self.assertEqual(shell.next_copy(), "DSR_RECEIVED\n")
+            self.assertEqual(shell.next_copy(), "DSR_RECEIVED\nYCOPY_TEST> ")
 
     def test_intentional_skips_recover_for_the_next_command(self):
         cases = {
@@ -162,7 +183,6 @@ class AutoCopyTests(unittest.TestCase):
             "alternate_screen": (b"\x1b[?1049hUI\x1b[?1049l", 0),
             "graphics": (b"\x1b_Ga=q\x1b\\", 0),
             "binary": (b"text\x00\xff", 0),
-            "empty": (b"", 0),
             "overflow": (b"x" * 65, 0),
         }
         for name, (body, status) in cases.items():
@@ -173,11 +193,13 @@ class AutoCopyTests(unittest.TestCase):
                     "test-token", -1, SimpleNamespace(copy=copied.append)
                 )
                 parser.feed(parser.begin + body + parser.end_prefix
-                            + str(status).encode() + b"\x07")
+                            + str(status).encode() + b"\x07PROMPT"
+                            + parser.prompt_end)
                 self.assertEqual(copied, [])
                 parser.feed(parser.begin + b"NEXT\r\n"
-                            + parser.end_prefix + b"0\x07")
-                self.assertEqual(copied, [b"NEXT\n"])
+                            + parser.end_prefix + b"0\x07PROMPT"
+                            + parser.prompt_end)
+                self.assertEqual(copied, [b"NEXT\nPROMPT"])
 
 
 class ClipboardTests(unittest.TestCase):
@@ -199,22 +221,27 @@ class ClipboardTests(unittest.TestCase):
 
 
 class CopyNoticeTests(unittest.TestCase):
-    def test_notice_follows_output_without_entering_the_clipboard(self):
+    def test_notice_precedes_prompt_without_entering_the_clipboard(self):
         copied = []
         with mock.patch.object(ycopy, "write_all") as write:
             parser = ycopy.OutputParser(
                 "test-token", -1,
                 SimpleNamespace(copy=lambda data: copied.append(data) or True),
             )
-            parser.feed(parser.begin + b"first\r\nsecond" + parser.end_prefix + b"0\x07")
+            parser.feed(
+                parser.begin + b"first\r\nsecond" + parser.end_prefix
+                + b"0\x07PROMPT" + parser.prompt_end
+            )
 
-        self.assertEqual(copied, [b"first\nsecond"])
-        notice = write.call_args_list[-1].args[1]
+        self.assertEqual(copied, [b"first\nsecondPROMPT"])
+        notice = write.call_args_list[-2].args[1]
         self.assertTrue(notice.startswith(b"\r\n"))
         self.assertIn(
-            "╭─ 󰆏  Copied ─╮\r\n─────╯ 2 lines · 12 B ╰".encode(),
+            "╭─ 󰆏  COPIED ─────────────────────────╮\r\n"
+            "     ╰─ 2 lines · 18 B · prompt included".encode(),
             ycopy.strip_escape_sequences(notice),
         )
+        self.assertEqual(write.call_args_list[-1].args[1], b"PROMPT")
 
 
 if __name__ == "__main__":

@@ -65,23 +65,27 @@ EOF
 
 cat > "$temporary_root/bin/wl-paste" <<'EOF'
 #!/usr/bin/env bash
-if [[ "${TEST_EMPTY_CLIPBOARD:-0}" == "1" ]]; then
-  case "${1:-}" in
-    --list-types) exit 0 ;;
-    --type) exit 1 ;;
+list_types=0
+mime_type=""
+while (( $# )); do
+  case "$1" in
+    --list-types) list_types=1; shift ;;
+    --no-newline) shift ;;
+    --type) mime_type="${2:-}"; shift 2 ;;
+    *) exit 64 ;;
   esac
+done
+if (( list_types )); then
+  [[ "${TEST_EMPTY_CLIPBOARD:-0}" == "1" ]] && exit 0
+  printf 'text/plain;charset=utf-8\ntext/plain\n'
+  exit 0
 fi
-case "${1:-}" in
-  --list-types)
-    printf 'text/plain;charset=utf-8\ntext/plain\n'
-    ;;
-  --type)
-    printf 'ORIGINAL'
-    ;;
-  *)
-    exit 64
-    ;;
-esac
+if [[ -n "$mime_type" ]]; then
+  [[ "${TEST_EMPTY_CLIPBOARD:-0}" == "1" ]] && exit 1
+  printf 'ORIGINAL'
+  exit 0
+fi
+exit 64
 EOF
 
 cat > "$temporary_root/bin/wl-copy" <<'EOF'

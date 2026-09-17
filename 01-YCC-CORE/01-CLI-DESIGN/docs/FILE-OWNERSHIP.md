@@ -14,5 +14,10 @@
 | `07-WALLPAPER-CONTROL/` | Wallpaper scroll/loop patch and rollback |
 | `08-CALCULATOR/` | Native calculator source and key integration |
 | `09-MACRO-RECORDER/` | Macro source, tests and local macro format |
+| `10-YESKO-BROWSER/` | Browser userscripts and audits |
+| `11-ANIME-ENGLISH/` | Learning JSON/SRT timeline data, backend and tests |
+| `12-THUNAR/` | Thunar custom actions and integration |
+| `13-TERMINA-HOTKEYS/` | Terminal helpers, phone launchers and sudo password-mode helpers |
+| `14-Y-EDITOR/` | Modified Swappy/Y Editor source and selector control |
 
 Generated caches, runtime links and archives are not source ownership units.

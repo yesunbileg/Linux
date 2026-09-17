@@ -24,7 +24,10 @@ YESKO-CONTROL-CENTER/
 ├── 08-CALCULATOR/
 ├── 09-MACRO-RECORDER/
 ├── 10-YESKO-BROWSER/
-└── 11-ANIME-ENGLISH/
+├── 11-ANIME-ENGLISH/
+├── 12-THUNAR/
+├── 13-TERMINA-HOTKEYS/
+└── 14-Y-EDITOR/
 ```
 
 The CLI routes to Hotkeys, Battery, DNS, Wallpaper and Syncthing. It creates no

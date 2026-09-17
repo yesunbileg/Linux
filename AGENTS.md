@@ -1,6 +1,6 @@
 # YESKO Control Center — Agent Rules
 
-**Version: 2026-09-04 · v10**
+**Version: 2026-09-18 · v11**
 
 YCC бол YESKO Linux-ийн personal feature/tool system; энэ repo нь canonical
 source, GitHub нь backup + version history.
@@ -41,6 +41,10 @@ source, GitHub нь backup + version history.
   ашиглана. Swipe ownership Caelestia/Hyprland-д үлдэнэ: 3-up last-special,
   3-down default. `04-TOUCHPAD-GESTURES` зөвхөн stationary 4-finger tap;
   ажиллуулах shortcut-ийг хэрэглэгч GUI-ээс record хийгээд atomic хадгална.
+- `11-ANIME-ENGLISH`: `.learning.json`/`.json` source нь translation + study гэсэн
+  хоёр popup-ыг ашиглана; plain `.srt` source нь subtitle text-ээ translation-style
+  ганц popup дээр харуулна. On/Off, Alt+E overlay toggle, pause-with-overlay нь
+  source type-оос үл хамааран ижил үйлчилнэ.
 - `02-SCREEN-TO-TEXT`: зөвхөн silent one-off `Super+Shift+T → slurp → grim →
   padding → 1.5x → Tesseract eng+mon → normalize → wl-copy → copied
   notification`; saved area болон `Super+R` байхгүй.
@@ -74,8 +78,11 @@ source, GitHub нь backup + version history.
   ownership/reference audit хийнэ; зөвшөөрсөн scope-оос гадуур устгахгүй.
 - Commit-ийн өмнө `git status → make -C 01-YCC-CORE/03-CONTROL-BACKEND check →
   validators`. Commit/push зөвхөн terminal-аас хийнэ.
-- Sudo/admin action-д graphical password popup ашиглана. Dismiss хийсэн prompt-ийг
-  хэрэглэгчээс асуулгүй дахин оролдохгүй.
+- YCC GUI-ийн privileged action бүр graphical password popup ашиглана. Dismiss
+  хийсэн prompt-ийг хэрэглэгчээс асуулгүй дахин оролдохгүй. `13-TERMINA-HOTKEYS`-ийн
+  explicit `on`/`off` commands нь хэрэглэгч өөрөө дуудах sudo-password mode:
+  `on` = password required, `off` = user-specific `NOPASSWD: ALL`; энэ helper-ийг
+  GUI privileged flow-т автоматаар дуудахгүй.
 
 ## Stability
 

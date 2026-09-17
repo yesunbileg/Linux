@@ -17,7 +17,7 @@ Gtk.init()
 loop = GLib.MainLoop()
 
 dialog = Gtk.FileChooserNative.new(
-    "Select Anime English learning file",
+    "Select Anime English source file",
     None,
     Gtk.FileChooserAction.OPEN,
     "_Open",
@@ -26,10 +26,11 @@ dialog = Gtk.FileChooserNative.new(
 
 learning_filter = Gtk.FileFilter()
 learning_filter.set_name(
-    "Anime learning files (*.learning.json, *.json)"
+    "Anime English files (*.learning.json, *.json, *.srt)"
 )
 learning_filter.add_pattern("*.learning.json")
 learning_filter.add_pattern("*.json")
+learning_filter.add_pattern("*.srt")
 
 dialog.add_filter(learning_filter)
 dialog.set_filter(learning_filter)

@@ -15,6 +15,12 @@ folder is the canonical source.
 - `ycopy` (Windows) opens an interactive PowerShell session and copies each
   completed command's text output to the clipboard. Run `ycopy-off` for
   interactive/full-screen programs, or `exit` to return to the caller.
+- `on` enables normal sudo password prompting by removing this user's managed
+  `/etc/sudoers.d/99-<user>-nopasswd` rule, then invalidates any cached sudo ticket.
+- `off` explicitly disables sudo password prompting for this user by validating
+  and atomically installing `NOPASSWD: ALL` through `pkexec`. These two commands
+  are manual terminal controls; YCC GUI privileged actions still use their own
+  graphical authentication flow.
 
 Phone authentication remains Android-owned. These launchers never bypass the
 device RSA confirmation.

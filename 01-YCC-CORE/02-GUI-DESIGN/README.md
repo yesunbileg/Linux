@@ -7,7 +7,7 @@ visual components and static QML validation. It calls the stable
 Core backend code is in `../03-CONTROL-BACKEND/`. Independent feature code such
 as OCR, Hotkeys, Battery and Macros is in the repository root (`../../`).
 
-Top-level navigation is `Input`, `Macros`, `Browser Scripts`, `Anime English`, and `Others`.
+Top-level navigation is `Input`, `Macros`, `Phone`, `Browser Scripts`, `Anime English`, and `Others`.
 `Browser Scripts` shows the fixed userscripts from `10-YESKO-BROWSER/`
 as editable list/detail cards. `Others` contains editable feature information,
 compact Power/NextDNS/Syncthing controls, and personal hotkey notes. Media and

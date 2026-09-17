@@ -21,7 +21,9 @@ YESKO-CONTROL-CENTER/
 ├── 09-MACRO-RECORDER/         timed keyboard, click, and touchpad-action macros
 ├── 10-YESKO-BROWSER/          browser userscripts for copy, download, and export
 ├── 11-ANIME-ENGLISH/          timeline-aware anime English learning overlay
-└── 12-THUNAR/   Thunar custom actions, hotkeys, plugins and file-manager enhancements
+├── 12-THUNAR/                 Thunar custom actions and file-manager enhancements
+├── 13-TERMINA-HOTKEYS/        terminal helpers, phone launchers and sudo password mode
+└── 14-Y-EDITOR/               YESKO Swappy-derived screenshot editor
 ```
 
 `01-YCC-CORE` contains only the shell shared by the whole application. A root

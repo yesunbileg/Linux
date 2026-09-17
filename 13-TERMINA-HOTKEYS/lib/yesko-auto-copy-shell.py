@@ -31,7 +31,7 @@ from pathlib import Path
 from typing import Callable
 
 
-VERSION = "4.6"
+VERSION = "4.10"
 MAX_CAPTURE_BYTES = 32 * 1024 * 1024
 READ_SIZE = 64 * 1024
 MAX_IO_QUEUE_BYTES = 4 * 1024 * 1024
@@ -179,7 +179,7 @@ def shell_rc(token: str) -> str:
 # the following prompt.  OSC 133 keeps Kitty's own prompt navigation working;
 # OSC 777 is private and is removed by the parent relay.
 PS0="${{PS0-}}"$'\\e]133;C\\a\\e]777;YCOPY;BEGIN;{token}\\a'
-PS1='\\[\\e]133;A\\a\\]'"${{PS1-}}"
+PS1='\\[\\e]133;A\\a\\]'"${{PS1-}}"'\\[\\e]777;YCOPY;PROMPT-END;{token}\\a\\]'
 
 __yesko_prompt_end() {{
     local command_status=$?
@@ -208,8 +208,12 @@ else
 fi
 
 printf '\\n'
-printf '\\033[38;5;111m     ╭─ 󰆏  YCOPY v{VERSION} ─╮\\033[0m\\n'
-printf '\\033[38;5;245m─────╯ real TTY · output → clipboard · exit to leave ╰────────────\\033[0m\\n'
+printf '\\033[38;5;75m     ╭──────────────────────────────────────────────╮\\033[0m\\n'
+printf '\\033[38;5;75m     │\\033[0m  \\033[1;38;5;255m󰆏  YCOPY\\033[0m \\033[38;5;111mv{VERSION}\\033[0m                   \\033[1;38;5;42m● ACTIVE\\033[0m \\033[38;5;75m│\\033[0m\\n'
+printf '\\033[38;5;75m     ├──────────────────────────────────────────────┤\\033[0m\\n'
+printf '\\033[38;5;75m     │\\033[0m  \\033[38;5;245mCAPTURE\\033[0m  output + prompt → clipboard       \\033[38;5;75m│\\033[0m\\n'
+printf '\\033[38;5;75m     │\\033[0m  \\033[38;5;245mSHELL\\033[0m    real TTY  ·  type \\033[38;5;255mexit\\033[0m to leave   \\033[38;5;75m│\\033[0m\\n'
+printf '\\033[38;5;75m     ╰──────────────────────────────────────────────╯\\033[0m\\n'
 printf '\\n'
 """
 
@@ -342,7 +346,7 @@ def clipboard_text(raw: bytes) -> bytes | None:
         return None
 
 
-def copied_notice(text: bytes) -> bytes:
+def copied_notice(text: bytes, cursor_at_line_start: bool | None = None) -> bytes:
     """Return a compact status line placed between command output and PS1."""
     line_count = text.count(b"\n")
     if text and not text.endswith(b"\n"):
@@ -357,10 +361,20 @@ def copied_notice(text: bytes) -> bytes:
         size = f"{byte_count / (1024 * 1024):.1f} MB"
 
     # Output ending in a newline already leaves the cursor at the next line.
-    prefix = b"" if text.endswith(b"\n") else b"\r\n"
+    if cursor_at_line_start is None:
+        cursor_at_line_start = text.endswith(b"\n")
+    prefix = b"" if cursor_at_line_start else b"\r\n"
     return prefix + (
-        "\x1b[38;5;42m     ╭─ 󰆏  Copied ─╮\x1b[0m\r\n"
-        f"\x1b[38;5;245m─────╯ {line_count} {line_label} · {size} ╰────────────────────\x1b[0m\r\n"
+        "\x1b[38;5;42m     ╭─ 󰆏  COPIED ─────────────────────────╮\x1b[0m\r\n"
+        f"\x1b[38;5;245m     ╰─ {line_count} {line_label} · {size} · prompt included\x1b[0m\r\n"
+    ).encode("utf-8")
+
+
+def no_output_notice() -> bytes:
+    """Return neutral feedback for a command whose output was empty."""
+    return (
+        "\x1b[38;5;111m     ╭─ 󰅖  NO OUTPUT ───────────────────────╮\x1b[0m\r\n"
+        "\x1b[38;5;245m     ╰─ fallback text · prompt included\x1b[0m\r\n"
     ).encode("utf-8")
 
 
@@ -426,11 +440,12 @@ class Clipboard:
 
 
 class OutputParser:
-    """Remove private markers and copy bytes between BEGIN and END."""
+    """Remove private markers and copy output plus the returning prompt."""
 
     def __init__(self, token: str, output_fd: int, clipboard: Clipboard) -> None:
         self.begin = f"\x1b]777;YCOPY;BEGIN;{token}\x07".encode()
         self.end_prefix = f"\x1b]777;YCOPY;END;{token};".encode()
+        self.prompt_end = f"\x1b]777;YCOPY;PROMPT-END;{token}\x07".encode()
         self.output_fd = output_fd
         self.clipboard = clipboard
         self.pending = bytearray()
@@ -439,8 +454,16 @@ class OutputParser:
         self.capture_tail = b""
         self.skip_visual = False
         self.overflow = False
+        self.awaiting_prompt = False
+        self.prompt = bytearray()
+        self.command_status = 0
 
     def _begin_capture(self) -> None:
+        # A bracketed multi-line paste can make Bash expand PS0 once for each
+        # line while PROMPT_COMMAND emits only one END after the whole block.
+        # Keep the existing capture so the pasted block remains one payload.
+        if self.active:
+            return
         self.active = True
         self.capture.clear()
         self.capture_tail = b""
@@ -449,6 +472,9 @@ class OutputParser:
 
     def _record_and_forward(self, data: bytes) -> None:
         if not data:
+            return
+        if self.awaiting_prompt:
+            self.prompt.extend(data)
             return
         write_all(self.output_fd, data)
         if not self.active:
@@ -476,20 +502,48 @@ class OutputParser:
             return
         self.active = False
 
+        # PS1 ends with a private marker, so buffer its exact expansion until
+        # the prompt is complete.  This keeps the notice above the real prompt.
+        self.awaiting_prompt = True
+        self.prompt.clear()
+        self.command_status = status
+
+    def _finish_prompt(self) -> None:
+        if not self.awaiting_prompt:
+            return
+        self.awaiting_prompt = False
+        prompt = bytes(self.prompt)
+        self.prompt.clear()
+
         # Ctrl+C is an explicit cancel.  Full-screen/graphics commands and
         # unbounded output must not replace the text clipboard with garbage.
         # Input alone is not a cancel: it includes answers to command prompts,
         # typing ahead, and automatic replies sent by the terminal itself.
-        if status == 130 or self.skip_visual or self.overflow:
-            return
-        text = clipboard_text(bytes(self.capture))
-        if text and self.clipboard.copy(text):
-            write_all(self.output_fd, copied_notice(text))
+        text = None
+        notice = None
+        if self.command_status != 130 and not self.skip_visual and not self.overflow:
+            raw_output = bytes(self.capture)
+            visible_output = strip_escape_sequences(raw_output)
+            command_text = clipboard_text(raw_output)
+            if command_text:
+                text = clipboard_text(raw_output + prompt)
+                cursor_at_line_start = visible_output.endswith((b"\n", b"\r"))
+                if text:
+                    notice = copied_notice(
+                        text, cursor_at_line_start=cursor_at_line_start
+                    )
+            elif not visible_output:
+                text = clipboard_text(b"No output\n" + prompt)
+                if text:
+                    notice = no_output_notice()
+        if text and notice and self.clipboard.copy(text):
+            write_all(self.output_fd, notice)
+        write_all(self.output_fd, prompt)
 
     def _partial_marker_length(self) -> int:
         pending = bytes(self.pending)
         best = 0
-        for marker in (self.begin, self.end_prefix):
+        for marker in (self.begin, self.end_prefix, self.prompt_end):
             maximum = min(len(pending), len(marker) - 1)
             for size in range(maximum, 0, -1):
                 if pending.endswith(marker[:size]):
@@ -503,7 +557,10 @@ class OutputParser:
         while self.pending:
             begin_at = self.pending.find(self.begin)
             end_at = self.pending.find(self.end_prefix)
-            locations = [item for item in (begin_at, end_at) if item >= 0]
+            prompt_end_at = self.pending.find(self.prompt_end)
+            locations = [
+                item for item in (begin_at, end_at, prompt_end_at) if item >= 0
+            ]
 
             if not locations:
                 keep = self._partial_marker_length()
@@ -523,6 +580,11 @@ class OutputParser:
             if self.pending.startswith(self.begin):
                 del self.pending[: len(self.begin)]
                 self._begin_capture()
+                continue
+
+            if self.pending.startswith(self.prompt_end):
+                del self.pending[: len(self.prompt_end)]
+                self._finish_prompt()
                 continue
 
             # END has a decimal status followed by BEL.  Wait for the complete
@@ -559,6 +621,12 @@ class OutputParser:
             self.capture_tail = b""
             self.skip_visual = False
             self.overflow = False
+        if self.awaiting_prompt:
+            # Do not swallow a partially received prompt during terminal exit.
+            self.awaiting_prompt = False
+            if self.prompt:
+                write_all(self.output_fd, bytes(self.prompt))
+                self.prompt.clear()
 
 
 def child_exit_code(wait_status: int) -> int:

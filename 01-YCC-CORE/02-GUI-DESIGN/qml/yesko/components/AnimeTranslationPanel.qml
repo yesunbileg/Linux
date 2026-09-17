@@ -116,7 +116,10 @@ StyledRect {
         anchors.fill: parent
         anchors.margins: Tokens.padding.large
 
-        text: AnimeEnglish.currentCue?.mongolian ?? ""
+        text:
+            AnimeEnglish.plainSrtMode
+                ? (AnimeEnglish.currentCue?.english ?? "")
+                : (AnimeEnglish.currentCue?.mongolian ?? "")
 
         color: Colours.palette.m3onSurface
 

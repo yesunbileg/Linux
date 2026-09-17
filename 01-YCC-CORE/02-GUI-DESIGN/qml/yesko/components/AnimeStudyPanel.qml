@@ -20,6 +20,7 @@ StyledRect {
         AnimeEnglish.enabled
         && AnimeEnglish.overlayVisible
         && AnimeEnglish.studyVisible
+        && !AnimeEnglish.plainSrtMode
         && AnimeEnglish.currentCue !== null
         && (!AnimeEnglish.screenName.length
             || AnimeEnglish.screenName === screen.name)

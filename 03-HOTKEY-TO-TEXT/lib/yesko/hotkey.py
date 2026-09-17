@@ -32,6 +32,10 @@ CYAN = f"{CSI}36m"
 INVERSE = f"{CSI}7m"
 ANSI_RE = re.compile(r"\x1b\[[0-?]*[ -/]*[@-~]")
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
+HYPRLAND_SESSION_HELPER = (
+    PROJECT_ROOT.parent / "01-YCC-CORE" / "04-YESKO-RUNTIME"
+    / "lib" / "hyprland-session.sh"
+)
 DASHBOARD_SOURCE = PROJECT_ROOT.parent / "01-YCC-CORE" / "01-CLI-DESIGN" / "src"
 if str(DASHBOARD_SOURCE) not in sys.path:
     sys.path.insert(0, str(DASHBOARD_SOURCE))
@@ -298,9 +302,21 @@ class Backend:
         return ("\n".join(lines) + "\n").encode()
 
     def _run(self, *args: str) -> subprocess.CompletedProcess[str]:
+        command: tuple[str, ...] = args
+        if self.live and args and args[0] == "hyprctl":
+            command = (
+                "bash",
+                "-c",
+                'source "$1" || exit 66; '
+                'yesko_load_hyprland_environment hotkey-python || exit 69; '
+                'shift; exec "$@"',
+                "yesko-hotkey",
+                str(HYPRLAND_SESSION_HELPER),
+                *args,
+            )
         try:
             return subprocess.run(
-                args,
+                command,
                 check=False,
                 text=True,
                 stdout=subprocess.PIPE,
