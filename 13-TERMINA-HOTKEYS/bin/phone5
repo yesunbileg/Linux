@@ -1,0 +1,97 @@
+#!/usr/bin/env bash
+set -Eeuo pipefail
+
+cache_root="${XDG_CACHE_HOME:-$HOME/.cache}/phone-use"
+endpoint_cache="$cache_root/last-wireless-endpoint"
+pair_endpoint=""
+connect_endpoint=""
+
+usage() {
+  cat <<'EOF'
+Usage:
+  phone5 [--pair-endpoint HOST:PORT] [--connect-endpoint HOST:PORT]
+  phone5 --discover --json
+
+Pairing reads the six-digit Android Wireless debugging code from stdin.
+Endpoints are discovered with `adb mdns services` unless supplied manually.
+EOF
+}
+
+die() { printf 'phone5: %s\n' "$*" >&2; exit 1; }
+require_adb() { command -v adb >/dev/null 2>&1 || die "'adb' command олдсонгүй."; }
+valid_endpoint() {
+  [[ "$1" =~ ^([A-Za-z0-9][A-Za-z0-9._-]*|\[[0-9A-Fa-f:]+\]):([1-9][0-9]{0,4})$ ]] || return 1
+  local port="${BASH_REMATCH[2]}"
+  ((port <= 65535))
+}
+
+discover_endpoint() {
+  local service="$1"
+  adb mdns services 2>/dev/null \
+    | awk -v service="$service" '$0 ~ service {for (i=NF; i>=1; i--) if ($i ~ /:[0-9]+$/) {print $i; exit}}'
+}
+
+discover_json() {
+  local pairing connecting
+  pairing="$(discover_endpoint '_adb-tls-pairing[.]_tcp' || true)"
+  connecting="$(discover_endpoint '_adb-tls-connect[.]_tcp' || true)"
+  python3 - "$pairing" "$connecting" <<'PY'
+import json
+import sys
+print(json.dumps({
+    "ok": True,
+    "module": "phone",
+    "action": "discover",
+    "pair_endpoint": sys.argv[1],
+    "connect_endpoint": sys.argv[2],
+}, separators=(",", ":")))
+PY
+}
+
+while (($#)); do
+  case "$1" in
+    --pair-endpoint) shift; (($#)) || die "pairing endpoint дутуу байна."; pair_endpoint="$1" ;;
+    --connect-endpoint) shift; (($#)) || die "connection endpoint дутуу байна."; connect_endpoint="$1" ;;
+    --discover) [[ "${2:-}" == --json ]] || { usage >&2; exit 2; }; require_adb; discover_json; exit 0 ;;
+    -h|--help) usage; exit 0 ;;
+    *) usage >&2; die "танихгүй сонголт: $1" ;;
+  esac
+  shift
+done
+
+require_adb
+IFS= read -r pairing_code || true
+[[ "$pairing_code" =~ ^[0-9]{6}$ ]] || die "Pairing code яг 6 оронтой байна."
+
+adb start-server >/dev/null
+if [[ -z "$pair_endpoint" ]]; then
+  pair_endpoint="$(discover_endpoint '_adb-tls-pairing[.]_tcp' || true)"
+fi
+[[ -n "$pair_endpoint" ]] || die "Pairing endpoint автоматаар олдсонгүй. Manual IP:port оруулна уу."
+valid_endpoint "$pair_endpoint" || die "Pairing endpoint HOST:PORT хэлбэртэй байх ёстой."
+[[ -z "$connect_endpoint" ]] || valid_endpoint "$connect_endpoint" \
+  || die "Connection endpoint HOST:PORT хэлбэртэй байх ёстой."
+
+pair_output="$(printf '%s\n' "$pairing_code" | timeout 20 adb pair "$pair_endpoint" 2>&1)" \
+  || die "Pairing амжилтгүй: ${pair_output//$pairing_code/******}"
+unset pairing_code
+
+if [[ -z "$connect_endpoint" ]]; then
+  for _ in 1 2 3 4 5; do
+    connect_endpoint="$(discover_endpoint '_adb-tls-connect[.]_tcp' || true)"
+    [[ -n "$connect_endpoint" ]] && break
+    sleep 1
+  done
+fi
+[[ -n "$connect_endpoint" ]] \
+  || die "Pairing амжилттай, connection endpoint олдсонгүй. Manual connection IP:port оруулна уу."
+valid_endpoint "$connect_endpoint" || die "Олдсон connection endpoint буруу байна."
+
+connect_output="$(timeout 10 adb connect "$connect_endpoint" 2>&1)" \
+  || die "Pairing амжилттай боловч connect амжилтгүй: $connect_output"
+timeout 5 adb -s "$connect_endpoint" get-state 2>/dev/null | grep -qx device \
+  || die "ADB connect хариу өгсөн ч төхөөрөмж ready болсонгүй."
+
+mkdir -p "$cache_root"
+printf '%s\n' "$connect_endpoint" >"$endpoint_cache"
+printf 'Android Wireless debugging paired and connected: %s\n' "$connect_endpoint"

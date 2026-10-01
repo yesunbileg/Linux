@@ -13,7 +13,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 CLEAR_SCREEN = b"\x1b[2J\x1b[H"
-SELECTED_CYAN = b"\x1b[36m\x1b[1m\xe2\x80\xba 1."
+SELECTED_BLUE = b"\x1b[48;2;82;145;220m\x1b[30m\x1b[1m  \xe2\x80\xba 1."
 
 
 def read_until(fd: int, needle: bytes, timeout: float = 3.0) -> bytes:
@@ -59,13 +59,22 @@ os.close(slave_fd)
 
 try:
     initial = read_until(master_fd, b"Esc ")
+    initial_rows = initial.split(b"\r\n")
+    selected_row = next(
+        index for index, row in enumerate(initial_rows) if SELECTED_BLUE in row
+    )
     if (
         CLEAR_SCREEN not in initial
-        or SELECTED_CYAN not in initial
-        or b"PORTAL" not in initial
+        or SELECTED_BLUE not in initial
+        or b"YCC" not in initial
+        or b"OWN TOOLS" in initial
+        or b"PORTAL" in initial
+        or b"TERMINAL-DASHBOARD" in initial
         or b"M " not in initial
+        or b"\x1b[48;2;36;36;36m" not in initial
+        or not (27 // 3 <= selected_row <= (27 * 2) // 3)
     ):
-        raise SystemExit("Initial narrow render lost its portal, footer, or selected cyan style")
+        raise SystemExit("Initial render did not use the centered SC-style feature chooser")
     assert_footer_at_bottom(initial, 27)
 
     os.write(master_fd, b"5")
@@ -81,7 +90,7 @@ try:
     os.kill(process.pid, signal.SIGWINCH)
 
     reflow = read_until(master_fd, b"Esc ")
-    if CLEAR_SCREEN not in reflow or b"\x1b[36m\x1b[1m" not in reflow:
+    if CLEAR_SCREEN not in reflow or b"\x1b[48;2;82;145;220m\x1b[30m\x1b[1m" not in reflow:
         raise SystemExit("SIGWINCH did not trigger a styled dashboard reflow")
     assert_footer_at_bottom(reflow, 32)
 
@@ -94,4 +103,4 @@ finally:
         process.wait(timeout=3)
     os.close(master_fd)
 
-print("PASS: SIGWINCH automatic reflow preserves selected cyan style")
+print("PASS: SIGWINCH automatic reflow preserves selected blue style")

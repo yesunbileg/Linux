@@ -51,6 +51,7 @@ try:
         menu_lines,
         nav_footer,
         page_header,
+        selection_composer,
         status_line,
         symbol,
         table_section,
@@ -93,6 +94,7 @@ except ImportError:
         menu_lines,
         nav_footer,
         page_header,
+        selection_composer,
         status_line,
         symbol,
         table_section,
@@ -711,6 +713,10 @@ class Dashboard:
                     if compact_root
                     else []
                 ),
+                selection_composer(
+                    f"{options[selected].number} {options[selected].label} · {options[selected].command}",
+                    width,
+                ),
                 nav_footer(
                     action="Нээх",
                     back=False,
@@ -723,7 +729,7 @@ class Dashboard:
                 lines,
                 pet_path=PET_MENU_POSES[selected % len(PET_MENU_POSES)],
                 footer_lines=1,
-                above_divider_lines=1 if compact_root else 0,
+                above_divider_lines=1 + int(compact_root),
             )
             event, value = self.terminal.read_event()
 
@@ -1294,7 +1300,7 @@ def self_test() -> int:
         str(HOTKEY_MODULE),
         "--list",
     ]
-    assert len(render_brand()) == 8
+    assert render_brand() == []
     assert len(PET_POSES) == 10
     assert len(PET_MENU_POSES) == 10
     assert all(path.is_file() for path in PET_POSES.values())

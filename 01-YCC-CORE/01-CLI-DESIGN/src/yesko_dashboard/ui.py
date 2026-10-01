@@ -18,6 +18,10 @@ GREEN = f"{CSI}32m"
 YELLOW = f"{CSI}33m"
 RED = f"{CSI}31m"
 MAGENTA = f"{CSI}35m"
+SELECT_BG = f"{CSI}48;2;82;145;220m"
+COMPOSER_BG = f"{CSI}48;2;36;36;36m"
+BLACK = f"{CSI}30m"
+WHITE = f"{CSI}37m"
 ANSI_RE = re.compile(r"\x1b\[[0-?]*[ -/]*[@-~]")
 
 
@@ -151,8 +155,7 @@ def menu_lines(items: Sequence[MenuItem], selected: int, width: int) -> list[str
         active = index == selected
         cursor = symbol("cursor") if active else " "
         prefix = f"{cursor} {index + 1}. {item.label}"
-        style = f"{CYAN}{BOLD}" if active else DIM
-        lines.append(f"  {style}{truncate(prefix, width - 4)}{RESET}")
+        lines.append(_menu_row(f"  {prefix}", width, active))
     return lines
 
 
@@ -193,21 +196,35 @@ def table_section(
     for item in items:
         selected = item.number == selected_number
         cursor = symbol("cursor") if selected else " "
-        style = f"{CYAN}{BOLD}" if selected else DIM
         label_text = f"{item.emoji} {item.label}" if item.emoji else item.label
         if mode == "narrow":
-            lines.append(
-                f"  {style}{cursor} {item.number}. {truncate(label_text, width - 8)}{RESET}"
-            )
+            text = f"  {cursor} {item.number}. {truncate(label_text, width - 8)}"
+            lines.append(_menu_row(text, width, selected))
             continue
 
         label = truncate(label_text, 28)
         description_width = max(12, width - 51)
-        lines.append(
-            f"  {style}{cursor} {item.number}. {label:<28} {item.command:<9} "
-            f"{truncate(item.description, description_width)}{RESET}"
+        text = (
+            f"  {cursor} {item.number}. {label:<28} {item.command:<9} "
+            f"{truncate(item.description, description_width)}"
         )
+        lines.append(_menu_row(text, width, selected))
     return lines
+
+
+def _menu_row(text: str, width: int, selected: bool) -> str:
+    rendered = truncate(text, max(0, width))
+    padding = " " * max(0, width - visible_width(rendered))
+    if selected:
+        return f"{SELECT_BG}{BLACK}{BOLD}{rendered}{padding}{RESET}"
+    return f"{DIM}{rendered}{RESET}"
+
+
+def selection_composer(text: str, width: int) -> str:
+    """Render the current root-menu choice in SecCLI's charcoal input strip."""
+    rendered = truncate(f"  {symbol('cursor')} {text}", max(0, width))
+    padding = " " * max(0, width - visible_width(rendered))
+    return f"{COMPOSER_BG}{WHITE}{rendered}{padding}{RESET}"
 
 
 def status_line(kind: str, text: str) -> str:

@@ -68,7 +68,7 @@ class IntegrationTests(unittest.TestCase):
         self.assertNotIn('label: "Media"', registry)
         self.assertIn('label: "Input"', registry)
         self.assertIn('label: "Macros", icon: "automation", description: "Record and play action sequences", category: "input"', registry)
-        self.assertIn('label: "Phone", icon: "smartphone", description: "Four phone connection modes", category: "tools"', registry)
+        self.assertIn('label: "Phone", icon: "smartphone", description: "Five phone connection modes", category: "tools"', registry)
         self.assertIn('label: "Browser Scripts", icon: "web", description: "Editable userscript reference cards", category: "tools"', registry)
         self.assertNotIn('label: "Maintenance"', registry)
         self.assertNotIn('label: "Utilities"', registry)
@@ -93,7 +93,7 @@ class IntegrationTests(unittest.TestCase):
         detail = (GUI_ROOT / "qml/yesko/pages/OtherFeatureDetailPage.qml").read_text(encoding="utf-8")
         self.assertIn('title: "Calculator"', catalog)
         self.assertIn('folder: "08-CALCULATOR"', catalog)
-        self.assertIn("Keyboard Calculator key opens the native Standard Calculator", catalog)
+        self.assertIn("Super+Calculator opens the native Standard Calculator", catalog)
         self.assertIn("dedicated keyboard Calculator key", catalog)
         self.assertIn('title: "Screen to Text"', catalog)
         self.assertIn('folder: "02-SCREEN-TO-TEXT"', catalog)
@@ -166,7 +166,7 @@ class IntegrationTests(unittest.TestCase):
         self.assertIn("operationModule", backend)
         self.assertIn("operationStartedAt", backend)
         self.assertIn('Quickshell.env("HOME") + "/.local/bin/yesko-control"', backend)
-        self.assertNotIn('/mnt/work/PROJECTS/YESKO-CONTROL-CENTER/02-GUI-DESIGN/bin/yesko-control', backend)
+        self.assertNotIn('/mnt/work/PROJECTS/LINUX/YESKO-CONTROL-CENTER/02-GUI-DESIGN/bin/yesko-control', backend)
         for removed_action in (
             "install_timer", "full_timer", "full_timer_cancel",
             "dns_check", "dns_rollback", "dns_fallback_on", "dns_fallback_off",

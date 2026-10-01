@@ -157,7 +157,7 @@ def empty_store() -> dict[str, Any]:
 
 
 def empty_index() -> dict[str, Any]:
-    return {"version": SCHEMA_VERSION, "event_format": EVENT_FORMAT, "slots": {}}
+    return {"version": SCHEMA_VERSION, "event_format": EVENT_FORMAT, "slots": {}, "hotkeys": {}}
 
 
 def _read_json(path: Path, description: str) -> Any:
@@ -175,6 +175,17 @@ def validate_index(payload: Any) -> None:
         or not isinstance(payload.get("slots"), dict)
     ):
         raise MacroError("macro index has an unsupported schema")
+    hotkeys = payload.setdefault("hotkeys", {})
+    if not isinstance(hotkeys, dict):
+        raise MacroError("macro hotkey mapping is invalid")
+    used: set[str] = set()
+    for key, number in hotkeys.items():
+        validate_slot(key)
+        if not isinstance(number, str) or re.fullmatch(r"[0-9]", number) is None:
+            raise MacroError("macro numpad shortcut is invalid")
+        if number in used:
+            raise MacroError("macro numpad shortcut is assigned more than once")
+        used.add(number)
     for key, item in payload["slots"].items():
         slot = validate_slot(key)
         if not isinstance(item, dict) or validate_slot(item.get("slot")) != slot:
@@ -425,25 +436,25 @@ def load_macro(slot: int, index: dict[str, Any] | None = None, legacy_path: Path
     path = _artifact_path(metadata, legacy_path)
     try:
         if path.stat().st_size != metadata["compressed_bytes"]:
-            raise MacroError(f"Alt+{slot} macro slot size does not match its index")
+            raise MacroError(f"Macro {slot} slot size does not match its index")
         compressed = path.read_bytes()
     except OSError as error:
         raise MacroError(f"macro slot file could not be read: {error}") from error
     if hashlib.sha256(compressed).hexdigest() != metadata["sha256"]:
-        raise MacroError(f"Alt+{slot} macro slot checksum failed")
+        raise MacroError(f"Macro {slot} slot checksum failed")
     try:
         with gzip.open(path, "rb") as handle:
             raw = handle.read(MAX_EXPANDED_EVENT_BYTES + 1)
     except (OSError, EOFError) as error:
-        raise MacroError(f"Alt+{slot} macro slot could not be decompressed: {error}") from error
+        raise MacroError(f"Macro {slot} slot could not be decompressed: {error}") from error
     if len(raw) > MAX_EXPANDED_EVENT_BYTES:
-        raise MacroError(f"Alt+{slot} macro slot expands beyond the safety limit")
+        raise MacroError(f"Macro {slot} slot expands beyond the safety limit")
     try:
         payload = json.loads(raw)
     except json.JSONDecodeError as error:
-        raise MacroError(f"Alt+{slot} macro slot contains invalid JSON") from error
+        raise MacroError(f"Macro {slot} slot contains invalid JSON") from error
     if not isinstance(payload, dict) or payload.get("version") != SCHEMA_VERSION or payload.get("slot") != slot:
-        raise MacroError(f"Alt+{slot} macro slot has an unsupported schema")
+        raise MacroError(f"Macro {slot} slot has an unsupported schema")
     events = decode_events(payload.get("events"))
     macro = {
         "version": SCHEMA_VERSION,
@@ -457,7 +468,7 @@ def load_macro(slot: int, index: dict[str, Any] | None = None, legacy_path: Path
     }
     validate_macro(macro)
     if len(events) != metadata["event_count"]:
-        raise MacroError(f"Alt+{slot} macro event count does not match its index")
+        raise MacroError(f"Macro {slot} event count does not match its index")
     return macro
 
 
@@ -1173,8 +1184,8 @@ def record_macro(slot: int, name: str) -> int:
             }
             validate_macro(macro)
             save_macro(macro)
-            print(f"Saved · Alt+{slot} · {len(events)} events · {duration_us / 1_000_000:.2f}s", flush=True)
-            notify("Macro saved", f"Alt+{slot} · {name}")
+            print(f"Saved · Macro {slot} · {len(events)} events · {duration_us / 1_000_000:.2f}s", flush=True)
+            notify("Macro saved", f"Macro {slot} · {name}")
             return 0
         finally:
             for device in devices:
@@ -1309,7 +1320,7 @@ def play_macro(slot: int) -> int:
     with OperationLock():
         macro = load_macro(slot)
         if not isinstance(macro, dict):
-            notify("Macro not recorded", f"Alt+{slot} is empty")
+            notify("Macro not recorded", f"Macro {slot} is empty")
             return 4
         validate_macro(macro)
         current_topology = monitor_topology()
@@ -1323,7 +1334,7 @@ def play_macro(slot: int) -> int:
             focus_tracker = CursorFocusTracker()
             cursor_anchor_seen = False
             started_ns = time.monotonic_ns()
-            notify("Macro playing", f"Alt+{slot} · {macro['name']}")
+            notify("Macro playing", f"Macro {slot} · {macro['name']}")
             for event in macro["events"]:
                 _wait_until(started_ns + event["at_us"] * 1000, control)
                 if event["type"] == "key":
@@ -1345,7 +1356,7 @@ def play_macro(slot: int) -> int:
             virtual.release_all()
             return 0
         except PlaybackAborted:
-            notify("Macro stopped", f"Alt+{slot} playback aborted")
+            notify("Macro stopped", f"Macro {slot} playback aborted")
             return 130
         finally:
             if virtual is not None:
@@ -1370,8 +1381,11 @@ def status_payload() -> dict[str, Any]:
     slots = []
     for slot in SLOTS:
         item = index["slots"].get(str(slot))
+        numpad = index["hotkeys"].get(str(slot), "")
         slots.append({
-            "slot": slot, "shortcut": f"Alt+{slot}", "saved": isinstance(item, dict),
+            "slot": slot, "numpad": numpad,
+            "shortcut": f"Alt+Num{numpad}" if numpad else "No shortcut",
+            "saved": isinstance(item, dict),
             "name": item.get("name", f"Macro {slot}") if isinstance(item, dict) else f"Macro {slot}",
             "event_count": item.get("event_count", 0) if isinstance(item, dict) else 0,
             "duration_us": item.get("duration_us", 0) if isinstance(item, dict) else 0,
@@ -1397,7 +1411,7 @@ def rename_macro(slot: int, name: str) -> dict[str, Any]:
         index = load_index()
         item = index["slots"].get(str(slot))
         if not isinstance(item, dict):
-            raise MacroError(f"Alt+{slot} has no saved macro")
+            raise MacroError(f"Macro {slot} has no saved recording")
         item["name"] = name
         item["updated_at"] = utc_now()
         validate_index(index)
@@ -1405,12 +1419,49 @@ def rename_macro(slot: int, name: str) -> dict[str, Any]:
     return {"ok": True, "module": "macros", "action": "rename", "state": "success", "slot": slot, "name": name}
 
 
+def configure_macro(slot: int, name: str, numpad: str) -> dict[str, Any]:
+    slot, name = validate_slot(slot), validate_name(name)
+    if numpad != "none" and re.fullmatch(r"[0-9]", numpad) is None:
+        raise MacroError("numpad shortcut must be none or a digit from 0 to 9")
+    with OperationLock():
+        index = load_index()
+        for other_slot, assigned in index["hotkeys"].items():
+            if other_slot != str(slot) and assigned == numpad:
+                raise MacroError(f"Alt+Num{numpad} is already assigned to Macro {other_slot}")
+        item = index["slots"].get(str(slot))
+        if isinstance(item, dict):
+            item["name"] = name
+            item["updated_at"] = utc_now()
+        if numpad == "none":
+            index["hotkeys"].pop(str(slot), None)
+        else:
+            index["hotkeys"][str(slot)] = numpad
+        validate_index(index)
+        atomic_json(index_path(), index)
+    return {
+        "ok": True, "module": "macros", "action": "configure", "state": "success",
+        "slot": slot, "name": name, "numpad": "" if numpad == "none" else numpad,
+        "shortcut": "No shortcut" if numpad == "none" else f"Alt+Num{numpad}",
+    }
+
+
+def play_hotkey(numpad: str) -> int:
+    if re.fullmatch(r"[0-9]", numpad) is None:
+        raise MacroError("numpad shortcut must be a digit from 0 to 9")
+    index = load_index()
+    slot = next((int(key) for key, value in index["hotkeys"].items() if value == numpad), None)
+    if slot is None or str(slot) not in index["slots"]:
+        return 0
+    return play_macro(slot)
+
+
 def delete_macro(slot: int) -> dict[str, Any]:
     slot = validate_slot(slot)
     with OperationLock():
         index = load_index()
         existed = index["slots"].pop(str(slot), None) is not None
-        if existed:
+        shortcut_existed = index["hotkeys"].pop(str(slot), None) is not None
+        if existed or shortcut_existed:
             validate_index(index)
             atomic_json(index_path(), index)
             _cleanup_artifacts(index)
@@ -1426,9 +1477,15 @@ def parser() -> argparse.ArgumentParser:
         command.add_argument("--name", required=True)
     play = commands.add_parser("play")
     play.add_argument("--slot", required=True, type=int)
+    play_hotkey_command = commands.add_parser("play-hotkey")
+    play_hotkey_command.add_argument("--numpad", required=True)
     rename = commands.add_parser("rename")
     rename.add_argument("--slot", required=True, type=int)
     rename.add_argument("--name", required=True)
+    configure = commands.add_parser("configure")
+    configure.add_argument("--slot", required=True, type=int)
+    configure.add_argument("--name", required=True)
+    configure.add_argument("--numpad", required=True)
     delete = commands.add_parser("delete")
     delete.add_argument("--slot", required=True, type=int)
     commands.add_parser("toggle")
@@ -1463,6 +1520,8 @@ def main(argv: list[str] | None = None) -> int:
             return record_macro(args.slot, args.name)
         if args.command == "play":
             return play_macro(args.slot)
+        if args.command == "play-hotkey":
+            return play_hotkey(args.numpad)
         if args.command == "toggle":
             return 0 if send_control("toggle") else 3
         if args.command == "abort":
@@ -1472,6 +1531,9 @@ def main(argv: list[str] | None = None) -> int:
             return 0
         if args.command == "rename":
             print(json.dumps(rename_macro(args.slot, args.name), ensure_ascii=False, separators=(",", ":")))
+            return 0
+        if args.command == "configure":
+            print(json.dumps(configure_macro(args.slot, args.name, args.numpad), ensure_ascii=False, separators=(",", ":")))
             return 0
         if args.command == "delete":
             print(json.dumps(delete_macro(args.slot), ensure_ascii=False, separators=(",", ":")))

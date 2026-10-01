@@ -1,0 +1,103 @@
+#!/usr/bin/env python3
+"""Copy the newer of Android clipboard text and newest saved image over USB."""
+import hashlib
+import io
+import json
+import re
+import os
+from pathlib import Path
+import secrets
+import subprocess
+import sys
+import tempfile
+import time
+
+ROOT = Path(__file__).resolve().parent
+ADB = ['adb', '-d']
+
+def adb(*args):
+    return subprocess.run(ADB + list(args), check=True, stdout=subprocess.PIPE,
+                          stderr=subprocess.PIPE, timeout=20)
+
+def main():
+    adb('get-state')
+    token = secrets.token_hex(8)
+    helper = f'/data/local/tmp/pc-{token}.dex'
+    server = f'/data/local/tmp/pc-{token}.jar'
+    try:
+        adb('push', str(ROOT / 'pc-clipboard.dex'), helper)
+        adb('push', '/usr/share/scrcpy/scrcpy-server', server)
+        with tempfile.TemporaryFile() as output:
+            result = subprocess.run(ADB + ['exec-out', f'CLASSPATH={helper}:{server}',
+                'app_process', '/', 'PhoneClipboard'], stdout=output,
+                stderr=subprocess.PIPE, timeout=30)
+            if result.returncode:
+                raise RuntimeError(result.stderr.decode(errors='replace').strip() or 'Утасны мэдээллийг уншиж чадсангүй')
+            output.seek(0)
+            header = json.loads(output.readline(4096))
+            content = output.read(128 * 1024 * 1024 + 1)
+        rows = adb('shell', 'content query --uri content://media/external/images/media --projection _id:date_added:mime_type --where "is_pending=0 AND is_trashed=0" --sort "date_added DESC, _id DESC"').stdout.decode()
+        image = re.search(r'Row: 0 _id=(\d+), date_added=(\d+), mime_type=(image/[\w.+-]+)', rows)
+        image_time = int(image[2]) * 1000 if image else -1
+        if header['text_time'] > 0 and header['text_time'] >= image_time:
+            header.update(kind='text', mime='text/plain;charset=utf-8')
+        elif image:
+            header.update(kind='image', mime=image[3])
+            content = adb('exec-out', 'content', 'read', '--uri', f'content://media/external/images/media/{image[1]}').stdout
+            if not content or content.startswith((b'Error', b'java.')):
+                raise RuntimeError('Зургийг уншиж чадсангүй')
+        else:
+            raise RuntimeError('Уншигдах текст эсвэл зураг алга')
+        if not content or len(content) > 128 * 1024 * 1024:
+            raise RuntimeError('Өгөгдөл хоосон эсвэл 128 MB-аас том байна')
+        mime = header['mime']
+        if header['kind'] == 'image' and not mime.startswith('image/'):
+            raise RuntimeError('Зургийн төрөл буруу байна')
+        if header['kind'] == 'image':
+            from PIL import Image, ImageOps
+            with Image.open(io.BytesIO(content)) as image:
+                normalized = ImageOps.exif_transpose(image)
+                if normalized.mode not in ('RGB', 'RGBA', 'L', 'LA', 'P'):
+                    normalized = normalized.convert('RGB')
+                png = io.BytesIO()
+                normalized.save(png, format='PNG')
+                content = png.getvalue()
+                mime = 'image/png'
+        with tempfile.NamedTemporaryFile(dir=os.environ.get('XDG_RUNTIME_DIR'), prefix='pc-clipboard-', delete=False) as staging:
+            staging.write(content)
+            staging_path = staging.name
+        owner = 'import pathlib,subprocess,sys; p=pathlib.Path(sys.argv[1]); b=p.read_bytes(); p.unlink(); subprocess.run(["wl-copy","--foreground","--type",sys.argv[2]],input=b,check=True)'
+        try:
+            subprocess.run(['systemd-run', '--user', '--collect', '--quiet',
+                '--setenv=WAYLAND_DISPLAY=' + os.environ['WAYLAND_DISPLAY'],
+                '--setenv=XDG_RUNTIME_DIR=' + os.environ['XDG_RUNTIME_DIR'],
+                sys.executable, '-c', owner, staging_path, mime], check=True, timeout=10)
+            for _ in range(30):
+                copied = subprocess.run(['wl-paste', '--no-newline', '--type', mime], stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, timeout=5)
+                if copied.returncode == 0 and copied.stdout == content:
+                    break
+                time.sleep(0.1)
+            else:
+                raise RuntimeError('Clipboard service өгөгдлийг өгсөнгүй')
+        finally:
+            Path(staging_path).unlink(missing_ok=True)
+        label = 'Текст' if header['kind'] == 'text' else 'Зураг'
+        print(f'{label} → PC clipboard. Ctrl+V')
+        if header['text_time'] < 0:
+            print('Утасны идэвхтэй clipboard-д уншигдах текст алга.', file=sys.stderr)
+        if '--verify' in sys.argv:
+            copied = subprocess.check_output(['wl-paste', '--no-newline', '--type', mime], timeout=10)
+            if copied != content:
+                raise RuntimeError('PC clipboard-ийн өгөгдөл зөрлөө')
+            print(f'Баталгаажлаа: {len(content)} bytes, SHA256={hashlib.sha256(content).hexdigest()}')
+    finally:
+        try:
+            adb('shell', 'rm', '-f', helper, server)
+        except Exception:
+            pass
+
+try:
+    main()
+except (Exception, KeyboardInterrupt) as error:
+    print(f'pc: {error}', file=sys.stderr)
+    sys.exit(1)

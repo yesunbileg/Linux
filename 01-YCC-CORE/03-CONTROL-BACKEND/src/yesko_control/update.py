@@ -24,8 +24,15 @@ from .process import atomic_write_text, redact, utc_now
 
 IMPORT_BLOCK = '// YESKO_CONTROL_CENTER_IMPORT_BEGIN\nimport "modules/yesko"\n// YESKO_CONTROL_CENTER_IMPORT_END'
 INSTANCE_BLOCK = "// YESKO_CONTROL_CENTER_BEGIN\n    YeskoIntegration {}\n    // YESKO_CONTROL_CENTER_END"
-HYPR_BLOCK = "# YESKO_CONTROL_CENTER_BEGIN\nbind = Super, Y, global, caelestia:yesko\n# YESKO_CONTROL_CENTER_END"
-HYPR_LUA_BLOCK = '-- YESKO_CONTROL_CENTER_BEGIN\nhl.bind("SUPER + Y", hl.dsp.global("caelestia:yesko"))\n-- YESKO_CONTROL_CENTER_END'
+HYPR_BLOCK = """# YESKO_CONTROL_CENTER_BEGIN
+bind = , XF86Calculator, global, caelestia:yesko
+bind = Super, XF86Calculator, exec, ~/.local/bin/yesko-win-calc
+# YESKO_CONTROL_CENTER_END"""
+HYPR_LUA_BLOCK = '''-- YESKO_CONTROL_CENTER_BEGIN
+hl.bind("XF86Calculator", hl.dsp.global("caelestia:yesko"))
+hl.bind("SUPER + XF86Calculator", hl.dsp.exec_cmd("~/.local/bin/yesko-win-calc"))
+-- YESKO_CONTROL_CENTER_END'''
+LEGACY_CALCULATOR_BIND = 'hl.bind("XF86Calculator", hl.dsp.exec_cmd("~/.local/bin/yesko-win-calc"))'
 STOCK_MEDIA_FILES = (
     "modules/dashboard/Media.qml",
     "modules/dashboard/media/LyricsAndSelector.qml",
@@ -94,6 +101,16 @@ def _patch_hypr_lua(path: Path) -> None:
             raise ControlError("Hyprland Lua keybind anchor changed")
         text = text.replace(anchor, f"{anchor}\n\n{HYPR_LUA_BLOCK}", 1)
     atomic_write_text(path, text.rstrip() + "\n")
+
+
+def _remove_legacy_calculator_bind(path: Path) -> None:
+    if not path.is_file():
+        return
+    text = path.read_text(encoding="utf-8")
+    lines = [line for line in text.splitlines() if line.strip() != LEGACY_CALCULATOR_BIND]
+    updated = "\n".join(lines).rstrip() + "\n"
+    if updated != text:
+        atomic_write_text(path, updated)
 
 
 def _install_overlay(source: Path, target: Path) -> None:
@@ -297,6 +314,7 @@ def reapply() -> dict[str, Any]:
     shell = Path(os.path.expanduser(manifest["integration"]["shell"]))
     hypr = Path(os.path.expanduser(manifest["integration"]["hyprland"]))
     hypr_lua = Path(os.path.expanduser(manifest["integration"]["hyprland_lua"]))
+    hypr_user_lua = Path(os.path.expanduser(manifest["integration"]["hyprland_user_lua"]))
     launcher = integration_path("launcher")
     project_link = integration_path("project_link")
     _validate_link_target(launcher, project_root() / "bin" / "yesko-control", "launcher")
@@ -312,6 +330,7 @@ def reapply() -> dict[str, Any]:
     prepared = prepare_shell_tree(shell.parent)
     _patch_hypr(hypr)
     _patch_hypr_lua(hypr_lua)
+    _remove_legacy_calculator_bind(hypr_user_lua)
     _secure_local_data()
     _install_link(launcher, project_root() / "bin" / "yesko-control", "launcher")
     _install_link(project_link, workspace_root(), "project link")

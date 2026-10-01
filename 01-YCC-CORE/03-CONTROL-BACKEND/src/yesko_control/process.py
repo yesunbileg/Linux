@@ -78,13 +78,16 @@ def run_command(
     *,
     timeout: float = 15,
     stdin: Any = subprocess.DEVNULL,
+    input_text: str | None = None,
+    secrets: Iterable[str] = (),
     env: Mapping[str, str] | None = None,
 ) -> CommandResult:
     started = time.monotonic()
     try:
         result = subprocess.run(
             command,
-            stdin=stdin,
+            stdin=stdin if input_text is None else None,
+            input=input_text,
             stdout=subprocess.PIPE,
             stderr=subprocess.PIPE,
             text=True,
@@ -94,15 +97,15 @@ def run_command(
         )
         return CommandResult(
             result.returncode,
-            redact(result.stdout),
-            redact(result.stderr),
+            redact(result.stdout, secrets),
+            redact(result.stderr, secrets),
             round((time.monotonic() - started) * 1000),
         )
     except FileNotFoundError:
         return CommandResult(127, "", f"command not found: {command[0]}", 0)
     except subprocess.TimeoutExpired as error:
         output = error.stdout.decode(errors="replace") if isinstance(error.stdout, bytes) else (error.stdout or "")
-        return CommandResult(124, redact(output), f"timed out after {timeout:g}s", round(timeout * 1000))
+        return CommandResult(124, redact(output, secrets), f"timed out after {timeout:g}s", round(timeout * 1000))
     except OSError as error:
         return CommandResult(126, "", str(error), 0)
 

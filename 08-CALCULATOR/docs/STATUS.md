@@ -9,14 +9,15 @@ Updated: 2026-08-14
 - Immediate Standard-mode evaluation, repeated equals, editing, unary operations,
   percentage, errors, and memory operations.
 - Frameless QML window with custom title bar and Windows-like Standard layout.
-- Titlebar control buttons removed; the physical Calculator key is the
+- Titlebar control buttons removed; `Super+Calculator` is the
   show/hide toggle.
 - Centralized geometry and dark/light theme token components.
 - Mouse states, disabled memory states, keyboard input, menu shell, and app identity.
 - QLocalServer/QLocalSocket single-instance activation.
 - Desktop entry and audited, class-scoped Hyprland Lua placement rule.
-- Physical Calculator key audited as `KEY_CALC (140)` / `XF86Calculator`, then
-  bound through the active user Lua configuration to the installed executable.
+- Physical Calculator key audited as `KEY_CALC (140)` / `XF86Calculator`; the
+  managed YCC Lua configuration binds the key alone to YCC and the Super chord
+  to the installed calculator executable.
 - Memory-row chevron replaced with a searchable MNT/USD-first Money Converter,
   cached keyless rates, swap, refresh, and offline fallback.
 - Engine unit-test target and screenshot comparison tool.

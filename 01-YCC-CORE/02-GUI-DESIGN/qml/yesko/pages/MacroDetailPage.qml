@@ -22,6 +22,9 @@ PageBase {
     readonly property bool nameValid: macroName.text.trim().length > 0 && macroName.text.trim().length <= 80
     readonly property bool nameDirty: macroName.text.trim() !== initialName
     property string initialName: ""
+    property string initialNumpad: ""
+    property string selectedNumpad: ""
+    readonly property bool shortcutDirty: selectedNumpad !== initialNumpad
     property bool overwritePromptVisible: false
     property bool actionPending: false
 
@@ -67,7 +70,7 @@ PageBase {
                 ColumnLayout {
                     Layout.fillWidth: true
                     spacing: 0
-                    StyledText { text: "Alt+" + root.slot; font: Tokens.font.body.medium }
+                    StyledText { text: "Macro " + root.slot; font: Tokens.font.body.medium }
                     StyledText {
                         text: root.saved
                             ? root.backend.formValue("macros", "event_count", "0") + " events · "
@@ -80,7 +83,39 @@ PageBase {
             }
         }
 
+        SectionHeader { text: "Numpad shortcut" }
         ConnectedRect {
+            first: true
+            last: true
+            Layout.fillWidth: true
+            implicitHeight: shortcutLayout.implicitHeight + Tokens.padding.largeIncreased * 2
+            RowLayout {
+                id: shortcutLayout
+                anchors.fill: parent
+                anchors.margins: Tokens.padding.largeIncreased
+                spacing: Tokens.spacing.medium
+                ColumnLayout {
+                    Layout.fillWidth: true
+                    spacing: 0
+                    StyledText { text: "Alt + right-side number"; font: Tokens.font.body.small }
+                    StyledText {
+                        text: "Works only while Num Lock is on"
+                        color: Colours.palette.m3outline
+                        font: Tokens.font.label.small
+                    }
+                }
+                ComboBox {
+                    id: numpadChoice
+                    model: ["None", "Alt+Num0", "Alt+Num1", "Alt+Num2", "Alt+Num3", "Alt+Num4", "Alt+Num5", "Alt+Num6", "Alt+Num7", "Alt+Num8", "Alt+Num9"]
+                    enabled: !root.backend.busy
+                    Accessible.name: "Macro numpad shortcut"
+                    onActivated: index => root.selectedNumpad = index === 0 ? "" : String(index - 1)
+                }
+            }
+        }
+
+        ConnectedRect {
+            first: true
             last: true
             Layout.fillWidth: true
             implicitHeight: nameLayout.implicitHeight + Tokens.padding.largeIncreased * 2
@@ -134,7 +169,7 @@ PageBase {
                 spacing: Tokens.spacing.small
                 StyledText {
                     Layout.fillWidth: true
-                    text: "Replace the current Alt+" + root.slot + " recording? It stays safe until the new recording saves."
+                    text: "Replace the current Macro " + root.slot + " recording? It stays safe until the new recording saves."
                     color: Colours.palette.m3onSurfaceVariant
                     wrapMode: Text.WordWrap
                 }
@@ -164,7 +199,7 @@ PageBase {
                 onClicked: root.backend.requestConfirmation(
                     "macros", "delete", { slot: root.slot }, false,
                     "Delete action macro?",
-                    "This removes Alt+" + root.slot + " · " + macroName.text.trim() + ".",
+                    "This removes Macro " + root.slot + " · " + macroName.text.trim() + " and its numpad shortcut.",
                     "Only this local macro slot is removed.",
                     "Deletion is not automatically reversible; record the slot again to recreate it.")
             }
@@ -178,13 +213,16 @@ PageBase {
             Item { Layout.fillWidth: true }
             TextButton { text: "Back"; type: TextButton.Text; enabled: !root.backend.busy; onClicked: root.requestBack() }
             TextButton {
-                visible: root.saved
-                text: "Save name"
+                text: "Save"
                 type: TextButton.Filled
-                enabled: root.nameValid && root.nameDirty && !root.backend.busy
+                enabled: root.nameValid && (root.nameDirty || root.shortcutDirty) && !root.backend.busy
                 onClicked: {
                     root.actionPending = true;
-                    root.backend.runAction("macros", "rename", { slot: root.slot, name: macroName.text.trim() });
+                    root.backend.runAction("macros", "configure", {
+                        slot: root.slot,
+                        name: macroName.text.trim(),
+                        numpad: root.selectedNumpad.length ? root.selectedNumpad : "none"
+                    });
                 }
             }
         }
@@ -196,9 +234,11 @@ PageBase {
                 if (result.module !== "macros")
                     return;
                 root.backend.refreshStatus("macros");
-                if (result.ok === true && result.action === "rename") {
+                if (result.ok === true && result.action === "configure") {
                     root.initialName = macroName.text.trim();
+                    root.initialNumpad = root.selectedNumpad;
                     root.actionPending = false;
+                    root.nState.closeSubPage();
                 } else if (result.ok === true && result.action === "delete") {
                     root.backend.setFormValue("macros", "saved", "false");
                     root.nState.closeSubPage();
@@ -212,6 +252,9 @@ PageBase {
 
     Component.onCompleted: {
         initialName = backend.formValue("macros", "name", "Macro " + slot);
+        initialNumpad = backend.formValue("macros", "numpad", "");
+        selectedNumpad = initialNumpad;
+        numpadChoice.currentIndex = selectedNumpad.length ? Number(selectedNumpad) + 1 : 0;
         macroName.forceActiveFocus();
     }
 }

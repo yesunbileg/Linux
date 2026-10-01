@@ -122,6 +122,7 @@ required = (
     terminal_launchers / "bin" / "phone2",
     terminal_launchers / "bin" / "phone3",
     terminal_launchers / "bin" / "phone4",
+    terminal_launchers / "bin" / "phone5",
     terminal_launchers / "bin" / "phone-control",
     terminal_launchers / "tests" / "test_terminal_hotkeys.sh",
     terminal_launchers / "bin" / "yesko-auto-copy-shell",
@@ -286,7 +287,7 @@ for token in ("09-MACRO-RECORDER", "yesko-macro", "action-macros.lua"):
     if token not in installer:
         raise SystemExit(f"Installer lacks action macro integration: {token}")
 
-for token in ("13-TERMINA-HOTKEYS", "phone1", "phone4", "migrate_known_launcher"):
+for token in ("13-TERMINA-HOTKEYS", "phone1", "phone5", "migrate_known_launcher"):
     if token not in installer:
         raise SystemExit(f"Installer lacks terminal launcher integration: {token}")
 
@@ -410,7 +411,7 @@ if 'ExecStart="@DNSCTL_EXEC@" fallback-probe' not in dns_service_text:
     )
 
 if (
-    "/mnt/work/PROJECTS/YESKO-CONTROL-CENTER"
+    "/mnt/work/PROJECTS/LINUX/YESKO-CONTROL-CENTER"
     in dns_service_text
 ):
     raise SystemExit(

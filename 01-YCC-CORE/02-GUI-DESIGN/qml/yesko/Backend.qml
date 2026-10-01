@@ -180,6 +180,17 @@ Item {
         actionProc.exec(command);
     }
 
+    function runActionWithInput(moduleName: string, actionName: string, values: var, inputText: string): void {
+        if (!inputText.length || !begin("action", moduleName + " · " + actionName, moduleName, false))
+            return;
+        output = "";
+        const command = params([executable, "action", moduleName, actionName], values ?? {});
+        command.push("--input-stdin", "--json", "--request-id", String(operationRequestId));
+        actionProc.exec(command);
+        actionProc.write(inputText + "\n");
+        inputText = "";
+    }
+
     function purposeFor(moduleName: string, actionName: string): string {
         const purposes = {
             "battery/full": "Change the battery charge limit to 100%.",
@@ -400,6 +411,7 @@ Item {
 
     Process {
         id: actionProc
+        stdinEnabled: true
         stdout: StdioCollector { id: actionOut }
         stderr: StdioCollector { id: actionErr }
         onExited: (code, status) => {

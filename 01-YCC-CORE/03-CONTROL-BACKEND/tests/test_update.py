@@ -26,12 +26,18 @@ class UpdateWorkflowTests(unittest.TestCase):
         hypr.write_text("submap = global\n", encoding="utf-8")
         hypr_lua = temp / "keybinds.lua"
         hypr_lua.write_text('local fn   = require("hyprland.functions")\n', encoding="utf-8")
+        hypr_user_lua = temp / "hypr-user.lua"
+        hypr_user_lua.write_text(
+            'hl.bind("XF86Calculator", hl.dsp.exec_cmd("~/.local/bin/yesko-win-calc"))\n',
+            encoding="utf-8",
+        )
         manifest = json.loads((ROOT / "manifest.json").read_text(encoding="utf-8"))
         manifest["integration"].update({
             "qml_target": str(shell_root / "modules" / "yesko"),
             "shell": str(shell),
             "hyprland": str(hypr),
             "hyprland_lua": str(hypr_lua),
+            "hyprland_user_lua": str(hypr_user_lua),
             "launcher": str(temp / "bin" / "yesko-control"),
             "auth_broker": str(temp / "libexec" / "auth-broker"),
             "project_link": str(temp / "YESKO-CONTROL-CENTER"),
@@ -67,6 +73,10 @@ class UpdateWorkflowTests(unittest.TestCase):
             lua_text = (temp / "keybinds.lua").read_text(encoding="utf-8")
             self.assertEqual(shell_text.count("YeskoIntegration {}"), 1)
             self.assertEqual(lua_text.count("caelestia:yesko"), 1)
+            self.assertIn('hl.bind("XF86Calculator", hl.dsp.global("caelestia:yesko"))', lua_text)
+            self.assertIn('hl.bind("SUPER + XF86Calculator", hl.dsp.exec_cmd("~/.local/bin/yesko-win-calc"))', lua_text)
+            self.assertNotIn("SUPER + Y", lua_text)
+            self.assertNotIn("XF86Calculator", (temp / "hypr-user.lua").read_text(encoding="utf-8"))
             self.assertTrue((temp / "libexec" / "auth-broker").is_file())
             self.assertEqual((temp / "libexec" / "auth-broker").stat().st_mode & 0o777, 0o700)
             self.assertEqual((temp / "bin" / "yesko-control").resolve(), ROOT / "bin" / "yesko-control")

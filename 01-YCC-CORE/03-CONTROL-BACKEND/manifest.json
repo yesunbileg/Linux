@@ -18,10 +18,11 @@
     "shell": "~/.config/quickshell/caelestia/shell.qml",
     "hyprland": "~/.config/hypr/hyprland/keybinds.conf",
     "hyprland_lua": "~/.config/hypr/hyprland/keybinds.lua",
+    "hyprland_user_lua": "~/.config/caelestia/hypr-user.lua",
     "launcher": "~/.local/bin/yesko-control",
     "auth_broker": "~/.local/libexec/yesko-control/auth-broker",
     "project_link": "~/YESKO-CONTROL-CENTER",
-    "shortcut": "bind = Super, Y, global, caelestia:yesko"
+    "shortcut": "bind = , XF86Calculator, global, caelestia:yesko"
   },
   "commands": {
     "hotkeys": "../../03-HOTKEY-TO-TEXT/bin/thk",

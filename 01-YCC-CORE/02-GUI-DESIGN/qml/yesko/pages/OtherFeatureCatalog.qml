@@ -14,9 +14,9 @@ QtObject {
             key: "calculator",
             icon: "calculate",
             title: "Calculator",
-            summary: "Keyboard Calculator key opens the native Standard Calculator",
+            summary: "Super+Calculator opens the native Standard Calculator",
             folder: "08-CALCULATOR",
-            details: "This feature is documented here for visibility. Press the dedicated keyboard Calculator key to open it; this card has no GUI launch button or execution control."
+            details: "This feature is documented here for visibility. Press Super plus the dedicated keyboard Calculator key to open it; the key alone opens YCC. This card has no GUI launch button or execution control."
         },
         {
             key: "screen-to-text",

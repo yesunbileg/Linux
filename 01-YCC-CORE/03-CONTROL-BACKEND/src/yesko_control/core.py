@@ -109,6 +109,7 @@ def _action_human_summary(payload: Mapping[str, Any]) -> str:
             ("hotkeys", "snippet_save"): "Text shortcut saved.",
             ("hotkeys", "snippet_delete"): "Text shortcut deleted.",
             ("macros", "rename"): "Macro name updated.",
+            ("macros", "configure"): "Macro shortcut saved.",
             ("macros", "delete"): "Macro deleted.",
             ("macros", "play"): "Macro playback started.",
             ("tools", "screen_to_text"): "Screen to Text capture started.",
@@ -447,7 +448,10 @@ def integration_check() -> dict[str, Any]:
         "shell_import": 'import "modules/yesko"' in shell_text,
         "shell_instance": "YeskoIntegration {}" in shell_text,
         "shortcut": manifest["integration"]["shortcut"] in hypr_text,
-        "shortcut_lua": 'hl.bind("SUPER + Y", hl.dsp.global("caelestia:yesko"))' in hypr_lua_text,
+        "shortcut_lua": all(binding in hypr_lua_text for binding in (
+            'hl.bind("XF86Calculator", hl.dsp.global("caelestia:yesko"))',
+            'hl.bind("SUPER + XF86Calculator", hl.dsp.exec_cmd("~/.local/bin/yesko-win-calc"))',
+        )),
         "nexus_components": all(path.is_file() for path in required),
         "launcher": launcher.is_symlink() and launcher.resolve() == (project_root() / "bin" / "yesko-control").resolve(),
         "project_link": project_link.is_symlink() and project_link.resolve() == workspace_root(),
@@ -933,6 +937,16 @@ def _macro_action(name: str, params: Mapping[str, str]) -> dict[str, Any]:
         if not macro_name or len(macro_name) > 80:
             raise ControlError("macro name must be 1 to 80 characters")
         return _macro_payload(run_command([helper, "rename", "--slot", slot, "--name", macro_name], timeout=5), action_name=name)
+    if name == "configure":
+        macro_name = " ".join(str(params.get("name", "")).split()).strip()
+        numpad = str(params.get("numpad", "none")).strip()
+        if not macro_name or len(macro_name) > 80:
+            raise ControlError("macro name must be 1 to 80 characters")
+        if numpad != "none" and re.fullmatch(r"[0-9]", numpad) is None:
+            raise ControlError("numpad shortcut must be none or a digit from 0 to 9")
+        return _macro_payload(run_command(
+            [helper, "configure", "--slot", slot, "--name", macro_name, "--numpad", numpad], timeout=5
+        ), action_name=name)
     if name == "delete":
         return _macro_payload(run_command([helper, "delete", "--slot", slot], timeout=5), action_name=name)
     if name == "play":
@@ -942,7 +956,7 @@ def _macro_action(name: str, params: Mapping[str, str]) -> dict[str, Any]:
         except OSError as error:
             raise ControlError(f"macro playback could not start: {error}") from error
         return {"ok": True, "module": module, "action": name, "state": "success",
-                "slot": int(slot), "output": f"Alt+{slot} playback started", "updated_at": utc_now()}
+                "slot": int(slot), "output": f"Macro {slot} playback started", "updated_at": utc_now()}
     raise ControlError(f"unsupported action: {module}/{name}")
 
 
@@ -1020,7 +1034,32 @@ def _tools_action(name: str, params: Mapping[str, str]) -> dict[str, Any]:
     raise ControlError(f"unsupported action: tools/{name}")
 
 
-def _phone_action(name: str, params: Mapping[str, str]) -> dict[str, Any]:
+def _phone_action(name: str, params: Mapping[str, str], input_text: str | None = None) -> dict[str, Any]:
+    if name == "discover":
+        result = run_command([_command("phone_control"), "discover"], timeout=8)
+        return command_payload(result, module="phone", action="discover")
+    if name == "pair":
+        pairing_code = str(input_text or "")
+        if not re.fullmatch(r"[0-9]{6}", pairing_code):
+            raise ControlError("pairing code must contain exactly six digits")
+        command = [_command("phone_control"), "pair"]
+        endpoint_pattern = re.compile(
+            r"^(?:[A-Za-z0-9][A-Za-z0-9._-]*|\[[0-9A-Fa-f:]+\]):(?:[1-9][0-9]{0,4})$"
+        )
+        for key, flag in (("pair_endpoint", "--pair-endpoint"), ("connect_endpoint", "--connect-endpoint")):
+            value = str(params.get(key, "")).strip()
+            if value:
+                if not endpoint_pattern.fullmatch(value) or int(value.rsplit(":", 1)[1]) > 65535:
+                    raise ControlError(f"invalid {key.replace('_', ' ')}")
+                command.extend((flag, value))
+        result = run_command(
+            command,
+            timeout=45,
+            input_text=pairing_code + "\n",
+            secrets=(pairing_code,),
+        )
+        pairing_code = ""
+        return command_payload(result, module="phone", action="pair")
     if name != "open":
         raise ControlError(f"unsupported action: phone/{name}")
     mode = str(params.get("mode", ""))
@@ -1039,7 +1078,8 @@ def _phone_action(name: str, params: Mapping[str, str]) -> dict[str, Any]:
     return command_payload(result, module="phone", action="open")
 
 
-def _action_raw(module: str, name: str, params: Mapping[str, str], *, auth_stdin: bool = False) -> dict[str, Any]:
+def _action_raw(module: str, name: str, params: Mapping[str, str], *, auth_stdin: bool = False,
+                input_text: str | None = None) -> dict[str, Any]:
     if (module, name) in PRIVILEGED_ACTIONS:
         if not auth_stdin:
             raise ControlError("this action requires --auth-stdin")
@@ -1054,14 +1094,19 @@ def _action_raw(module: str, name: str, params: Mapping[str, str], *, auth_stdin
         "tools": _tools_action,
     }
 
+    if module == "phone":
+        return _phone_action(name, params, input_text=input_text)
     adapter = adapters.get(module)
     if adapter is None:
         raise ControlError(f"unsupported action: {module}/{name}")
 
     return adapter(name, params)
 
-def action(module: str, name: str, params: Mapping[str, str], *, auth_stdin: bool = False) -> dict[str, Any]:
-    return normalize_ui_payload(_action_raw(module, name, params, auth_stdin=auth_stdin))
+def action(module: str, name: str, params: Mapping[str, str], *, auth_stdin: bool = False,
+           input_text: str | None = None) -> dict[str, Any]:
+    return normalize_ui_payload(
+        _action_raw(module, name, params, auth_stdin=auth_stdin, input_text=input_text)
+    )
 
 
 def _validate_path(raw: str, *, directory: bool = True) -> str:

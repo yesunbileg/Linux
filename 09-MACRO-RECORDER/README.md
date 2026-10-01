@@ -1,6 +1,8 @@
 # YESKO ACTION MACRO RECORDER
 
-Six local Hyprland macro slots use `Alt+5` through `Alt+0`. Recording is armed
+Six local Hyprland macro slots can each be assigned one unique `Alt+Num0` through
+`Alt+Num9` shortcut from YCC. These bindings use only the right-side numpad and
+work while Num Lock is on; the keyboard's top number row is untouched. Recording is armed
 from YCC, starts on the first `Alt+F9`, and saves on the next `Alt+F9`.
 `Alt+F9` also aborts playback.
 

@@ -57,5 +57,6 @@ Calculator package version used for comparison.
 - The initial metrics and color values are calibration-ready, not screenshot
   verified. Font rasterization also remains platform-dependent.
 - The physical Calculator key was observed as `KEY_CALC (140)` /
-  `XF86Calculator` and is bound through the active Hyprland user configuration;
+  `XF86Calculator`; the managed Hyprland integration binds the key alone to YCC
+  and `Super+XF86Calculator` to the Calculator;
   `docs/hardware-key-audit.md` records the verified integration.

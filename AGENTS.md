@@ -55,7 +55,8 @@ source, GitHub нь backup + version history.
   raw touch coordinates хадгалахгүй, gesture semantic байна, moving cursor
   path ≤60 Hz. State нь atomic index + checksum-тай per-slot payload; rename/
   status бусад slot-ийг rewrite/decompress хийхгүй; migration original backup үлдээнэ.
-- `Super+Y` singleton YCC нээнэ. Canonical CLI verbs: `snapshot`, `status`,
+- `XF86Calculator` singleton YCC нээнэ; `Super+XF86Calculator` native Calculator
+  нээнэ. Canonical CLI verbs: `snapshot`, `status`,
   `action`, `task`, `update`.
 
 ## Safety, update, Git
@@ -79,10 +80,8 @@ source, GitHub нь backup + version history.
 - Commit-ийн өмнө `git status → make -C 01-YCC-CORE/03-CONTROL-BACKEND check →
   validators`. Commit/push зөвхөн terminal-аас хийнэ.
 - YCC GUI-ийн privileged action бүр graphical password popup ашиглана. Dismiss
-  хийсэн prompt-ийг хэрэглэгчээс асуулгүй дахин оролдохгүй. `13-TERMINA-HOTKEYS`-ийн
-  explicit `on`/`off` commands нь хэрэглэгч өөрөө дуудах sudo-password mode:
-  `on` = password required, `off` = user-specific `NOPASSWD: ALL`; энэ helper-ийг
-  GUI privileged flow-т автоматаар дуудахгүй.
+  хийсэн prompt-ийг хэрэглэгчээс асуулгүй дахин оролдохгүй. Retired sudoers
+  `on`/`off` terminal commands болон helper-ийг дахин сэргээхгүй.
 
 ## Stability
 

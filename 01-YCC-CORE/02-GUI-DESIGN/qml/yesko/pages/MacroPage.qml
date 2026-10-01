@@ -30,6 +30,7 @@ PageBase {
         backend.setFormValue("macros", "saved", item.saved === true ? "true" : "false");
         backend.setFormValue("macros", "event_count", String(item.event_count ?? 0));
         backend.setFormValue("macros", "duration_us", String(item.duration_us ?? 0));
+        backend.setFormValue("macros", "numpad", String(item.numpad ?? ""));
         nState.openSubPage(1);
     }
 
@@ -49,7 +50,7 @@ PageBase {
             Layout.topMargin: Tokens.spacing.large
             Layout.bottomMargin: Tokens.spacing.small
             StyledText { Layout.fillWidth: true; text: "Action macros"; font: Tokens.font.title.small }
-            StyledText { text: "Alt+5…0"; color: Colours.palette.m3outline; font: Tokens.font.label.small }
+            StyledText { text: "Alt+Num · user assigned"; color: Colours.palette.m3outline; font: Tokens.font.label.small }
         }
 
         StyledText {

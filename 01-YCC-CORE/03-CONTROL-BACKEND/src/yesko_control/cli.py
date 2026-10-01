@@ -43,6 +43,7 @@ def parser() -> argparse.ArgumentParser:
     act.add_argument("action")
     act.add_argument("--param", action="append", default=[])
     act.add_argument("--auth-stdin", action="store_true")
+    act.add_argument("--input-stdin", action="store_true")
     act.add_argument("--json", action="store_true", required=True)
     act.add_argument("--request-id", type=int)
     task = commands.add_parser("task")
@@ -69,7 +70,14 @@ def main(argv: list[str] | None = None) -> int:
         elif args.command == "status":
             payload = status(args.module)
         elif args.command == "action":
-            payload = action(args.module, args.action, _params(args.param), auth_stdin=args.auth_stdin)
+            input_text = sys.stdin.readline(64).rstrip("\r\n") if args.input_stdin else None
+            payload = action(
+                args.module,
+                args.action,
+                _params(args.param),
+                auth_stdin=args.auth_stdin,
+                input_text=input_text,
+            )
         elif args.command == "task":
             final_ok = True
             for event in stream_task(args.module, args.action, _params(args.param)):

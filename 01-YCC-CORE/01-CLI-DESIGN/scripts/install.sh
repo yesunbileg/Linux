@@ -96,7 +96,7 @@ migrate_known_launcher "$HOME/.local/bin/phone3" \
   cb39e160ebff922907db58bfc9590c6027339a020a7107f989a2f8118a0cc7ee
 migrate_known_launcher "$HOME/.local/bin/phone4" \
   247540565eddd50bf3adc7091bcfc1c0c76e92fbec6df0708026f3a7321623a0
-for launcher in phone1 phone2 phone3 phone4; do
+for launcher in phone1 phone2 phone3 phone4 phone5; do
   safe_link "$TERMINAL_HOTKEYS/bin/$launcher" "$HOME/.local/bin/$launcher"
 done
 migrate_known_launcher "$HOME/.local/bin/yesko-auto-copy-shell" \
@@ -135,7 +135,7 @@ for stale_source in \
   'dofile("/mnt/work/PROJECTS/LINUX/TERMINAL-DASHBOARD/DASHBOARD/hypr/screenshot-hotkeys.lua")' \
   'dofile("/mnt/work/PROJECTS/LINUX/screen-to-text/hypr/screen-to-text.lua")' \
   'dofile("/mnt/work/PROJECTS/LINUX/TERMINAL-DASHBOARD/7-YESKO-RUNTIME/hypr/session-environment.lua")' \
-  'dofile("/mnt/work/PROJECTS/YESKO-CONTROL-CENTER/CLI/hypr/screenshot-hotkeys.lua")' \
+  'dofile("/mnt/work/PROJECTS/LINUX/YESKO-CONTROL-CENTER/CLI/hypr/screenshot-hotkeys.lua")' \
   "dofile(\"$WORKSPACE_ROOT/01-CLI-DESIGN/hypr/screenshot-hotkeys.lua\")" \
   "dofile(\"$WORKSPACE_ROOT/07-YESKO-RUNTIME/hypr/session-environment.lua\")" \
   "dofile(\"$WORKSPACE_ROOT/CLI/DASHBOARD/hypr/screenshot-hotkeys.lua\")" \
@@ -249,6 +249,8 @@ safe_link "$CORE_ROOT/05-SYSTEM-DOCTOR/06-DNS-NETWORK-CONTROL/bin/dnsctl" \
 
 safe_link "$WORKSPACE_ROOT/07-WALLPAPER-CONTROL/bin/caelestia-reapply-wallpaper-loop" \
   "$HOME/.local/bin/caelestia-reapply-wallpaper-loop"
+safe_link "$WORKSPACE_ROOT/07-WALLPAPER-CONTROL/bin/caelestia-live-wallpaper" \
+  "$HOME/.local/bin/caelestia-live-wallpaper"
 
 safe_link "$CORE_ROOT/05-SYSTEM-DOCTOR/bin/doc" \
   "$HOME/.local/bin/doc"

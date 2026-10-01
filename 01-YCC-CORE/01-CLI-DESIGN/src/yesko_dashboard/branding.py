@@ -1,4 +1,4 @@
-"""Shared YESKO branding for Dashboard-owned terminal screens."""
+"""Shared terminal image helpers for Dashboard-owned terminal screens."""
 
 from __future__ import annotations
 
@@ -71,11 +71,12 @@ def dashboard_brand_enabled() -> bool:
 
 
 def render_brand() -> list[str]:
-    return [*(f"  {line}" for line in YESKO_LOGO), "", ""]
+    """Legacy layout hook; the text logo was removed from CLI screens."""
+    return []
 
 
 def branded_page(lines: list[str]) -> list[str]:
-    return ["", *render_brand(), "", *lines]
+    return ["", *lines]
 
 
 def kitty_pet_command(

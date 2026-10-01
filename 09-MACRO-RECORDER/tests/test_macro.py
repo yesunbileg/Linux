@@ -271,6 +271,30 @@ class MacroTests(unittest.TestCase):
         with self.assertRaises(macro.MacroError):
             macro.validate_macro(invalid)
 
+    def test_numpad_shortcuts_are_unique_atomic_and_dispatch_saved_slot(self) -> None:
+        with tempfile.TemporaryDirectory() as temp, mock.patch.dict(os.environ, {
+            "YESKO_MACRO_STATE": str(Path(temp) / "state/slots.json"),
+            "YESKO_MACRO_RUNTIME": str(Path(temp) / "runtime"),
+        }, clear=False):
+            saved = {
+                "version": macro.SCHEMA_VERSION, "slot": 5, "name": "Launch", "duration_us": 0,
+                "created_at": "now", "updated_at": "now", "monitor_topology": [], "events": [],
+            }
+            macro.save_macro(saved)
+            configured = macro.configure_macro(5, "Launch", "3")
+            self.assertEqual(configured["shortcut"], "Alt+Num3")
+            status = macro.status_payload()
+            self.assertEqual(status["slots"][0]["numpad"], "3")
+            self.assertEqual(status["slots"][0]["shortcut"], "Alt+Num3")
+            with self.assertRaisesRegex(macro.MacroError, "already assigned"):
+                macro.configure_macro(6, "Other", "3")
+            with mock.patch.object(macro, "play_macro", return_value=0) as play:
+                self.assertEqual(macro.play_hotkey("3"), 0)
+                play.assert_called_once_with(5)
+                self.assertEqual(macro.play_hotkey("4"), 0)
+            macro.delete_macro(5)
+            self.assertEqual(macro.status_payload()["slots"][0]["shortcut"], "No shortcut")
+
 
 if __name__ == "__main__":
     unittest.main()

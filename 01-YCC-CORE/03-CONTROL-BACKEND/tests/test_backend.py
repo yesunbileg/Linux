@@ -34,6 +34,29 @@ class BackendContractTests(unittest.TestCase):
             self.assertEqual(payload["module"], "phone")
             self.assertEqual(payload["action"], "open")
 
+    def test_phone_pairing_code_uses_stdin_not_argv(self) -> None:
+        with tempfile.TemporaryDirectory() as temp:
+            helper = Path(temp) / "phone-control"
+            helper.write_text(
+                "#!/bin/sh\n"
+                "[ \"$1\" = pair ] || exit 8\n"
+                "case \" $* \" in *123456*) exit 9;; esac\n"
+                "IFS= read -r code\n"
+                "[ \"$code\" = 123456 ] || exit 10\n"
+                "printf '%s\\n' connected\n",
+                encoding="utf-8",
+            )
+            helper.chmod(0o755)
+            with patch("yesko_control.core._command", return_value=str(helper)), \
+                 patch("yesko_control.core.shutil.which", return_value="/usr/bin/adb"):
+                payload = _phone_action(
+                    "pair",
+                    {"pair_endpoint": "192.168.1.9:37123"},
+                    input_text="123456",
+                )
+            self.assertTrue(payload["ok"])
+            self.assertNotIn("123456", payload.get("output", ""))
+
     def test_four_finger_record_task_uses_feature_backend(self) -> None:
         with patch("yesko_control.core._command", return_value="/tmp/four-finger-tap-control"):
             self.assertEqual(
@@ -140,6 +163,7 @@ class BackendContractTests(unittest.TestCase):
             self.assertEqual(result.returncode, 0, result.stderr)
             self.assertEqual([item["slot"] for item in payload["slots"]], [5, 6, 7, 8, 9, 0])
             self.assertTrue(all(item["saved"] is False for item in payload["slots"]))
+            self.assertTrue(all(item["shortcut"] == "No shortcut" for item in payload["slots"]))
             self.assertEqual(payload["storage"]["version"], 2)
             self.assertEqual(payload["storage"]["event_format"], "delta-json-gzip-v1")
             self.assertEqual(payload["storage"]["compressed_bytes"], 0)
@@ -511,6 +535,36 @@ class BackendContractTests(unittest.TestCase):
             self.assertEqual(payload["module"], "macros")
             self.assertEqual(payload["action"], "rename")
             self.assertEqual(payload["name"], "Study Session")
+
+    def test_macro_configure_routes_name_and_numpad_to_recorder_backend(self) -> None:
+        with tempfile.TemporaryDirectory() as raw:
+            temp = Path(raw)
+            fake = temp / "yesko-macro"
+            fake.write_text(
+                "#!/bin/sh\n"
+                '[ "$1" = "configure" ] || exit 8\n'
+                '[ "$3" = "5" ] || exit 9\n'
+                '[ "$5" = "Study Session" ] || exit 10\n'
+                '[ "$7" = "3" ] || exit 11\n'
+                "printf '%s\\n' "
+                "'{\"ok\":true,\"slot\":5,\"name\":\"Study Session\",\"numpad\":\"3\"}'"
+                "\n",
+                encoding="utf-8",
+            )
+            fake.chmod(0o755)
+            manifest = json.loads((ROOT / "manifest.json").read_text(encoding="utf-8"))
+            manifest["commands"]["macro_recorder"] = str(fake)
+            manifest_path = temp / "manifest.json"
+            manifest_path.write_text(json.dumps(manifest), encoding="utf-8")
+            result = self.run_cli(
+                "action", "macros", "configure",
+                "--param", "slot=5", "--param", "name=Study Session", "--param", "numpad=3", "--json",
+                env={"YESKO_CONTROL_MANIFEST": str(manifest_path)},
+            )
+            payload = json.loads(result.stdout)
+            self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+            self.assertTrue(payload["ok"])
+            self.assertEqual(payload["action"], "configure")
 
     def test_request_id_is_retained_on_validation_error(self) -> None:
         result = self.run_cli("action", "hotkeys", "snippet_save", "--param", "key=1",

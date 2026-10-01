@@ -26,8 +26,15 @@ case "${1:-}" in
     nohup "$command" </dev/null >>"$log" 2>&1 &
     printf 'Phone %s started. Session log: %s\n' "$mode" "$log"
     ;;
+  discover)
+    exec "$root/bin/phone5" --discover --json
+    ;;
+  pair)
+    shift
+    exec "$root/bin/phone5" "$@"
+    ;;
   *)
-    printf 'usage: phone-control status --json | launch 1|2|3|4\n' >&2
+    printf 'usage: phone-control status --json | launch 1|2|3|4 | discover | pair [endpoints]\n' >&2
     exit 2
     ;;
 esac

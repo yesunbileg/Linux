@@ -1,6 +1,6 @@
 # Terminal hotkeys and phone launchers
 
-This feature owns the small `phone1` … `phone4` and `yesko-auto-copy-shell`
+This feature owns the small `phone1` … `phone5` and `yesko-auto-copy-shell`
 commands.
 The files under `~/.local/bin` are generated symlinks installed by YCC; this
 folder is the canonical source.
@@ -10,17 +10,16 @@ folder is the canonical source.
 - `phone3` opens Wi-Fi scrcpy and reconnects only after a successful session.
 - `phone4` uses its fixed Wi-Fi endpoint and mutes the duplicated laptop-side
   scrcpy audio stream.
+- `phone5` pairs Android 11+ Wireless debugging from the six-digit pairing code,
+  pairing endpoint, and connection endpoint shown by Android. The code is read
+  from stdin and is never passed as a command-line argument or saved.
 - `yesko-auto-copy-shell` opens an interactive Bash and copies each completed
   command's plain-text output to the clipboard while preserving a real PTY.
 - `ycopy` (Windows) opens an interactive PowerShell session and copies each
   completed command's text output to the clipboard. Run `ycopy-off` for
   interactive/full-screen programs, or `exit` to return to the caller.
-- `on` enables normal sudo password prompting by removing this user's managed
-  `/etc/sudoers.d/99-<user>-nopasswd` rule, then invalidates any cached sudo ticket.
-- `off` explicitly disables sudo password prompting for this user by validating
-  and atomically installing `NOPASSWD: ALL` through `pkexec`. These two commands
-  are manual terminal controls; YCC GUI privileged actions still use their own
-  graphical authentication flow.
+- The former `on` and `off` sudoers controls are retired and removed by the
+  installer. Privileged YCC actions use graphical authentication.
 
 Phone authentication remains Android-owned. These launchers never bypass the
 device RSA confirmation.
