@@ -28,15 +28,8 @@ PageBase {
         backend.setFormValue("macros", "slot", String(item.slot));
         backend.setFormValue("macros", "name", String(item.name ?? ("Macro " + item.slot)));
         backend.setFormValue("macros", "saved", item.saved === true ? "true" : "false");
-        backend.setFormValue("macros", "event_count", String(item.event_count ?? 0));
-        backend.setFormValue("macros", "duration_us", String(item.duration_us ?? 0));
-        backend.setFormValue("macros", "numpad", String(item.numpad ?? ""));
+        backend.setFormValue("macros", "error", String(item.error ?? ""));
         nState.openSubPage(1);
-    }
-
-    function macroDuration(durationUs: var): string {
-        const seconds = Number(durationUs ?? 0) / 1000000;
-        return seconds < 0.01 ? "0s" : seconds.toFixed(seconds < 10 ? 2 : 1) + "s";
     }
 
     ColumnLayout {
@@ -49,14 +42,14 @@ PageBase {
             Layout.fillWidth: true
             Layout.topMargin: Tokens.spacing.large
             Layout.bottomMargin: Tokens.spacing.small
-            StyledText { Layout.fillWidth: true; text: "Action macros"; font: Tokens.font.title.small }
-            StyledText { text: "Alt+Num · user assigned"; color: Colours.palette.m3outline; font: Tokens.font.label.small }
+            StyledText { Layout.fillWidth: true; text: "Saved combos"; font: Tokens.font.title.small }
+            StyledText { text: "Alt+Caps+0–9"; color: Colours.palette.m3outline; font: Tokens.font.label.small }
         }
 
         StyledText {
             Layout.fillWidth: true
             Layout.bottomMargin: Tokens.spacing.medium
-            text: "Record keyboard timing, sampled mouse/touchpad cursor paths, click points, and semantic gestures. Scroll is ignored."
+            text: "Saved combos"
             color: Colours.palette.m3outline
             font: Tokens.font.label.small
             wrapMode: Text.WordWrap
@@ -68,7 +61,7 @@ PageBase {
                 ? CollectionStateContainer.Loading
                 : root.macroSlots.length === 0 ? CollectionStateContainer.Empty : CollectionStateContainer.Ready
             emptyTitle: "Macro slots unavailable"
-            emptyText: "Refresh this page or check the macro recorder backend."
+            emptyText: "Refresh this page or check the combo backend."
 
             ColumnLayout {
                 width: parent.width
@@ -85,7 +78,7 @@ PageBase {
                         activeFocusOnTab: true
                         Accessible.role: Accessible.Button
                         Accessible.name: String(modelData.shortcut) + " " + String(modelData.name)
-                        Accessible.description: modelData.saved === true ? "Edit recorded action macro" : "Record this empty action macro slot"
+                        Accessible.description: modelData.saved === true ? "View saved combo" : "View empty combo slot"
                         Keys.onReturnPressed: root.openMacro(modelData, index)
                         Keys.onSpacePressed: root.openMacro(modelData, index)
                         Rectangle {
@@ -118,7 +111,7 @@ PageBase {
                                 StyledText {
                                     Layout.fillWidth: true
                                     text: macroRow.modelData.saved === true
-                                        ? String(macroRow.modelData.shortcut) + " · " + macroRow.modelData.event_count + " events · " + root.macroDuration(macroRow.modelData.duration_us)
+                                        ? String(macroRow.modelData.shortcut)
                                         : String(macroRow.modelData.shortcut) + " · Empty"
                                     color: Colours.palette.m3outline
                                     font: Tokens.font.label.small

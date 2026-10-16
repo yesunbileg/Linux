@@ -146,56 +146,21 @@ class BackendContractTests(unittest.TestCase):
         result = self.run_cli("snapshot", "--json")
         payload = json.loads(result.stdout)
         self.assertEqual(payload["contract"], 1)
-        self.assertEqual(set(payload["modules"]), {"hotkeys", "macros", "phone", "touchpad", "battery", "network", "updates", "tools", "health"})
+        self.assertEqual(set(payload["modules"]), {"hotkeys", "macros", "phone", "insomnia", "touchpad", "battery", "network", "updates", "tools", "health"})
         self.assertIsNone(payload["overview"]["running_task"])
 
-    def test_macro_status_exposes_six_fixed_slots(self) -> None:
-        with tempfile.TemporaryDirectory() as temp:
-            result = self.run_cli(
-                "status", "macros", "--json",
-                env={
-                    "YESKO_MACRO_STATE": str(Path(temp) / "slots.json"),
-                    "YESKO_MACRO_RUNTIME": str(Path(temp) / "runtime"),
-                    "YESKO_MACRO_NO_NOTIFY": "1",
-                },
-            )
-            payload = json.loads(result.stdout)
-            self.assertEqual(result.returncode, 0, result.stderr)
-            self.assertEqual([item["slot"] for item in payload["slots"]], [5, 6, 7, 8, 9, 0])
-            self.assertTrue(all(item["saved"] is False for item in payload["slots"]))
-            self.assertTrue(all(item["shortcut"] == "No shortcut" for item in payload["slots"]))
-            self.assertEqual(payload["storage"]["version"], 2)
-            self.assertEqual(payload["storage"]["event_format"], "delta-json-gzip-v1")
-            self.assertEqual(payload["storage"]["compressed_bytes"], 0)
-            self.assertEqual(payload["humanSummary"], "0 of 6 action macros saved.")
+    def test_macro_status_exposes_ten_code_slots(self):
+        result = self.run_cli("status", "macros", "--json")
+        payload = json.loads(result.stdout)
+        self.assertEqual(result.returncode, 0, result.stdout)
+        self.assertEqual([item["slot"] for item in payload["slots"]], list(range(10)))
+        self.assertTrue(all(item["shortcut"] == f"Alt+Caps+{item['slot']}" for item in payload["slots"]))
 
-    def test_macro_record_task_uses_allowlisted_helper(self) -> None:
-        with tempfile.TemporaryDirectory() as temp:
-            temp_path = Path(temp)
-            fake = temp_path / "yesko-macro"
-            fake.write_text(
-                "#!/bin/sh\n"
-                "[ \"$1\" = record ] || exit 8\n"
-                "printf '%s\\n' 'Armed · press Alt+F9 to start recording'\n"
-                "printf '%s\\n' 'Saved · Alt+5 · 4 events · 1.00s'\n",
-                encoding="utf-8",
-            )
-            fake.chmod(0o755)
-            manifest = json.loads((ROOT / "manifest.json").read_text(encoding="utf-8"))
-            manifest["commands"]["macro_recorder"] = str(fake)
-            manifest_path = temp_path / "manifest.json"
-            manifest_path.write_text(json.dumps(manifest), encoding="utf-8")
-            result = self.run_cli(
-                "task", "macros", "record", "--param", "slot=5",
-                "--param", "name=Open Codex", "--json-lines",
-                env={"YESKO_CONTROL_MANIFEST": str(manifest_path)},
-            )
-            events = [json.loads(line) for line in result.stdout.splitlines()]
-            self.assertEqual(result.returncode, 0, result.stderr)
-            self.assertEqual(events[0]["module"], "macros")
-            self.assertEqual(events[0]["stage"] if "stage" in events[0] else events[0]["action"], "record")
-            self.assertTrue(any("Alt+F9" in event.get("message", "") for event in events))
-            self.assertEqual(events[-1]["state"], "success")
+    def test_macro_record_task_is_retired(self):
+        result = self.run_cli("task", "macros", "record", "--param", "slot=5", "--json-lines")
+        self.assertNotEqual(result.returncode, 0)
+        self.assertFalse(json.loads(result.stdout)["ok"])
+        self.assertIn("unsupported", json.loads(result.stdout)["error"])
 
     def test_anime_star_action_uses_feature_backend_and_daily_storage(self) -> None:
         with tempfile.TemporaryDirectory() as raw:
@@ -384,7 +349,7 @@ class BackendContractTests(unittest.TestCase):
             hyprctl = fake_bin / "hyprctl"
             hyprctl.write_text(
                 "#!/bin/sh\n"
-                '[ "$1" = "reload" ] || exit 8\n'
+                'case "$1" in reload|configerrors) ;; *) exit 8;; esac\n'
                 "exit 0\n",
                 encoding="utf-8",
             )
@@ -483,91 +448,20 @@ class BackendContractTests(unittest.TestCase):
             self.assertEqual(payload["action"], "regenerate")
             self.assertIn("regenerated", payload["output"])
 
-    def test_macro_rename_routes_to_recorder_backend(self) -> None:
-        with tempfile.TemporaryDirectory() as raw:
-            temp = Path(raw)
-            fake = temp / "yesko-macro"
-            fake.write_text(
-                "#!/bin/sh\n"
-                '[ "$1" = "rename" ] || exit 8\n'
-                '[ "$2" = "--slot" ] || exit 9\n'
-                '[ "$3" = "5" ] || exit 10\n'
-                '[ "$4" = "--name" ] || exit 11\n'
-                '[ "$5" = "Study Session" ] || exit 12\n'
-                "printf '%s\\n' "
-                '\'{"ok":true,"slot":5,"name":"Study Session"}\''
-                "\n",
-                encoding="utf-8",
-            )
-            fake.chmod(0o755)
+    def test_macro_rename_is_retired(self):
+        result = self.run_cli("action", "macros", "rename", "--param", "slot=5", "--json")
+        self.assertNotEqual(result.returncode, 0)
+        self.assertFalse(json.loads(result.stdout)["ok"])
+        self.assertIn("unsupported", json.loads(result.stdout)["error"])
 
-            manifest = json.loads(
-                (ROOT / "manifest.json").read_text(encoding="utf-8")
-            )
-            manifest["commands"]["macro_recorder"] = str(fake)
-            manifest_path = temp / "manifest.json"
-            manifest_path.write_text(
-                json.dumps(manifest),
-                encoding="utf-8",
-            )
-
-            result = self.run_cli(
-                "action",
-                "macros",
-                "rename",
-                "--param",
-                "slot=5",
-                "--param",
-                "name=Study Session",
-                "--json",
-                env={
-                    "YESKO_CONTROL_MANIFEST": str(manifest_path),
-                },
-            )
-            payload = json.loads(result.stdout)
-
-            self.assertEqual(
-                result.returncode,
-                0,
-                result.stdout + result.stderr,
-            )
-            self.assertTrue(payload["ok"])
-            self.assertEqual(payload["module"], "macros")
-            self.assertEqual(payload["action"], "rename")
-            self.assertEqual(payload["name"], "Study Session")
-
-    def test_macro_configure_routes_name_and_numpad_to_recorder_backend(self) -> None:
-        with tempfile.TemporaryDirectory() as raw:
-            temp = Path(raw)
-            fake = temp / "yesko-macro"
-            fake.write_text(
-                "#!/bin/sh\n"
-                '[ "$1" = "configure" ] || exit 8\n'
-                '[ "$3" = "5" ] || exit 9\n'
-                '[ "$5" = "Study Session" ] || exit 10\n'
-                '[ "$7" = "3" ] || exit 11\n'
-                "printf '%s\\n' "
-                "'{\"ok\":true,\"slot\":5,\"name\":\"Study Session\",\"numpad\":\"3\"}'"
-                "\n",
-                encoding="utf-8",
-            )
-            fake.chmod(0o755)
-            manifest = json.loads((ROOT / "manifest.json").read_text(encoding="utf-8"))
-            manifest["commands"]["macro_recorder"] = str(fake)
-            manifest_path = temp / "manifest.json"
-            manifest_path.write_text(json.dumps(manifest), encoding="utf-8")
-            result = self.run_cli(
-                "action", "macros", "configure",
-                "--param", "slot=5", "--param", "name=Study Session", "--param", "numpad=3", "--json",
-                env={"YESKO_CONTROL_MANIFEST": str(manifest_path)},
-            )
-            payload = json.loads(result.stdout)
-            self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
-            self.assertTrue(payload["ok"])
-            self.assertEqual(payload["action"], "configure")
+    def test_macro_configure_is_retired(self):
+        result = self.run_cli("action", "macros", "configure", "--param", "slot=5", "--json")
+        self.assertNotEqual(result.returncode, 0)
+        self.assertFalse(json.loads(result.stdout)["ok"])
+        self.assertIn("unsupported", json.loads(result.stdout)["error"])
 
     def test_request_id_is_retained_on_validation_error(self) -> None:
-        result = self.run_cli("action", "hotkeys", "snippet_save", "--param", "key=1",
+        result = self.run_cli("action", "hotkeys", "snippet_save", "--param", "key=F1",
                               "--param", "text=reserved", "--request-id", "91", "--json")
         payload = json.loads(result.stdout)
         self.assertEqual(result.returncode, 2)

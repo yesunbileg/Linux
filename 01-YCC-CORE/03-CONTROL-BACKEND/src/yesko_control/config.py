@@ -12,7 +12,14 @@ from typing import Any
 from .errors import ControlError
 
 
+STOCK_WALLPAPER_FILES = (
+    "services/Wallpapers.qml", "modules/launcher/WallpaperList.qml",
+    "modules/launcher/Content.qml", "modules/launcher/ContentList.qml",
+    "modules/launcher/items/WallpaperItem.qml", "modules/background/Wallpaper.qml",
+)
+
 MANIFEST_SCHEMA = 1
+STATUS_MODULES = ("hotkeys", "macros", "phone", "insomnia", "touchpad", "battery", "network", "updates", "tools", "health")
 REQUIRED_COMMANDS = (
     "hotkeys",
     "hotkey_module",
@@ -22,6 +29,7 @@ REQUIRED_COMMANDS = (
     "screen_to_text",
     "macro_recorder",
     "phone_control",
+    "insomnia_control",
     "y_editor_control",
 )
 REQUIRED_INTEGRATION_PATHS = (

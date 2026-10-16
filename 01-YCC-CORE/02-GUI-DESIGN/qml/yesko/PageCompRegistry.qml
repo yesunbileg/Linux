@@ -26,6 +26,11 @@ QtObject {
         },
         Component {
             SettingsStack {
+                Component { InsomniaPage {} }
+            }
+        },
+        Component {
+            SettingsStack {
                 Component { BrowserScriptsPage {} }
                 Component { BrowserScriptDetailPage { scriptKey: "subtitle-copy" } }
                 Component { BrowserScriptDetailPage { scriptKey: "yt-dlp-builder" } }
@@ -43,7 +48,6 @@ QtObject {
                 Component { OtherFeatureDetailPage { featureKey: "calculator" } }
                 Component { OtherFeatureDetailPage { featureKey: "screen-to-text" } }
                 Component { OtherFeatureDetailPage { featureKey: "touchpad-gestures" } }
-                Component { OtherFeatureDetailPage { featureKey: "wallpaper-control" } }
                 Component { OtherFeatureDetailPage { featureKey: "thunar" } }
                 Component { OtherFeatureDetailPage { featureKey: "y-editor" } }
                 Component { OtherFeatureDetailPage { featureKey: "power" } }

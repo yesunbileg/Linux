@@ -1,22 +1,14 @@
 # Update safety
 
-Before a system update, keep a backup and run:
+Caelestia wallpaper behavior is owned entirely by the installed stock package.
+YCC does not carry or reapply a wallpaper patch or live-wallpaper controller.
 
-```bash
-doc --agent-report
-```
+The backend update flow authenticates, takes a safety snapshot, updates the
+package, validates the installed stock tree, stages stock plus the YCC overlay,
+then reapplies and verifies exact source/runtime contents. Stock `/etc/xdg`
+files are never modified. A failed step is an error with an explicit rollback
+snapshot; it is never reported as a successful update.
 
-After a Caelestia update, rebuild a missing/incompatible local layer from the
-current stock source, then validate the wallpaper patch before applying it:
-
-```bash
-caelestia-reapply-wallpaper-loop --check
-caelestia-reapply-wallpaper-loop --apply
-hyprctl configerrors
-caelestia-reapply-wallpaper-loop --status
-doc --agent-report
-```
-
-The wallpaper command rebuilds from the installed package source, modifies only
-the user-local Caelestia tree and preserves rollback snapshots. Never force an
-incompatible patch. Wheel/touchpad wrap remains a physical validation step.
+Standalone reapply preserves the existing local tree, restores only the six
+retired wallpaper patch targets from stock, and installs the YCC overlay.
+Unrelated local customizations and wallpaper media files remain untouched.

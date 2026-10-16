@@ -26,6 +26,8 @@ PageBase {
     property string initialSummary: ""
     property string initialDetails: ""
     property bool loaded: false
+    property string savedText: ""
+    property bool savePending: false
     property bool discardPromptVisible: false
     property string saveError: ""
     readonly property bool dirty: root.draftTitle !== root.initialTitle
@@ -52,6 +54,7 @@ PageBase {
         root.initialTrigger = root.draftTrigger;
         root.initialSummary = root.draftSummary;
         root.initialDetails = root.draftDetails;
+        root.savedText = raw;
         root.loaded = true;
         root.saveError = "";
     }
@@ -60,7 +63,7 @@ PageBase {
         try {
             root.load(raw);
         } catch (error) {
-            root.load("[]");
+            root.loaded = false;
             root.saveError = "Saved Browser Scripts text could not be read; defaults are shown.";
         }
     }
@@ -73,26 +76,26 @@ PageBase {
     }
 
     function saveScript(): void {
-        if (!root.loaded || !root.valid)
+        if (!root.loaded || !root.valid || root.backend.busy)
             return;
-        let current = [];
-        try {
-            current = BrowserScriptCatalog.normalized(scriptsFile.loaded ? JSON.parse(scriptsFile.text()) : []);
-        } catch (error) {
-            current = BrowserScriptCatalog.defaults.slice();
-        }
-        const next = current.map(value => value.key === root.scriptKey ? ({
-            key: value.key,
-            icon: value.icon,
-            title: root.draftTitle.trim(),
-            trigger: root.draftTrigger.trim(),
-            summary: root.draftSummary.trim(),
-            details: root.draftDetails.trim(),
-            fileName: value.fileName,
-        }) : value);
+        root.savePending = true;
         root.saveError = "";
-        scriptsFile.setText(JSON.stringify({ version: 1, scripts: next }, null, 2) + "\n");
-        root.nState.closeSubPage();
+        root.backend.runAction("metadata", "save", { dataset: "scripts", key: root.scriptKey,
+            expected: root.savedText, value: JSON.stringify({title: root.draftTitle,
+                trigger: root.draftTrigger, summary: root.draftSummary, details: root.draftDetails}) });
+    }
+    property Connections saveConnection: Connections {
+        target: root.backend
+        function onOperationFinished(): void {
+            if (!root.savePending)
+                return;
+            root.savePending = false;
+            const result = root.backend.lastResult;
+            if (result.module === "metadata" && result.ok === true)
+                root.nState.closeSubPage();
+            else
+                root.saveError = result.error || "Browser Scripts text could not be saved; your draft remains here.";
+        }
     }
 
     Keys.onEscapePressed: event => {
@@ -117,11 +120,9 @@ PageBase {
                 id: scriptsFile
                 path: BrowserScriptCatalog.dataPath
                 preload: true
-                atomicWrites: true
-                blockWrites: true
                 printErrors: false
                 onLoaded: root.loadSafely(text())
-                onLoadFailed: root.loadSafely("[]")
+                onLoadFailed: { root.loaded = false; root.saveError = "Browser Scripts text could not be read."; }
                 onSaveFailed: root.saveError = "Browser Scripts text could not be saved."
             }
         }
@@ -142,6 +143,7 @@ PageBase {
                     Layout.fillWidth: true
                     text: root.draftTitle
                     leadingIcon: root.card.icon
+                    enabled: !root.savePending
                     Accessible.name: "Browser script title"
                     onTextEdited: root.draftTitle = text
                 }
@@ -161,6 +163,7 @@ PageBase {
                     Layout.fillWidth: true
                     text: root.draftTrigger
                     leadingIcon: "keyboard"
+                    enabled: !root.savePending
                     Accessible.name: "Browser script trigger"
                     onTextEdited: root.draftTrigger = text
                 }
@@ -180,6 +183,7 @@ PageBase {
                     Layout.fillWidth: true
                     text: root.draftSummary
                     leadingIcon: "short_text"
+                    enabled: !root.savePending
                     Accessible.name: "Browser script summary"
                     onTextEdited: root.draftSummary = text
                 }
@@ -202,6 +206,7 @@ PageBase {
                     text: root.draftDetails
                     placeholderText: "What this userscript does"
                     wrapMode: TextEdit.Wrap
+                    enabled: !root.savePending
                     Accessible.name: "Browser script details"
                     onTextEdited: root.draftDetails = text
                 }
@@ -248,7 +253,6 @@ PageBase {
     Component.onCompleted: {
         if (scriptsFile.loaded && scriptsFile.text().length)
             root.loadSafely(scriptsFile.text());
-        else if (!root.loaded)
-            root.loadSafely("[]");
+
     }
 }

@@ -13,7 +13,7 @@ from unittest.mock import patch
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
 
-from yesko_control.update import _install_overlay, create_snapshot, reapply, rollback, run_update
+from yesko_control.update import STOCK_WALLPAPER_FILES, _install_overlay, create_snapshot, reapply, rollback, run_update
 
 
 class UpdateWorkflowTests(unittest.TestCase):
@@ -44,13 +44,20 @@ class UpdateWorkflowTests(unittest.TestCase):
         })
         manifest["commands"]["battery"] = "/usr/bin/true"
         manifest["commands"]["dns"] = "/usr/bin/true"
-        manifest["commands"]["wallpaper"] = "/usr/bin/true"
         for relative in manifest["caelestia"]["required_qml"]:
             path = shell_root / relative
             path.parent.mkdir(parents=True, exist_ok=True)
             path.write_text("// fixture\n", encoding="utf-8")
         if not compatible:
             (shell_root / manifest["caelestia"]["required_qml"][0]).unlink()
+        stock = temp / "stock"
+        import shutil
+        shutil.copytree(shell_root, stock)
+        manifest["caelestia"]["stock_root"] = str(stock)
+        for relative in STOCK_WALLPAPER_FILES:
+            path = stock / relative
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_text("// stock wallpaper fixture\n")
         data = temp / "managed.txt"
         data.write_text("before\n", encoding="utf-8")
         manifest["snapshot"]["root"] = str(temp / "snapshots")
@@ -106,7 +113,7 @@ class UpdateWorkflowTests(unittest.TestCase):
                     _install_overlay(source, target)
             self.assertEqual((target / "YeskoIntegration.qml").read_text(encoding="utf-8"), "old\n")
 
-    def test_reapply_restores_stock_media_and_removes_legacy_lyrics_patch(self) -> None:
+    def test_reapply_preserves_unrelated_local_media(self) -> None:
         with tempfile.TemporaryDirectory() as raw:
             temp = Path(raw)
             manifest_path, _ = self.fixture(temp)
@@ -124,6 +131,9 @@ class UpdateWorkflowTests(unittest.TestCase):
                 path.parent.mkdir(parents=True, exist_ok=True)
                 path.write_text("stock\n", encoding="utf-8")
             local = temp / "shell"
+            custom_media = local / "modules/dashboard/Media.qml"
+            custom_media.parent.mkdir(parents=True, exist_ok=True)
+            custom_media.write_text("custom local media\n")
             legacy = local / "services" / "FloatingLyrics.qml"
             legacy.parent.mkdir(parents=True, exist_ok=True)
             legacy.write_text("legacy\n", encoding="utf-8")
@@ -131,9 +141,9 @@ class UpdateWorkflowTests(unittest.TestCase):
             manifest_path.write_text(json.dumps(manifest), encoding="utf-8")
             with patch.dict(os.environ, {"HOME": str(temp), "YESKO_CONTROL_MANIFEST": str(manifest_path)}, clear=False):
                 result = reapply()
-            self.assertEqual(result["stock_media"]["removed"], ["services/FloatingLyrics.qml"])
-            self.assertEqual((local / "modules/dashboard/Media.qml").read_text(encoding="utf-8"), "stock\n")
-            self.assertFalse(legacy.exists())
+            self.assertEqual(result["wallpaper_owner"], "stock-caelestia")
+            self.assertEqual((local / "modules/dashboard/Media.qml").read_text(encoding="utf-8"), "custom local media\n")
+            self.assertTrue(legacy.exists())
 
     def test_successful_fake_update_snapshots_reapplies_and_verifies(self) -> None:
         with tempfile.TemporaryDirectory() as raw:
@@ -150,7 +160,7 @@ class UpdateWorkflowTests(unittest.TestCase):
             self.assertEqual(events[-1]["state"], "success")
             self.assertTrue(Path(events[-1]["snapshot"]).is_dir())
             metadata = json.loads((Path(events[-1]["snapshot"]) / "snapshot.json").read_text(encoding="utf-8"))
-            self.assertEqual(metadata["schema"], 3)
+            self.assertEqual(metadata["schema"], 4)
             self.assertEqual(metadata["storage"], "inert-tar-gzip-v1")
             self.assertTrue((Path(events[-1]["snapshot"]) / "payload.tar.gz").is_file())
             self.assertFalse((Path(events[-1]["snapshot"]) / "files").exists())
@@ -210,7 +220,7 @@ class UpdateWorkflowTests(unittest.TestCase):
                 encoding="utf-8",
             )
             wallpaper.chmod(0o755)
-            manifest["commands"]["wallpaper"] = str(wallpaper)
+            (temp / "stock" / "modules/nexus/Nexus.qml").unlink()
             manifest_path.write_text(json.dumps(manifest), encoding="utf-8")
             shell = temp / "shell" / "shell.qml"
             before_shell = shell.read_text(encoding="utf-8")

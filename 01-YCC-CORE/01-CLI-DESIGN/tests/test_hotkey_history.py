@@ -19,7 +19,7 @@ subprocess.run([str(HOTKEYS / "bin" / "thk"), "--self-test"], check=True)
 subprocess.run([str(HOTKEYS / "bin" / "text-hotkey"), "--self-test"], check=True)
 
 config = CONFIG.read_text(encoding="utf-8")
-for slot in range(1, 5):
+for slot in range(1, 11):
     expected = f'text-hotkey history-{slot}'
     if expected not in config:
         raise SystemExit(f"Alt+{slot} does not route to clipboard history")
@@ -29,11 +29,7 @@ if re.search(r"text-hotkey alt-[0-9]", config):
 if list(SNIPPETS.glob("alt-[0-9].txt")):
     raise SystemExit("A numeric saved snippet remains in the active runtime")
 
-for slot in ("5", "6", "7", "8", "9", "0"):
-    if f"text-hotkey history-{slot}" in config:
-        raise SystemExit(f"Alt+{slot} still routes to clipboard history")
-
-print("PASS: Alt+1-4 are clipboard-history slots; Alt+5-0 are free for macros")
+print("PASS: Alt digits use all ten clipboard history slots; Alt+Caps digits own combos")
 
 with tempfile.TemporaryDirectory() as temp:
     import sys

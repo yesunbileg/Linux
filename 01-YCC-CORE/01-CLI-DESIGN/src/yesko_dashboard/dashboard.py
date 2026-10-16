@@ -36,8 +36,6 @@ try:
         OTHER_CHECKLIST_PATH,
         PROJECT_ROOT,
         SYNCTHING_WEB_GUI,
-        WALLPAPER_CONTROL_PROJECT,
-        WALLPAPER_TOOL,
         YESKO_AUDIO,
     )
     from .registry import ROOT_MENU
@@ -74,8 +72,6 @@ except ImportError:
         OTHER_CHECKLIST_PATH,
         PROJECT_ROOT,
         SYNCTHING_WEB_GUI,
-        WALLPAPER_CONTROL_PROJECT,
-        WALLPAPER_TOOL,
         YESKO_AUDIO,
     )
     from registry import ROOT_MENU  # type: ignore[no-redef]
@@ -809,7 +805,6 @@ class Dashboard:
                     path=(
                         "Нүүр",
                         "Caelestia",
-                        "Wallpaper Control",
                         "Баталгаажуулах",
                     ),
                     helper=message,
@@ -841,203 +836,7 @@ class Dashboard:
                 return False
 
     def caelestia_menu(self) -> None:
-        selected = 0
-        options = [
-            MenuItem(
-                "WALLPAPER-CONTROL",
-                (
-                    "Wallpaper scroll patch, compatibility, "
-                    "backup болон restore"
-                ),
-            ),
-            MenuItem(
-                "OTHER",
-                "Хувийн жижиг тохиргоо болон tool-уудын checklist",
-            ),
-        ]
-
-        while True:
-            _height, width = self.terminal.size()
-            detail_lines = menu_detail_lines(options, selected, width)
-            lines = branded_page(
-                page_header(
-                    "CAELESTIA",
-                    path=("Нүүр", "Own Tools", "Caelestia"),
-                    helper=(
-                        "Caelestia-тай холбоотой хэрэгслүүд "
-                        "энэ folder дотор байрлана."
-                    ),
-                    width=width,
-                )
-                + menu_lines(options, selected, width)
-                + [*detail_lines, nav_footer(action="Нээх")]
-            )
-            self.terminal.draw(
-                lines,
-                pet_path=PET_POSES["heart"],
-                above_divider_lines=len(detail_lines),
-            )
-            event, value = self.terminal.read_event()
-
-            if event == "up":
-                selected = (selected - 1) % len(options)
-            elif event == "down":
-                selected = (selected + 1) % len(options)
-            elif event == "text" and value in {"1", "2"}:
-                selected = int(value) - 1
-                if selected == 0:
-                    self.wallpaper_control_menu()
-                else:
-                    self.other_menu()
-            elif event in {"enter", "right"}:
-                if selected == 0:
-                    self.wallpaper_control_menu()
-                else:
-                    self.other_menu()
-            elif event == "left":
-                return
-
-    def wallpaper_control_menu(self) -> None:
-        selected = 0
-        options = [
-            MenuItem(
-                "STATUS",
-                "Patch, command shim болон runtime төлөвийг шалгана",
-            ),
-            MenuItem(
-                "CHECK COMPATIBILITY",
-                "Stock Caelestia patch-тэй нийцэх эсэхийг шалгана",
-            ),
-            MenuItem(
-                "APPLY PATCH",
-                "Backup үүсгээд local Caelestia-д patch хэрэглэнэ",
-            ),
-            MenuItem(
-                "SHOW BACKUPS",
-                "Archive дахь wallpaper backup-уудыг харна",
-            ),
-            MenuItem(
-                "RESTORE LATEST BACKUP",
-                "Хамгийн сүүлийн local Caelestia backup-ийг сэргээнэ",
-            ),
-            MenuItem(
-                "SELF-TEST",
-                "Command болон dependency-г шалгана",
-            ),
-            MenuItem(
-                "← BACK",
-                "CAELESTIA folder руу буцна",
-            ),
-        ]
-        actions = (
-            "status",
-            "check",
-            "apply",
-            "backups",
-            "restore",
-            "self-test",
-            "back",
-        )
-
-        while True:
-            _height, width = self.terminal.size()
-            detail_lines = menu_detail_lines(options, selected, width)
-            lines = branded_page(
-                page_header(
-                    "WALLPAPER-CONTROL",
-                    path=("Нүүр", "Caelestia", "Wallpaper Control"),
-                    helper=(
-                        "Apply болон Restore нь "
-                        "баталгаажуулсны дараа л ажиллана."
-                    ),
-                    width=width,
-                )
-                + menu_lines(options, selected, width)
-                + [*detail_lines, nav_footer(action="Ажиллуулах")]
-            )
-            self.terminal.draw(
-                lines,
-                pet_path=PET_POSES["side"],
-                above_divider_lines=len(detail_lines),
-            )
-            event, value = self.terminal.read_event()
-
-            if event == "up":
-                selected = (selected - 1) % len(options)
-            elif event == "down":
-                selected = (selected + 1) % len(options)
-            elif event == "text" and value in {
-                "1", "2", "3", "4", "5", "6", "7"
-            }:
-                selected = int(value) - 1
-                action = actions[selected]
-                if action == "back":
-                    return
-                self.run_wallpaper_action(action)
-            elif event in {"enter", "right"}:
-                action = actions[selected]
-                if action == "back":
-                    return
-                self.run_wallpaper_action(action)
-            elif event == "left":
-                return
-
-    def run_wallpaper_action(self, action: str) -> None:
-        labels = {
-            "status": "WALLPAPER-CONTROL · Status",
-            "check": "WALLPAPER-CONTROL · Compatibility",
-            "apply": "WALLPAPER-CONTROL · Apply Patch",
-            "backups": "WALLPAPER-CONTROL · Backups",
-            "restore": "WALLPAPER-CONTROL · Restore Latest",
-            "self-test": "WALLPAPER-CONTROL · Self-test",
-        }
-        flags = {
-            "status": "--status",
-            "check": "--check",
-            "apply": "--apply",
-            "backups": "--show-backups",
-            "restore": "--restore",
-            "self-test": "--self-test",
-        }
-
-        if action in {"status", "check", "backups", "self-test"}:
-            self.run_output_viewer(
-                labels[action],
-                [str(WALLPAPER_TOOL), flags[action]],
-                pet_pose="side",
-            )
-            return
-
-        confirmations = {
-            "apply": (
-                "APPLY PATCH?",
-                (
-                    "Одоогийн local Caelestia backup хийгдээд "
-                    "patch дахин хэрэглэгдэнэ."
-                ),
-            ),
-            "restore": (
-                "RESTORE LATEST BACKUP?",
-                (
-                    "Одоогийн local Caelestia хамгийн сүүлийн "
-                    "backup-аар солигдоно."
-                ),
-            ),
-        }
-        title, message = confirmations[action]
-
-        if not self.confirm_action(
-            title,
-            message,
-            pose="question",
-        ):
-            return
-
-        self.run_cooked(
-            labels[action],
-            [str(WALLPAPER_TOOL), flags[action]],
-            pet_pose="side",
-        )
+        self.other_menu()
 
     def open_syncthing_web_gui(self) -> None:
         try:
@@ -1286,7 +1085,6 @@ direct terminal commands:
   thk    HOTKEY-TO-TEXT
   bat    BATTERY-CONTROL
   dnsctl DNS-NETWORK-CONTROL
-  caelestia-reapply-wallpaper-loop  WALLPAPER-CONTROL
 
 Portal routes (no wrapper commands are created):
   Syncthing Web GUI
@@ -1312,7 +1110,6 @@ def self_test() -> int:
     assert visible_width(truncated) == 8
     assert BATTERY_TOOL.name == "bat"
     assert DNS_TOOL.name == "dnsctl"
-    assert WALLPAPER_TOOL.name == "caelestia-reapply-wallpaper-loop"
     assert OTHER_CHECKLIST_PATH.name == "other-checklist.json"
     assert SYNCTHING_WEB_GUI == "http://127.0.0.1:8384"
     assert YESKO_AUDIO.suffix == ".m4a"

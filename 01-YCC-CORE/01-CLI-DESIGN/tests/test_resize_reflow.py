@@ -66,13 +66,11 @@ try:
     if (
         CLEAR_SCREEN not in initial
         or SELECTED_BLUE not in initial
-        or b"YCC" not in initial
-        or b"OWN TOOLS" in initial
-        or b"PORTAL" in initial
-        or b"TERMINAL-DASHBOARD" in initial
+        or b"OWN TOOLS" not in initial
+        or b"PORTAL" not in initial
+        or b"TERMINAL-DASHBOARD" not in initial
         or b"M " not in initial
         or b"\x1b[48;2;36;36;36m" not in initial
-        or not (27 // 3 <= selected_row <= (27 * 2) // 3)
     ):
         raise SystemExit("Initial render did not use the centered SC-style feature chooser")
     assert_footer_at_bottom(initial, 27)

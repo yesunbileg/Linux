@@ -47,79 +47,11 @@ routing.open_option(4)
 assert routing_calls == ["caelestia", "syncthing"]
 
 
-folder = make_dashboard([
-    ("enter", ""),
-    ("text", "2"),
-    ("left", ""),
-])
-folder_calls: list[str] = []
-folder.wallpaper_control_menu = lambda: folder_calls.append("wallpaper")
-folder.other_menu = lambda: folder_calls.append("other")
+folder = make_dashboard([])
+called = []
+folder.other_menu = lambda: called.append("checklist")
 folder.caelestia_menu()
-
-assert folder_calls == ["wallpaper", "other"]
-assert any(
-    "WALLPAPER-CONTROL" in line
-    for frame in folder.terminal.frames
-    for line in frame
-)
-wallpaper = make_dashboard([
-    ("text", "1"),
-    ("text", "7"),
-])
-actions: list[str] = []
-wallpaper.run_wallpaper_action = actions.append
-wallpaper.wallpaper_control_menu()
-
-assert actions == ["status"]
-assert any(
-    "RESTORE LATEST BACKUP" in line
-    for frame in wallpaper.terminal.frames
-    for line in frame
-)
-
-
-confirmation = make_dashboard([("enter", "")])
-assert confirmation.confirm_action("TEST", "TEST") is False
-
-
-read_only = make_dashboard([])
-captured: list[tuple[str, tuple[str, ...]]] = []
-
-
-def record_output(
-    title: str,
-    command: list[str],
-    **_kwargs: object,
-) -> None:
-    captured.append((title, tuple(command)))
-
-
-read_only.run_output_viewer = record_output
-
-for action in ("status", "check", "backups", "self-test"):
-    read_only.run_wallpaper_action(action)
-
-assert [command[-1] for _title, command in captured] == [
-    "--status",
-    "--check",
-    "--show-backups",
-    "--self-test",
-]
-
-
-cancelled = make_dashboard([])
-cancelled.confirm_action = lambda *_args, **_kwargs: False
-cancelled.run_cooked = lambda *_args, **_kwargs: (_ for _ in ()).throw(
-    AssertionError("Cancelled APPLY/RESTORE action executed")
-)
-
-cancelled.run_wallpaper_action("apply")
-cancelled.run_wallpaper_action("restore")
-
-assert module.WALLPAPER_TOOL.name == "caelestia-reapply-wallpaper-loop"
-
-print(
-    "PASS: OWN TOOLS -> CAELESTIA -> "
-    "WALLPAPER-CONTROL fake-terminal behavior"
-)
+assert called == ["checklist"]
+assert not hasattr(module.Dashboard, "wallpaper_control_menu")
+assert not hasattr(module.Dashboard, "run_wallpaper_action")
+print("PASS: Caelestia checklist route; retired wallpaper actions are absent")

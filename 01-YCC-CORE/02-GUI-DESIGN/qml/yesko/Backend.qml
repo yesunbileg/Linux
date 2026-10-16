@@ -4,6 +4,8 @@ import QtQuick
 import Quickshell
 import Quickshell.Io
 import qs.services
+import "TaskProtocol.js" as TaskProtocol
+import "MetadataQueue.js" as MetadataQueue
 
 Item {
     id: root
@@ -15,6 +17,8 @@ Item {
     readonly property string executable: Quickshell.env("YESKO_CONTROL_EXECUTABLE") || (Quickshell.env("HOME") + "/.local/bin/yesko-control")
     property var snapshotData: ({})
     readonly property bool reducedMotion: snapshotData.ui_preferences?.reduced_motion === true
+    property var statusByModule: ({})
+    property bool taskTerminalReceived: false
     property var statusData: ({})
     property string statusModule: ""
     property string output: ""
@@ -40,6 +44,8 @@ Item {
     property real operationProgress: -1
     property bool operationProgressReliable
     property var lastResult: ({})
+    property var featureDrafts: ({})
+    property string savingFeatureKey: ""
     property var formState: ({
         hotkeys: { key: "", text: "", id: "" },
         macros: { slot: "5", name: "Macro 5", saved: "false", event_count: "0", duration_us: "0" },
@@ -60,6 +66,40 @@ Item {
     signal changed
     signal operationFinished
 
+    Timer {
+        id: featureSaveDelay
+        interval: 320
+        onTriggered: root.flushFeatureDrafts()
+    }
+
+    function queueFeatureDraft(key: string, expected: string, value: var): void {
+        featureDrafts = MetadataQueue.enqueue(featureDrafts, key, {
+            dataset: "features", key: key, expected: expected, value: JSON.stringify(value)
+        });
+        featureSaveDelay.restart();
+    }
+
+    function flushFeatureDrafts(): void {
+        if (busy || featureSaveDelay.running)
+            return;
+        const key = MetadataQueue.nextKey(featureDrafts);
+        if (!key)
+            return;
+        const next = Object.assign({}, featureDrafts);
+        next[key] = Object.assign({}, next[key], { state: "saving" });
+        featureDrafts = next;
+        savingFeatureKey = key;
+        runAction("metadata", "save", next[key].params);
+    }
+
+    function discardFeatureDraft(key: string): void {
+        if (featureDrafts[key]?.state === "saving")
+            return;
+        const next = Object.assign({}, featureDrafts);
+        delete next[key];
+        featureDrafts = next;
+    }
+
     function parse(raw: string): var {
         try {
             return JSON.parse(raw);
@@ -68,10 +108,15 @@ Item {
         }
     }
 
-    function terminalResult(raw: string, code: int, expectedRequestId: int): var {
+    function terminalResult(raw: string, code: int, expectedRequestId: int, allowStale = false): var {
         const result = parse(raw);
-        if (Number(result.requestId) === expectedRequestId)
+        if (Number(result.requestId) === expectedRequestId) {
+            if (code !== 0 && result.ok === true) {
+                result.ok = false; result.state = "error";
+                result.error = "Backend exit disagreed with its response";
+            }
             return result;
+        }
         // A process can fail before the CLI writes its envelope (exec error,
         // abrupt interpreter failure).  This request has no competing action
         // process, so recover it as the current request instead of leaving
@@ -84,7 +129,10 @@ Item {
             result.error = result.error || (code === 0 ? "Backend returned no response" : "Backend process failed (" + code + ")");
             return result;
         }
-        return null;
+        if (allowStale)
+            return null;
+        return { ok: false, state: "error", requestId: expectedRequestId,
+            module: root.operationModule, error: "Backend response request ID mismatch" };
     }
 
     function params(command: list<string>, values: var): list<string> {
@@ -98,8 +146,8 @@ Item {
     }
 
     function moduleData(moduleName: string): var {
-        if (statusModule === moduleName && Object.keys(statusData).length)
-            return statusData;
+        if (statusByModule[moduleName])
+            return statusByModule[moduleName];
         return snapshotData.modules?.[moduleName] ?? {};
     }
 
@@ -108,6 +156,8 @@ Item {
     function begin(kind: string, label: string, moduleName = "", cancellable = false, critical = false): bool {
         if (!canStart())
             return false;
+        lastResult = {};
+        taskTerminalReceived = false;
         operationKind = kind;
         operationLabel = label;
         operationModule = moduleName;
@@ -136,8 +186,13 @@ Item {
         operationModule = "";
         operationCancellable = false;
         operationCritical = false;
+        if (savingFeatureKey) {
+            featureDrafts = MetadataQueue.settle(featureDrafts, savingFeatureKey, lastResult);
+            savingFeatureKey = "";
+        }
         operationFinished();
         changed();
+        Qt.callLater(root.flushFeatureDrafts);
     }
 
     function formValue(form: string, key: string, fallback = ""): string {
@@ -291,6 +346,8 @@ Item {
         if (!password.length)
             return;
         authVisible = false;
+        lastResult = {};
+        taskTerminalReceived = false;
         output = "";
         if (pendingIsUpdate) {
             taskState = "loading";
@@ -350,6 +407,10 @@ Item {
             cancelConfirmation();
     }
 
+    function appendOutput(text: string): void {
+        output = ((output.length ? output + "\n" : "") + text).slice(-131072);
+    }
+
     function consumeEvent(raw: string): void {
         if (!raw.trim())
             return;
@@ -360,24 +421,28 @@ Item {
             operationTaskId = String(event.task_id);
         if (event.owner)
             operationOwner = String(event.owner);
+        if (event.critical !== undefined)
+            operationCritical = event.critical === true;
         if (event.cancellable !== undefined)
             operationCancellable = event.cancellable === true;
         if (event.step !== undefined)
             operationStep = Number(event.step);
         if (event.step_total !== undefined)
             operationStepTotal = Number(event.step_total);
-        taskState = event.state ?? taskState;
+        taskState = event.event === "finished" ? (event.state ?? "error") : "loading";
         taskStage = event.stage ?? event.action ?? taskStage;
         if (event.progress !== undefined) {
             operationProgress = Number(event.progress);
             operationProgressReliable = event.progress_reliable === true;
         }
         if (event.message)
-            output += (output.length ? "\n" : "") + event.message;
+            appendOutput(event.message);
         if (event.error)
-            output += (output.length ? "\n" : "") + event.error;
-        if (event.event === "finished")
+            appendOutput(event.error);
+        if (event.event === "finished") {
+            taskTerminalReceived = true;
             lastResult = event;
+        }
         changed();
     }
 
@@ -394,6 +459,7 @@ Item {
                 return;
             root.lastResult = result;
             root.snapshotData = result;
+            root.statusByModule = {};
             root.finish();
         }
     }
@@ -401,11 +467,15 @@ Item {
     Process {
         id: statusProc
         stdout: StdioCollector { id: statusOut }
-        onExited: {
-            const result = root.parse(statusOut.text);
-            if (Number(result.requestId) !== root.statusRequestId)
+        onExited: (code, status) => {
+            const result = root.terminalResult(statusOut.text, code, root.statusRequestId, true);
+            if (result === null)
                 return;
+            result.module = result.module || root.statusModule;
             root.statusData = result;
+            const next = Object.assign({}, root.statusByModule);
+            next[result.module] = result;
+            root.statusByModule = next;
         }
     }
 
@@ -424,7 +494,7 @@ Item {
             root.taskState = result.state ?? (code === 0 ? "success" : "error");
             result.state = root.taskState;
             root.finish();
-            if (completedModule)
+            if (completedModule && completedModule !== "metadata")
                 root.refreshStatus(completedModule);
         }
     }
@@ -459,16 +529,13 @@ Item {
             splitMarker: "\n"
             onRead: data => {
                 if (data.trim())
-                    root.output += (root.output.length ? "\n" : "") + data;
+                    root.appendOutput(data);
             }
         }
         onExited: (code, status) => {
-            if (root.taskState === "loading") {
-                if (!root.lastResult || Object.keys(root.lastResult).length === 0) {
-                    root.lastResult = { ok: code === 0, state: code === 0 ? "success" : (code === 143 ? "cancelled" : "error"), error: code === 0 ? "Task completed without a final response" : "Task process failed (" + code + ")" };
-                }
-                root.taskState = code === 0 ? "success" : (code === 143 ? "cancelled" : "error");
-            }
+            root.lastResult = TaskProtocol.finish(root.lastResult, root.taskTerminalReceived,
+                code, root.operationRequestId, root.operationModule);
+            root.taskState = root.lastResult.state;
             root.finish();
         }
     }

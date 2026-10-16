@@ -21,9 +21,12 @@ PageBase {
     property bool savePending: false
     property string initialKey: ""
     property string initialText: ""
+    property string shortcutMode: "Alt"
+    readonly property string shortcutKey: (shortcutMode === "Alt" ? "ALT+" : "ALT+CAPS+") + hotkeyKey.text.trim().toUpperCase()
+    readonly property string shortcutLabel: shortcutMode + "+" + hotkeyKey.text.trim().toUpperCase()
     property bool discardPromptVisible: false
-    readonly property bool hotkeyKeyValid: /^(?:[A-Z]|F(?:[1-9]|1[0-2]))$/.test(hotkeyKey.text.trim().toUpperCase())
-    readonly property bool dirty: hotkeyKey.text !== initialKey || actionText.text !== initialText
+    readonly property bool hotkeyKeyValid: /^[A-Z]$/.test(hotkeyKey.text.trim().toUpperCase())
+    readonly property bool dirty: shortcutKey !== initialKey || actionText.text !== initialText
 
     function requestBack(): void {
         if (root.dirty && !root.savePending)
@@ -42,6 +45,23 @@ PageBase {
 
         SectionHeader { first: true; text: "Shortcut" }
 
+        RowLayout {
+            Layout.fillWidth: true
+            Repeater {
+                model: ["Alt", "Alt+Caps"]
+                delegate: TextButton {
+                    required property string modelData
+                    text: modelData
+                    type: root.shortcutMode === modelData ? TextButton.Filled : TextButton.Tonal
+                    enabled: !root.backend.busy && !root.savePending
+                    onClicked: {
+                        root.shortcutMode = modelData;
+                        root.backend.setFormValue("hotkeys", "key", root.shortcutKey);
+                    }
+                }
+            }
+        }
+
         ConnectedRect {
             first: true
             Layout.fillWidth: true
@@ -55,15 +75,14 @@ PageBase {
                 anchors.rightMargin: Tokens.padding.largeIncreased
                 spacing: Tokens.spacing.medium
 
-                StyledText { text: "Alt +"; font: Tokens.font.body.medium; color: Colours.palette.m3onSurfaceVariant }
+                StyledText { text: root.shortcutMode + " +"; font: Tokens.font.body.medium; color: Colours.palette.m3onSurfaceVariant }
                 StyledTextField {
                     id: hotkeyKey
                     Layout.fillWidth: true
-                    text: root.backend.formValue("hotkeys", "key")
-                    placeholderText: "A–Z or F1–F12"
+                    placeholderText: "A–Z"
                     Accessible.name: "Saved text hotkey key"
                     enabled: !root.backend.busy
-                    onTextEdited: root.backend.setFormValue("hotkeys", "key", text.toUpperCase())
+                    onTextEdited: root.backend.setFormValue("hotkeys", "key", root.shortcutKey)
                 }
             }
         }
@@ -71,7 +90,7 @@ PageBase {
         StyledText {
             Layout.fillWidth: true
             visible: hotkeyKey.text.length > 0 && !root.hotkeyKeyValid
-            text: "Use A–Z or F1–F12. Alt+1…4 are clipboard history; Alt+5…0 are action macros."
+            text: "Use A–Z."
             color: Colours.palette.m3error
             font: Tokens.font.label.small
             wrapMode: Text.WordWrap
@@ -117,7 +136,7 @@ PageBase {
                 onClicked: root.backend.requestConfirmation(
                     "hotkeys", "snippet_delete", { id: root.backend.formValue("hotkeys", "id") }, false,
                     "Delete saved hotkey?",
-                    "This removes Alt+" + hotkeyKey.text.toUpperCase() + " from the vault.",
+                    "This removes " + root.shortcutLabel + " from saved text hotkeys.",
                     "Only this managed shortcut will be deleted.",
                     "Deletion is not automatically reversible; recreate it with Add.")
             }
@@ -138,7 +157,7 @@ PageBase {
                 onClicked: {
                     root.savePending = true;
                     root.backend.runAction("hotkeys", "snippet_save", {
-                        key: hotkeyKey.text.toUpperCase(),
+                        key: root.shortcutKey,
                         text: actionText.text,
                         id: root.backend.formValue("hotkeys", "id")
                     });
@@ -190,6 +209,8 @@ PageBase {
     Component.onCompleted: {
         initialKey = backend.formValue("hotkeys", "key");
         initialText = backend.formValue("hotkeys", "text");
+        shortcutMode = initialKey.startsWith("ALT+CAPS+") ? "Alt+Caps" : "Alt";
+        hotkeyKey.text = initialKey.split("+").pop();
         hotkeyKey.forceActiveFocus();
     }
 }

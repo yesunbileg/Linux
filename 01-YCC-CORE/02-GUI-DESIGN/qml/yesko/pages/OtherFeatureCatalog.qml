@@ -35,14 +35,6 @@ QtObject {
             details: "3-finger up reopens the last closed special workspace when it still has windows; 3-finger down toggles special workspace. 4-finger horizontal swipes switch workspaces, 4-finger down locks the session, and a stationary 4-finger tap opens Screen to Text."
         },
         {
-            key: "wallpaper-control",
-            icon: "wallpaper",
-            title: "Wallpaper Control",
-            summary: "Update-safe wallpaper navigation and local override",
-            folder: "07-WALLPAPER-CONTROL",
-            details: "This feature documents the local wallpaper scroll and update-safe patch behavior; it has no launch button here."
-        },
-        {
             key: "thunar",
             icon: "folder",
             title: "Thunar",

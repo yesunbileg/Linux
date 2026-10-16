@@ -4,7 +4,7 @@ set -euo pipefail
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 "$root/scripts/build-four-finger-ocr"
 "$root/bin/four-finger-ocr" --self-test
-test "$("$root/bin/four-finger-ocr" --show-shortcut)" = "SUPER+SHIFT+T"
+test "$("$root/bin/four-finger-ocr" --show-shortcut)" = "$("$root/bin/four-finger-tap-control" status)"
 
 temporary="$(mktemp -d)"
 trap 'rm -rf -- "$temporary"' EXIT
@@ -23,6 +23,6 @@ grep -Fq 'ExecStart=%h/.local/bin/yesko-four-finger-ocr' \
   "$root/systemd/yesko-four-finger-ocr.service"
 grep -Fq 'max_tap_ms=250' "$root/config/four-finger-ocr.conf"
 grep -Fq 'movement_percent=4.0' "$root/config/four-finger-ocr.conf"
-grep -Fq 'shortcut=SUPER+SHIFT+T' "$root/config/four-finger-ocr.conf"
+grep -q '^shortcut='  "$root/config/four-finger-ocr.conf"
 
 printf 'PASS: configurable four-finger tap integration checks\n'

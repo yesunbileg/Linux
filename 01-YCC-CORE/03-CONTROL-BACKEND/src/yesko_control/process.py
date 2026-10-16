@@ -8,6 +8,10 @@ import re
 import subprocess
 import tempfile
 import time
+import signal
+import fcntl
+import threading
+from contextlib import contextmanager
 from dataclasses import dataclass
 from datetime import datetime, timezone
 from pathlib import Path
@@ -16,6 +20,34 @@ from typing import Any, Iterable, Mapping
 
 def utc_now() -> str:
     return datetime.now(timezone.utc).isoformat(timespec="seconds")
+
+
+_locks = threading.local()
+
+
+@contextmanager
+def resource_lock(name: str):
+    key = (os.getpid(), name)
+    held = getattr(_locks, "held", set())
+    if key in held:
+        yield
+        return
+    runtime = Path(os.environ.get("XDG_RUNTIME_DIR", f"/run/user/{os.getuid()}")) / "yesko-control"
+    runtime.mkdir(mode=0o700, parents=True, exist_ok=True)
+    with (runtime / (name + ".lock")).open("a") as handle:
+        fcntl.flock(handle, fcntl.LOCK_EX)
+        _locks.held = held | {key}
+        try:
+            yield
+        finally:
+            _locks.held = held
+
+
+OUTPUT_LIMIT = 128 * 1024
+
+
+def bounded_text(value: str) -> str:
+    return value if len(value) <= OUTPUT_LIMIT else "[earlier output omitted]\n" + value[-OUTPUT_LIMIT:]
 
 
 def atomic_write_text(path: Path, text: str, *, mode: int | None = None) -> None:
@@ -84,23 +116,34 @@ def run_command(
 ) -> CommandResult:
     started = time.monotonic()
     try:
-        result = subprocess.run(
+        with tempfile.TemporaryFile() as stdout, tempfile.TemporaryFile() as stderr:
+            process = subprocess.Popen(
             command,
-            stdin=stdin if input_text is None else None,
-            input=input_text,
-            stdout=subprocess.PIPE,
-            stderr=subprocess.PIPE,
+            stdin=stdin if input_text is None else subprocess.PIPE,
+            stdout=stdout,
+            stderr=stderr,
             text=True,
-            check=False,
-            timeout=timeout,
+            start_new_session=True,
             env=dict(env) if env is not None else None,
-        )
-        return CommandResult(
-            result.returncode,
-            redact(result.stdout, secrets),
-            redact(result.stderr, secrets),
-            round((time.monotonic() - started) * 1000),
-        )
+            )
+            timed_out = False
+            try:
+                process.communicate(input=input_text, timeout=timeout)
+            except subprocess.TimeoutExpired:
+                timed_out = True
+                try:
+                    os.killpg(process.pid, signal.SIGKILL)
+                except ProcessLookupError:
+                    pass
+                process.communicate()
+            def tail(handle):
+                size = handle.tell()
+                handle.seek(max(0, size - OUTPUT_LIMIT))
+                return ("[earlier output omitted]\n" if size > OUTPUT_LIMIT else "") + handle.read(OUTPUT_LIMIT).decode(errors="replace")
+            return CommandResult(124 if timed_out else process.returncode,
+                redact(tail(stdout), secrets),
+                f"timed out after {timeout:g}s" if timed_out else redact(tail(stderr), secrets),
+                round((time.monotonic() - started) * 1000))
     except FileNotFoundError:
         return CommandResult(127, "", f"command not found: {command[0]}", 0)
     except subprocess.TimeoutExpired as error:

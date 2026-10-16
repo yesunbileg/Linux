@@ -74,8 +74,15 @@ safe_link "$WORKSPACE_ROOT/03-HOTKEY-TO-TEXT/bin/cliphist-store-filter" \
 safe_link "$WORKSPACE_ROOT/02-SCREEN-TO-TEXT/bin/screen-to-text" \
   "$HOME/.local/bin/screen-to-text"
 
+make -C "$WORKSPACE_ROOT/03-HOTKEY-TO-TEXT" all
+safe_link "$WORKSPACE_ROOT/03-HOTKEY-TO-TEXT/build/caps-text.so" \
+  "$HOME/.local/lib/yesko-control/caps-text.so"
+
 safe_link "$WORKSPACE_ROOT/09-MACRO-RECORDER/bin/yesko-macro" \
   "$HOME/.local/bin/yesko-macro"
+
+safe_link "$WORKSPACE_ROOT/15-INSOMNIA/bin/insomniactl" \
+  "$HOME/.local/bin/insomniactl"
 
 ANIME_FILE_PICKER="$WORKSPACE_ROOT/11-ANIME-ENGLISH/bin/anime-learning-file-picker"
 migrate_known_launcher "$HOME/.local/libexec/yesko-control/anime-learning-file-picker" \
@@ -96,7 +103,7 @@ migrate_known_launcher "$HOME/.local/bin/phone3" \
   cb39e160ebff922907db58bfc9590c6027339a020a7107f989a2f8118a0cc7ee
 migrate_known_launcher "$HOME/.local/bin/phone4" \
   247540565eddd50bf3adc7091bcfc1c0c76e92fbec6df0708026f3a7321623a0
-for launcher in phone1 phone2 phone3 phone4 phone5; do
+for launcher in phone1 phone2 phone3 phone4 phone5 phone6; do
   safe_link "$TERMINAL_HOTKEYS/bin/$launcher" "$HOME/.local/bin/$launcher"
 done
 migrate_known_launcher "$HOME/.local/bin/yesko-auto-copy-shell" \
@@ -247,10 +254,10 @@ safe_link "$WORKSPACE_ROOT/06-BATTERY-CONTROL/bin/bat" \
 safe_link "$CORE_ROOT/05-SYSTEM-DOCTOR/06-DNS-NETWORK-CONTROL/bin/dnsctl" \
   "$HOME/.local/bin/dnsctl"
 
-safe_link "$WORKSPACE_ROOT/07-WALLPAPER-CONTROL/bin/caelestia-reapply-wallpaper-loop" \
-  "$HOME/.local/bin/caelestia-reapply-wallpaper-loop"
-safe_link "$WORKSPACE_ROOT/07-WALLPAPER-CONTROL/bin/caelestia-live-wallpaper" \
-  "$HOME/.local/bin/caelestia-live-wallpaper"
+# Retired wallpaper patch launchers must not reapply custom Caelestia code.
+for retired in "$HOME/.local/bin/caelestia-reapply-wallpaper-loop" "$HOME/.local/bin/caelestia-live-wallpaper"; do
+  [[ ! -L "$retired" ]] || rm -- "$retired"
+done
 
 safe_link "$CORE_ROOT/05-SYSTEM-DOCTOR/bin/doc" \
   "$HOME/.local/bin/doc"

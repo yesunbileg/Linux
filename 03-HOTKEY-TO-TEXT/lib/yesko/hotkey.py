@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Interactive manager for user-defined Alt text hotkeys."""
+"""Interactive manager for Alt and Alt+Caps text hotkeys."""
 
 from __future__ import annotations
 
@@ -20,10 +20,8 @@ import unicodedata
 from pathlib import Path
 
 
-ALT_MODMASK = 8
-HISTORY_KEYS = tuple(str(index) for index in range(1, 5))
-ID_RE = re.compile(r"^alt-(?P<token>[a-z0-9]|f(?:[1-9]|1[0-2]))$")
-FILE_RE = re.compile(r"^alt-(?P<token>[a-z0-9]|f(?:[1-9]|1[0-2]))\.txt$")
+ID_RE = re.compile(r"^(?P<mode>alt|alt-caps)-(?P<token>[a-z0-9])$")
+FILE_RE = re.compile(r"^(?P<mode>alt|alt-caps)-(?P<token>[a-z0-9])\.txt$")
 CSI = "\x1b["
 RESET = f"{CSI}0m"
 BOLD = f"{CSI}1m"
@@ -82,23 +80,32 @@ class Entry:
 
 
 def normalize_key(raw: str) -> str:
-    key = raw.strip().upper()
-    if re.fullmatch(r"[A-Z0-9]", key):
-        return key
-    if re.fullmatch(r"F(?:[1-9]|1[0-2])", key):
-        return key
-    raise HotkeyError("Use one key: A-Z, 0-9, or F1-F12.")
+    key = re.sub(r"\s+", "", raw).upper()
+    for prefix in ("ALT+CAPS+", "CAPS+ALT+", "ALT+"):
+        if key.startswith(prefix):
+            token = key[len(prefix):]
+            if re.fullmatch(r"[A-Z]", token):
+                return ("ALT+" if prefix == "ALT+" else "ALT+CAPS+") + token
+            raise HotkeyError("Text shortcuts support A-Z. Numbers belong to history/combos.")
+    if re.fullmatch(r"[A-Z]", key):
+        return "ALT+" + key
+    raise HotkeyError("Use Alt+A or Alt+Caps+A.")
 
 
 def key_to_id(key: str) -> str:
-    return f"alt-{normalize_key(key).lower()}"
+    normalized = normalize_key(key)
+    return ("alt-caps-" if normalized.startswith("ALT+CAPS+") else "alt-") + normalized.rsplit("+", 1)[1].lower()
 
 
 def id_to_key(hotkey_id: str) -> str:
     match = ID_RE.fullmatch(hotkey_id)
-    if not match:
-        raise HotkeyError(f"Invalid hotkey id: {hotkey_id}")
-    return match.group("token").upper()
+    if not match or not match.group("token").isalpha():
+        raise HotkeyError(f"Invalid text hotkey id: {hotkey_id}")
+    return ("ALT+CAPS+" if match.group("mode") == "alt-caps" else "ALT+") + match.group("token").upper()
+
+
+def shortcut_label(key: str) -> str:
+    return key.replace("ALT", "Alt").replace("CAPS", "Caps") if "+" in key else "Alt+" + key
 
 
 def sort_key(entry: Entry) -> tuple[int, int | str]:
@@ -218,7 +225,6 @@ def normalize_shortcut(raw: str) -> str:
 
         if (
             re.fullmatch(r"[A-Z0-9]", part)
-            or re.fullmatch(r"F(?:[1-9]|1[0-2])", part)
             or part in valid_named_keys
         ):
             keys.append(part)
@@ -257,19 +263,22 @@ class Backend:
     def load_entries(self) -> list[Entry]:
         self.snippet_dir.mkdir(parents=True, exist_ok=True)
         entries: list[Entry] = []
-        for path in self.snippet_dir.glob("alt-*.txt"):
+        for path in self.snippet_dir.glob("*.txt"):
             match = FILE_RE.fullmatch(path.name)
             if not match:
                 continue
-            # Numeric Alt keys are reserved: 1-4 for clipboard history and
-            # 5-0 for the YESKO action macro recorder.
+            # Numeric Alt layers belong to clipboard history and code combos.
             if match.group("token").isdigit():
                 continue
             hotkey_id = path.stem
+            try:
+                key = id_to_key(hotkey_id)
+            except HotkeyError:
+                continue
             entries.append(
                 Entry(
                     hotkey_id=hotkey_id,
-                    key=match.group("token").upper(),
+                    key=key,
                     path=path,
                     text=path.read_text(encoding="utf-8"),
                 )
@@ -289,16 +298,23 @@ class Backend:
             else str(self.runner)
         )
 
-        for slot in HISTORY_KEYS:
-            shortcut = json.dumps(f"ALT + {slot}")
-            command = json.dumps(f"{provider} {runner_command} history-{slot}")
-            lines.append(f"hl.bind({shortcut}, hl.dsp.exec_cmd({command}))")
-        for entry in self.load_entries():
-            shortcut = json.dumps(f"ALT + {entry.key}")
+        caps_entries = self.load_entries()
+        plugin = PROJECT_ROOT / "build" / "caps-text.so"
+        if self.config_is_default:
+            lines.append('hl.plugin.load(os.getenv("HOME") .. "/.local/lib/yesko-control/caps-text.so")')
+        else:
+            lines.append(f"hl.plugin.load({json.dumps(str(plugin))})")
+        lines.append('hl.on("config.reloaded", function()')
+        lines.append('    assert(hl.plugin.yesko_text, "Caps plugin is unavailable")')
+        lines.append('    hl.plugin.yesko_text.configure({')
+        for entry in caps_entries:
             command = json.dumps(f"{provider} {runner_command} {entry.hotkey_id}")
-            lines.append(
-                f"hl.bind({shortcut}, hl.dsp.exec_cmd({command}))"
-            )
+            lines.append(f"        [{json.dumps(entry.hotkey_id)}] = {command},")
+        for number in range(10):
+            history = 10 if number == 0 else number
+            lines.append(f'        ["alt-{number}"] = {json.dumps(f"{provider} {runner_command} history-{history}")},')
+            lines.append(f'        ["alt-caps-{number}"] = {json.dumps(f"{provider} $HOME/.local/bin/yesko-macro play --slot {number}")},')
+        lines.extend(['    })', 'end)'])
         return ("\n".join(lines) + "\n").encode()
 
     def _run(self, *args: str) -> subprocess.CompletedProcess[str]:
@@ -344,26 +360,6 @@ class Backend:
         detail = next((error for error in errors if error), "unknown error")
         raise HotkeyError(f"Could not inspect Hyprland binds: {detail}")
 
-    def conflict_for(self, key: str, editing_id: str | None = None) -> str | None:
-        if not self.live:
-            return None
-        managed_keys = {
-            **{slot: f"history-{slot}" for slot in HISTORY_KEYS},
-            **{entry.key.upper(): entry.hotkey_id for entry in self.load_entries()},
-        }
-        for bind in self._live_binds():
-            if bind.get("modmask") != ALT_MODMASK:
-                continue
-            if str(bind.get("key", "")).upper() != key.upper():
-                continue
-            managed_id = managed_keys.get(key.upper())
-            if managed_id and managed_id == editing_id:
-                continue
-            if managed_id:
-                continue
-            return str(bind.get("arg", "")) or str(bind.get("dispatcher", "unknown action"))
-        return None
-
     @staticmethod
     def _snapshot(paths: set[Path]) -> dict[Path, bytes | None]:
         return {path: path.read_bytes() if path.exists() else None for path in paths}
@@ -385,24 +381,14 @@ class Backend:
         errors = self._run("hyprctl", "configerrors")
         if errors.returncode or errors.stdout.strip():
             raise HotkeyError(f"Hyprland config error: {errors.stdout.strip()}")
-        # Lua-backed Hyprland 0.55 hides bind commands behind opaque IDs. The
-        # generated config and configerrors validate the command; verify each
-        # expected Alt key is present in the live keymap.
-        live_keys = {
-            str(bind.get("key", "")).upper()
-            for bind in self._live_binds()
-            if bind.get("modmask") == ALT_MODMASK
-        }
-        missing = set(HISTORY_KEYS) | {
-            entry.key.upper() for entry in self.load_entries()
-        }
-        missing -= live_keys
-        if missing:
-            raise HotkeyError(
-                "Live managed binds are missing: " + ", ".join(sorted(missing))
-            )
+        caps_count = len(self.load_entries()) + 20
+        if caps_count:
+            status = self._run("hyprctl", "yesko-caps-status")
+            if status.returncode or status.stdout.strip() != f"ready mappings={caps_count}":
+                raise HotkeyError("Caps text engine verification failed: " + status.stdout.strip())
 
     def regenerate(self) -> None:
+        self._ensure_caps_plugin()
         snapshot = self._snapshot({self.config_file})
         try:
             atomic_write(self.config_file, self.generated_config())
@@ -413,23 +399,32 @@ class Backend:
                 self._run("hyprctl", "reload")
             raise
 
+    def _ensure_caps_plugin(self, key: str = "") -> None:
+        if not self.live:
+            return
+        result = self._run("make", "-C", str(PROJECT_ROOT), "all")
+        if result.returncode:
+            raise HotkeyError("Caps text plugin build failed: " + result.stdout.strip())
+        link = Path.home() / ".local/lib/yesko-control/caps-text.so"
+        link.parent.mkdir(parents=True, exist_ok=True)
+        if link.exists() and not link.is_symlink():
+            raise HotkeyError("Caps plugin target must be a managed symlink")
+        link.unlink(missing_ok=True)
+        link.symlink_to(PROJECT_ROOT / "build/caps-text.so")
+
     def save(self, old_id: str | None, key: str, text: str) -> Entry:
         key = normalize_key(key)
-        if key.isdigit():
-            raise HotkeyError(
-                "Alt+number is reserved for clipboard history or action macros. Use A-Z or F1-F12 for saved text."
-            )
         normalized_text = text.replace("\r\n", "\n").replace("\r", "\n").rstrip("\n")
         if not normalized_text.strip():
             raise HotkeyError("Text cannot be empty.")
         new_id = key_to_id(key)
+        self._ensure_caps_plugin(key)
         entries = {entry.hotkey_id: entry for entry in self.load_entries()}
         if new_id in entries and new_id != old_id:
-            raise HotkeyError(f"Alt+{key} already exists.")
-        conflict = self.conflict_for(key, old_id if old_id == new_id else None)
-        if conflict:
-            raise HotkeyError(f"Alt+{key} conflicts with: {conflict}")
+            raise HotkeyError(f"{shortcut_label(key)} already exists.")
 
+        if old_id:
+            id_to_key(old_id)
         old_path = self.snippet_dir / f"{old_id}.txt" if old_id else None
         new_path = self.snippet_dir / f"{new_id}.txt"
         affected = {new_path, self.config_file}
@@ -450,6 +445,7 @@ class Backend:
         return next(entry for entry in self.load_entries() if entry.hotkey_id == new_id)
 
     def delete(self, hotkey_id: str) -> None:
+        id_to_key(hotkey_id)
         path = self.snippet_dir / f"{hotkey_id}.txt"
         if not path.exists():
             raise HotkeyError("Hotkey no longer exists.")
@@ -815,7 +811,7 @@ class App:
     def main_menu(self) -> None:
         selected = 0
         options = [
-            MenuItem("Товчлол нэмэх", "Alt + үсэг/F key дээр текст онооно"),
+            MenuItem("Товчлол нэмэх", "Alt, Alt+Caps дээр текст онооно"),
             MenuItem("Товчлолын жагсаалт", "Одоогийн saved text hotkey-ууд"),
         ]
         while True:
@@ -825,7 +821,7 @@ class App:
                 page_header(
                     "HOTKEY-TO-TEXT",
                     path=("Нүүр", "Текстийн товчлол"),
-                    helper="Alt+1…4 нь clipboard history; Alt+5…0 нь action macro.",
+                    helper="Alt эсвэл Alt+Caps + үсэг",
                     width=width,
                 )
                 + menu_lines(options, selected, width)
@@ -912,14 +908,14 @@ class App:
         value = initial
         status = ""
         while True:
-            warning = "Alt+letter may replace an application shortcut." if value and value[0].isalpha() else ""
+            warning = ""
             lines = [
                 "",
                 f"  {CYAN}{BOLD}Choose Hotkey{RESET}",
                 "",
-                f"  Alt + [ {BOLD}{value}{RESET} ]",
+                f"  [ {BOLD}{value}{RESET} ]",
                 "",
-                f"  {DIM}Allowed: A-Z, F1-F12 · Alt+1…4 history · Alt+5…0 macro{RESET}",
+                f"  {DIM}Alt+A · Alt+Caps+A · A-Z{RESET}",
                 f"  {DIM}Enter/→ Save   ← Back   Esc Exit{RESET}",
             ]
             if warning:
@@ -932,7 +928,7 @@ class App:
                 return None
             if event.name == "backspace":
                 value = value[:-1]
-            elif event.name == "text" and event.value.isalnum() and len(value) < 3:
+            elif event.name == "text" and (event.value.isalnum() or event.value in "+ ") and len(value) < 24:
                 value += event.value.upper()
             elif event.name in {"enter", "right"}:
                 try:
@@ -956,17 +952,17 @@ class App:
             except HotkeyError as error:
                 self.wait_message("Could not create hotkey", str(error), error=True)
                 return
-            self.wait_message("Hotkey created", f"Alt+{entry.key} is active.")
+            self.wait_message("Hotkey created", f"{shortcut_label(entry.key)} is active.")
             return
 
     def edit_flow(self, entry: Entry) -> None:
-        text = self.edit_text(f"Edit Alt+{entry.key}", entry.text)
+        text = self.edit_text(f"Edit {shortcut_label(entry.key)}", entry.text)
         if text is None:
             return
         while True:
             key = self.choose_key(entry.key)
             if key is None:
-                text = self.edit_text(f"Edit Alt+{entry.key}", text)
+                text = self.edit_text(f"Edit {shortcut_label(entry.key)}", text)
                 if text is None:
                     return
                 continue
@@ -975,14 +971,14 @@ class App:
             except HotkeyError as error:
                 self.wait_message("Could not update hotkey", str(error), error=True)
                 return
-            self.wait_message("Hotkey updated", f"Alt+{updated.key} is active.")
+            self.wait_message("Hotkey updated", f"{shortcut_label(updated.key)} is active.")
             return
 
     def confirm_delete(self, entry: Entry) -> bool:
         selected = 0
         options = ["No", "Yes"]
         while True:
-            lines = ["", f"  {CYAN}{BOLD}Delete Alt+{entry.key}?{RESET}", ""]
+            lines = ["", f"  {CYAN}{BOLD}Delete {shortcut_label(entry.key)}?{RESET}", ""]
             for index, label in enumerate(options):
                 marker = ">" if index == selected else " "
                 style = f"{CYAN}{BOLD}" if index == selected else DIM
@@ -1033,7 +1029,7 @@ class App:
                 marker = ">" if index == selected else " "
                 style = f"{RESET}{CYAN}{BOLD}" if index == selected else f"{RESET}{DIM}"
                 preview = truncate(one_line_preview(entry.text), preview_width)
-                lines.append(f"  {style}{marker} Alt+{entry.key:<4} {preview}{RESET}")
+                lines.append(f"  {style}{marker} {shortcut_label(entry.key):<16} {preview}{RESET}")
             lines.extend(["", f"  {DIM}↑/↓ Select   Enter/→ Edit   q Delete   ← Back   Esc Exit{RESET}"])
             self.terminal.draw(lines, branded=True, pet_pose="side")
             event = self.terminal.read_event()
@@ -1051,16 +1047,16 @@ class App:
                     except HotkeyError as error:
                         self.wait_message("Could not delete hotkey", str(error), error=True)
                     else:
-                        self.wait_message("Hotkey deleted", f"Alt+{entry.key} was removed.")
+                        self.wait_message("Hotkey deleted", f"{shortcut_label(entry.key)} was removed.")
             elif event.name == "left":
                 return
 
 
 def self_test() -> None:
-    assert normalize_key(" f ") == "F"
-    assert normalize_key("f12") == "F12"
-    assert key_to_id("7") == "alt-7"
-    assert id_to_key("alt-c") == "C"
+    assert normalize_key(" f ") == "ALT+F"
+    assert normalize_key("alt+caps+q") == "ALT+CAPS+Q"
+    assert key_to_id("Alt+Caps+Q") == "alt-caps-q"
+    assert id_to_key("alt-c") == "ALT+C"
     assert truncate("abcdefgh", 6) == "abc..."
     colored = truncate(f"{CYAN}{BOLD}abcdefgh{RESET}", 6)
     assert ANSI_RE.sub("", colored) == "abc..."
@@ -1080,11 +1076,11 @@ def self_test() -> None:
         created = backend.save(None, "A", "hello")
         assert created.text == "hello"
         generated = config.read_text()
-        assert 'hl.bind("ALT + 1"' in generated
-        assert "history-1" in generated and "history-4" in generated
-        assert "history-5" not in generated
-        assert 'hl.bind("ALT + A"' in generated
-        assert generated.count("env YESKO_HYPRLAND_CONFIG_PROVIDER=lua") == 5
+        assert 'ALT + A' not in generated
+        assert all(f'["alt-{slot}"]' in generated for slot in range(10))
+        assert 'hl.plugin.load(' in generated
+        assert '["alt-a"]' in generated
+        assert generated.count("env YESKO_HYPRLAND_CONFIG_PROVIDER=lua") == 21
 
         portable_backend = Backend(
             snippet_dir=snippets,
@@ -1102,19 +1098,13 @@ def self_test() -> None:
         )
         custom_generated = custom_backend.generated_config().decode("utf-8")
         assert "/tmp/text-hotkey-runner" in custom_generated
-        try:
-            backend.save(None, "5", "must fail")
-        except HotkeyError as error:
-            assert "action macros" in str(error)
-        else:
-            raise AssertionError("numeric saved hotkey was accepted")
         updated = backend.save("alt-a", "B", "line 1\nline 2")
         assert updated.hotkey_id == "alt-b"
         assert updated.text == "line 1\nline 2"
         assert not (snippets / "alt-a.txt").exists()
         backend.delete("alt-b")
         assert backend.load_entries() == []
-        assert "history-4" in config.read_text()
+        assert "hl.plugin.load" in config.read_text()  # history and combos remain configured
 
         backend.save(None, "C", "original")
         original_snippet = (snippets / "alt-c.txt").read_bytes()
@@ -1154,19 +1144,11 @@ def runtime_probe() -> int:
     if not backend.runner.is_file() or not os.access(backend.runner, os.X_OK):
         issues.append(f"runner is not executable: {backend.runner}")
 
-    try:
-        binds = backend._live_binds()
-    except HotkeyError as error:
-        issues.append(str(error))
-    else:
-        active_keys = {
-            str(bind.get("key", "")).upper()
-            for bind in binds
-            if bind.get("modmask") == ALT_MODMASK
-        }
-        missing = set(HISTORY_KEYS) - active_keys
-        if missing:
-            issues.append("missing live Alt history binds: " + ", ".join(sorted(missing)))
+    caps_count = len(backend.load_entries()) + 20
+    if caps_count:
+        status = backend._run("hyprctl", "yesko-caps-status")
+        if status.returncode or status.stdout.strip() != f"ready mappings={caps_count}":
+            issues.append("Caps engine: " + status.stdout.strip())
 
     try:
         bridge = subprocess.run(
@@ -1189,13 +1171,13 @@ def runtime_probe() -> int:
         for issue in issues:
             print("FAIL: " + issue)
         return 1
-    print("PASS: live Lua bindings, session bridge, and runner are ready")
+    print("PASS: live Caps engine, session bridge, and runner are ready")
     print("Physical paste only: run 'doc --hotkey-test' in the focused terminal.")
     return 0
 
 
 def parse_args() -> argparse.Namespace:
-    parser = argparse.ArgumentParser(description="Manage Alt text hotkeys.")
+    parser = argparse.ArgumentParser(description="Manage Alt and Alt+Caps text hotkeys.")
     parser.add_argument("--list", action="store_true", help="print configured hotkeys")
     parser.add_argument("--regenerate", action="store_true", help="regenerate and verify Hyprland config")
     parser.add_argument("--probe", action="store_true", help="check the live hotkey path without pasting")
@@ -1213,7 +1195,7 @@ def main() -> int:
     backend = Backend(live=os.environ.get("TEXT_HOTKEY_NO_LIVE") != "1")
     if args.list:
         for entry in backend.load_entries():
-            print(f"Alt+{entry.key}\t{one_line_preview(entry.text)}")
+            print(f"{shortcut_label(entry.key)}\t{one_line_preview(entry.text)}")
         return 0
     if args.regenerate:
         try:

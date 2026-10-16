@@ -1,0 +1,941 @@
+#!/usr/bin/env python3
+"""Timed YESKO awake sessions backed by the user's systemd manager."""
+from __future__ import annotations
+
+import argparse
+from contextlib import contextmanager
+from datetime import datetime, timedelta
+import fcntl
+import json
+import math
+import os
+from pathlib import Path
+import re
+import selectors
+import signal
+import shutil
+import subprocess
+import sys
+import threading
+import time
+from typing import NoReturn
+import uuid
+
+UNIT = "yesko-insomnia-awake.service"
+UNIT_NAME = "yesko-insomnia-awake"
+STATE_DIR = Path(os.environ.get("XDG_RUNTIME_DIR", f"/run/user/{os.getuid()}")) / "yesko" / "insomnia"
+STATE_FILE = STATE_DIR / "session.json"
+LID_STATE_FILE = STATE_DIR / "lid-actions.json"
+LID_LOCK_FILE = STATE_DIR / "lid-actions.lock"
+SESSION_LOCK_FILE = STATE_DIR / "session.lock"
+MAX_SECONDS = 7 * 24 * 60 * 60
+
+
+class InsomniaError(RuntimeError):
+    pass
+
+
+def command_path(name: str) -> str:
+    found = shutil.which(name)
+    if not found:
+        raise InsomniaError(f"Required command is unavailable: {name}")
+    return found
+
+
+def run(args: list[str], timeout: float = 8) -> subprocess.CompletedProcess[str]:
+    try:
+        return subprocess.run(args, text=True, stdout=subprocess.PIPE,
+                              stderr=subprocess.STDOUT, check=False, timeout=timeout)
+    except (OSError, subprocess.TimeoutExpired) as error:
+        raise InsomniaError(f"{args[0]} could not complete: {error}") from error
+
+
+def state_read() -> dict | None:
+    try:
+        value = json.loads(STATE_FILE.read_text(encoding="utf-8"))
+    except FileNotFoundError:
+        return None
+    except (OSError, json.JSONDecodeError):
+        raise InsomniaError("Insomnia session state could not be read")
+    if not isinstance(value, dict):
+        raise InsomniaError("Insomnia session state is invalid")
+    return value
+
+
+def atomic_json_write(path: Path, value: dict) -> None:
+    STATE_DIR.mkdir(mode=0o700, parents=True, exist_ok=True)
+    os.chmod(STATE_DIR, 0o700)
+    temporary = path.with_name(f".{path.name}.{os.getpid()}.tmp")
+    try:
+        fd = os.open(temporary, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
+        with os.fdopen(fd, "w", encoding="utf-8") as stream:
+            json.dump(value, stream, separators=(",", ":"))
+            stream.write("\n")
+            stream.flush()
+            os.fsync(stream.fileno())
+        os.replace(temporary, path)
+    finally:
+        temporary.unlink(missing_ok=True)
+
+
+def state_write(value: dict) -> None:
+    atomic_json_write(STATE_FILE, value)
+
+
+def state_clear() -> None:
+    STATE_FILE.unlink(missing_ok=True)
+
+
+@contextmanager
+def lid_action_lock():
+    STATE_DIR.mkdir(mode=0o700, parents=True, exist_ok=True)
+    os.chmod(STATE_DIR, 0o700)
+    fd = os.open(LID_LOCK_FILE, os.O_RDWR | os.O_CREAT, 0o600)
+    try:
+        fcntl.flock(fd, fcntl.LOCK_EX)
+        yield
+    finally:
+        fcntl.flock(fd, fcntl.LOCK_UN)
+        os.close(fd)
+
+
+@contextmanager
+def session_lock():
+    STATE_DIR.mkdir(mode=0o700, parents=True, exist_ok=True)
+    os.chmod(STATE_DIR, 0o700)
+    fd = os.open(SESSION_LOCK_FILE, os.O_RDWR | os.O_CREAT, 0o600)
+    try:
+        fcntl.flock(fd, fcntl.LOCK_EX)
+        yield
+    finally:
+        fcntl.flock(fd, fcntl.LOCK_UN)
+        os.close(fd)
+
+
+def lid_state_read() -> dict | None:
+    try:
+        value = json.loads(LID_STATE_FILE.read_text(encoding="utf-8"))
+    except FileNotFoundError:
+        return None
+    except (OSError, json.JSONDecodeError):
+        raise InsomniaError("Insomnia lid-action recovery state could not be read")
+    if (not isinstance(value, dict) or value.get("schema") != 1
+            or value.get("lid_closed") not in (None, True, False)
+            or not isinstance(value.get("displays", []), list)
+            or not isinstance(value.get("sinks", []), list)):
+        raise InsomniaError("Insomnia lid-action recovery state is invalid")
+    return value
+
+
+def lid_state_write(value: dict) -> None:
+    atomic_json_write(LID_STATE_FILE, value)
+
+
+def lid_state_clear() -> None:
+    LID_STATE_FILE.unlink(missing_ok=True)
+
+
+def empty_lid_state() -> dict:
+    return {
+        "schema": 1,
+        "monitor_active": False,
+        "monitor_error": None,
+        "lid_closed": None,
+        "displays": [],
+        "sinks": [],
+        "action_error": None,
+        "stopping": False,
+    }
+
+
+def log_lid_action(message: str) -> None:
+    print(f"YESKO Insomnia: {message}", file=sys.stderr, flush=True)
+
+
+def upower_lid_state() -> bool:
+    base = [command_path("gdbus"), "call", "--system", "--dest", "org.freedesktop.UPower",
+            "--object-path", "/org/freedesktop/UPower", "--method",
+            "org.freedesktop.DBus.Properties.Get", "org.freedesktop.UPower"]
+    present = run(base + ["LidIsPresent"])
+    closed = run(base + ["LidIsClosed"])
+    present_match = re.search(r"<(true|false)>", present.stdout)
+    closed_match = re.search(r"<(true|false)>", closed.stdout)
+    if (present.returncode or closed.returncode or not present_match or not closed_match
+            or present_match.group(1) != "true"):
+        raise InsomniaError("UPower could not report this laptop's lid state")
+    return closed_match.group(1) == "true"
+
+
+def internal_displays() -> list[str]:
+    result = run([command_path("hyprctl"), "monitors", "-j"])
+    if result.returncode:
+        raise InsomniaError("Hyprland could not report monitor state")
+    try:
+        monitors = json.loads(result.stdout)
+    except json.JSONDecodeError as error:
+        raise InsomniaError("Hyprland returned invalid monitor state") from error
+    if not isinstance(monitors, list):
+        raise InsomniaError("Hyprland returned invalid monitor state")
+    found = []
+    for monitor in monitors:
+        if not isinstance(monitor, dict):
+            continue
+        name = monitor.get("name")
+        if not isinstance(name, str) or not name.casefold().startswith(("edp-", "lvds-", "dsi-")):
+            continue
+        state = monitor.get("dpmsStatus")
+        if not isinstance(state, bool):
+            raise InsomniaError("Hyprland did not report the laptop-display power state")
+        if state:
+            found.append(name)
+    if not found:
+        raise InsomniaError("No powered-on laptop display was found")
+    return found
+
+
+def current_audio_sinks() -> tuple[list[dict], list[str]]:
+    listed = run([command_path("wpctl"), "list", "audio", "sinks"])
+    if listed.returncode:
+        raise InsomniaError("WirePlumber could not list audio outputs")
+    ids = []
+    for line in listed.stdout.splitlines():
+        match = re.match(r"\s*(\d+)\s+\S+\s+audio/sink(?:\s|$)", line)
+        if match:
+            ids.append(match.group(1))
+    snapshots = []
+    errors = []
+    for sink_id in ids:
+        try:
+            details = run([command_path("wpctl"), "inspect", sink_id])
+            volume = run([command_path("wpctl"), "get-volume", sink_id])
+        except InsomniaError:
+            errors.append(f"Audio output {sink_id} could not be checked")
+            continue
+        serial = re.search(r'(?m)^\s*\*?\s*object\.serial\s*=\s*"([^"]+)"', details.stdout)
+        name = re.search(r'(?m)^\s*\*?\s*node\.name\s*=\s*"([^"]+)"', details.stdout)
+        if details.returncode or volume.returncode or not serial or not name:
+            errors.append(f"Audio output {sink_id} could not be checked")
+            continue
+        snapshots.append({
+            "id": sink_id,
+            "serial": serial.group(1),
+            "name": name.group(1),
+            "was_muted": "[MUTED]" in volume.stdout,
+        })
+    return snapshots, errors
+
+
+def sink_identity_matches(snapshot: dict) -> bool:
+    try:
+        result = run([command_path("wpctl"), "inspect", str(snapshot["id"])])
+    except InsomniaError:
+        return False
+    if result.returncode:
+        return False
+    serial = re.search(r'(?m)^\s*\*?\s*object\.serial\s*=\s*"([^"]+)"', result.stdout)
+    name = re.search(r'(?m)^\s*\*?\s*node\.name\s*=\s*"([^"]+)"', result.stdout)
+    return bool(serial and name and serial.group(1) == snapshot.get("serial")
+                and name.group(1) == snapshot.get("name"))
+
+
+def audio_sink_label(snapshot: dict) -> str:
+    name = snapshot.get("name") or "Audio output"
+    sink_id = snapshot.get("id", "?")
+    return f"{name} ({sink_id})"
+
+
+def internal_display_names() -> set[str]:
+    result = run([command_path("hyprctl"), "monitors", "-j"])
+    if result.returncode:
+        raise InsomniaError("Hyprland could not report monitor state")
+    try:
+        monitors = json.loads(result.stdout)
+    except json.JSONDecodeError as error:
+        raise InsomniaError("Hyprland returned invalid monitor state") from error
+    if not isinstance(monitors, list):
+        raise InsomniaError("Hyprland returned invalid monitor state")
+    return {
+        monitor["name"] for monitor in monitors
+        if isinstance(monitor, dict) and isinstance(monitor.get("name"), str)
+        and monitor["name"].casefold().startswith(("edp-", "lvds-", "dsi-"))
+    }
+
+
+def set_internal_display_power(name: str, action: str) -> subprocess.CompletedProcess[str]:
+    hyprctl = command_path("hyprctl")
+    lua_name = json.dumps(name, ensure_ascii=False)
+    lua_action = json.dumps(action)
+    modern = run([
+        hyprctl, "dispatch",
+        f"hl.dsp.dpms({{ monitor = {lua_name}, action = {lua_action} }})",
+    ])
+    if modern.returncode == 0:
+        return modern
+    # Hyprland 0.55+ parses dispatch requests as Lua; older versions use the
+    # original dispatcher/argument form.
+    return run([hyprctl, "dispatch", "dpms", action, name])
+
+
+def restore_lid_actions_locked(state: dict) -> list[str]:
+    errors = []
+    if state.get("displays"):
+        try:
+            monitors = internal_display_names()
+        except InsomniaError:
+            monitors = None
+            errors.append("The laptop display could not be restored")
+        if monitors is not None:
+            for display in list(state["displays"]):
+                name = display.get("name") if isinstance(display, dict) else None
+                if name not in monitors:
+                    errors.append(f"Laptop display {name or 'unknown'} is unavailable for restoration")
+                    continue
+                try:
+                    result = set_internal_display_power(name, "on")
+                except InsomniaError:
+                    errors.append(f"Laptop display {name} could not be restored")
+                    continue
+                if result.returncode:
+                    errors.append(f"Laptop display {name} could not be restored")
+                    continue
+                state["displays"].remove(display)
+
+    for sink in list(state.get("sinks", [])):
+        if not isinstance(sink, dict):
+            errors.append("An audio output is unavailable for restoration")
+            continue
+        label = audio_sink_label(sink)
+        if not sink_identity_matches(sink):
+            errors.append(f"{label} is unavailable for restoration")
+            continue
+        muted = "1" if sink.get("was_muted") is True else "0"
+        try:
+            result = run([command_path("wpctl"), "set-mute", str(sink["id"]), muted])
+        except InsomniaError:
+            errors.append(f"{label} could not be restored")
+            continue
+        if result.returncode:
+            errors.append(f"{label} could not be restored")
+            continue
+        state["sinks"].remove(sink)
+
+    state["action_error"] = "; ".join(dict.fromkeys(errors)) if errors else None
+    return errors
+
+
+def restore_open_lid_actions(state: dict, label: str) -> None:
+    display_count = len(state.get("displays", []))
+    sink_count = len(state.get("sinks", []))
+    errors = restore_lid_actions_locked(state)
+    lid_state_write(state)
+    restored_displays = display_count - len(state.get("displays", []))
+    restored_sinks = sink_count - len(state.get("sinks", []))
+    if errors:
+        log_lid_action(f"{label}: restoration incomplete: " + "; ".join(errors))
+    else:
+        log_lid_action(
+            f"{label}: restored {restored_displays} laptop display(s) and "
+            f"{restored_sinks} audio output(s)"
+        )
+
+
+def retry_open_lid_restoration() -> None:
+    state = lid_state_read()
+    if (not state or state.get("stopping") or state.get("lid_closed") is not False
+            or not (state.get("displays") or state.get("sinks"))):
+        return
+    if upower_lid_state():
+        return
+    with lid_action_lock():
+        state = lid_state_read()
+        if (state and not state.get("stopping") and state.get("lid_closed") is False
+                and (state.get("displays") or state.get("sinks"))):
+            if not upower_lid_state():
+                restore_open_lid_actions(state, "Lid-open restore retry")
+
+
+def enforce_session_deadline() -> bool:
+    # Use the same lock as extend/expire so an old deadline cannot race an
+    # atomic extension. This runs only inside the active lid monitor.
+    with session_lock():
+        try:
+            session = state_read()
+            ends_at = float(session["ends_at"]) if session else 0
+            if math.isfinite(ends_at) and ends_at + 60 > time.time():
+                return False
+        except (InsomniaError, KeyError, TypeError, ValueError):
+            pass
+        log_lid_action("Session deadline fallback: releasing awake inhibitor")
+        os.kill(os.getpid(), signal.SIGTERM)
+        return True
+
+
+def lid_restore_retry_worker(stop_event: threading.Event) -> None:
+    while not stop_event.wait(15):
+        try:
+            if enforce_session_deadline():
+                return
+            retry_open_lid_restoration()
+        except InsomniaError as error:
+            log_lid_action("Lid restoration retry failed: " + str(error))
+
+
+def apply_lid_state(closed: bool) -> None:
+    with lid_action_lock():
+        state = lid_state_read() or empty_lid_state()
+        if state.get("stopping"):
+            return
+        if state.get("lid_closed") is closed:
+            if not closed and (state.get("displays") or state.get("sinks")):
+                restore_open_lid_actions(state, "Lid-open restore retry")
+            return
+        previous_lid_state = state.get("lid_closed")
+        if closed and (state.get("displays") or state.get("sinks")):
+            restore_errors = restore_lid_actions_locked(state)
+            if state.get("displays") or state.get("sinks"):
+                if not state.get("action_error"):
+                    state["action_error"] = "Previous lid actions are still waiting to be restored"
+                lid_state_write(state)
+                detail = state["action_error"] or "; ".join(restore_errors)
+                log_lid_action("Lid close skipped: " + detail)
+                return
+        state["lid_closed"] = closed
+        state["action_error"] = None
+        lid_state_write(state)
+        if not closed:
+            if state.get("displays") or state.get("sinks"):
+                restore_open_lid_actions(state, "Lid opened")
+            elif previous_lid_state is not None:
+                log_lid_action("Lid opened: no display or audio restoration was pending")
+            return
+
+        errors = []
+        displays_turned_off = 0
+        try:
+            state["displays"] = [{"name": name} for name in internal_displays()]
+            lid_state_write(state)
+            for display in state["displays"]:
+                try:
+                    result = set_internal_display_power(display["name"], "off")
+                except InsomniaError:
+                    errors.append(f"Laptop display {display['name']} could not be turned off")
+                    continue
+                if result.returncode:
+                    errors.append(f"Laptop display {display['name']} could not be turned off")
+                else:
+                    displays_turned_off += 1
+        except InsomniaError:
+            errors.append("The laptop display could not be checked")
+
+        audio_muted = 0
+        try:
+            state["sinks"], sink_errors = current_audio_sinks()
+            errors.extend(sink_errors)
+            lid_state_write(state)
+            if not state["sinks"] and not sink_errors:
+                errors.append("No audio output was available to mute")
+            for sink in state["sinks"]:
+                if sink["was_muted"]:
+                    audio_muted += 1
+                    continue
+                try:
+                    result = run([command_path("wpctl"), "set-mute", sink["id"], "1"])
+                except InsomniaError:
+                    errors.append(f"{audio_sink_label(sink)} could not be muted")
+                    continue
+                if result.returncode:
+                    errors.append(f"{audio_sink_label(sink)} could not be muted")
+                else:
+                    audio_muted += 1
+        except InsomniaError:
+            errors.append("Audio outputs could not be checked")
+        state["action_error"] = "; ".join(dict.fromkeys(errors)) if errors else None
+        lid_state_write(state)
+        if errors:
+            log_lid_action("Lid-closed action incomplete: " + state["action_error"])
+        else:
+            log_lid_action(
+                f"Lid closed: display off {displays_turned_off}/{len(state['displays'])}; "
+                f"audio muted {audio_muted}/{len(state['sinks'])}"
+            )
+
+
+def set_lid_monitor_state(active: bool, error: str | None = None) -> bool:
+    with lid_action_lock():
+        state = lid_state_read() or empty_lid_state()
+        if state.get("stopping"):
+            return False
+        state["monitor_active"] = active
+        state["monitor_error"] = error
+        lid_state_write(state)
+        return True
+
+
+def lid_signal_process() -> subprocess.Popen[str]:
+    command = [command_path("stdbuf"), "-oL", command_path("gdbus"), "monitor",
+               "--system", "--dest", "org.freedesktop.UPower", "--object-path",
+               "/org/freedesktop/UPower"]
+    process = subprocess.Popen(command, text=True, stdout=subprocess.PIPE,
+                               stderr=subprocess.STDOUT, bufsize=1)
+    assert process.stdout is not None
+    try:
+        with selectors.DefaultSelector() as selector:
+            selector.register(process.stdout, selectors.EVENT_READ)
+            deadline = time.monotonic() + 5
+            while time.monotonic() < deadline:
+                events = selector.select(max(0, deadline - time.monotonic()))
+                if not events:
+                    break
+                line = process.stdout.readline()
+                if not line:
+                    break
+                if "Monitoring signals" in line:
+                    return process
+                if "Error" in line or "not found" in line:
+                    raise InsomniaError("UPower lid-event monitoring could not start")
+        raise InsomniaError("UPower lid-event monitoring did not become ready")
+    except Exception:
+        process.terminate()
+        try:
+            process.wait(timeout=2)
+        except subprocess.TimeoutExpired:
+            process.kill()
+            process.wait(timeout=2)
+        raise
+
+
+def lid_monitor() -> int:
+    def stop_monitor(_signum, _frame):
+        raise SystemExit(0)
+
+    signal.signal(signal.SIGTERM, stop_monitor)
+    signal.signal(signal.SIGINT, stop_monitor)
+    process = None
+    ready_once = False
+    retry_seconds = 1
+    retry_stop = threading.Event()
+    retry_worker = threading.Thread(target=lid_restore_retry_worker,
+                                    args=(retry_stop,), daemon=True)
+    retry_worker.start()
+    try:
+        while True:
+            try:
+                process = lid_signal_process()
+                apply_lid_state(upower_lid_state())
+                if not set_lid_monitor_state(True):
+                    return 0
+                ready_once = True
+                retry_seconds = 1
+                assert process.stdout is not None
+                for line in process.stdout:
+                    match = re.search(r"['\"]?LidIsClosed['\"]?\s*:\s*<(true|false)>", line)
+                    if match:
+                        apply_lid_state(match.group(1) == "true")
+                raise InsomniaError("UPower lid-event stream ended")
+            except SystemExit:
+                return 0
+            except InsomniaError as error:
+                if not ready_once:
+                    log_lid_action(str(error))
+                    return 1
+                if not set_lid_monitor_state(False, "Lid detection is reconnecting; the awake session remains active"):
+                    return 0
+                log_lid_action("Lid detection was interrupted; reconnecting")
+                time.sleep(retry_seconds)
+                retry_seconds = min(retry_seconds * 2, 30)
+            finally:
+                if process is not None:
+                    if process.poll() is None:
+                        process.terminate()
+                    try:
+                        process.wait(timeout=2)
+                    except subprocess.TimeoutExpired:
+                        process.kill()
+                        process.wait(timeout=2)
+                    process = None
+    finally:
+        retry_stop.set()
+        retry_worker.join(timeout=2)
+        with lid_action_lock():
+            state = lid_state_read()
+            if state is not None and not state.get("stopping"):
+                state["monitor_active"] = False
+                lid_state_write(state)
+
+
+def prepare_lid_stop() -> int:
+    with lid_action_lock():
+        state = lid_state_read()
+        if state is None:
+            return 0
+        state["stopping"] = True
+        lid_state_write(state)
+        display_count = len(state.get("displays", []))
+        sink_count = len(state.get("sinks", []))
+        errors = restore_lid_actions_locked(state)
+        lid_state_write(state)
+    for error in errors:
+        log_lid_action(error)
+    if not errors and (display_count or sink_count):
+        log_lid_action(
+            f"Session ending: restored {display_count} laptop display(s) and "
+            f"{sink_count} audio output(s)"
+        )
+    return 1 if errors else 0
+
+
+def finish_lid_stop() -> int:
+    with lid_action_lock():
+        state = lid_state_read()
+        if state is None:
+            return 0
+        state["stopping"] = True
+        display_count = len(state.get("displays", []))
+        sink_count = len(state.get("sinks", []))
+        errors = restore_lid_actions_locked(state)
+        state["monitor_active"] = False
+        state["lid_closed"] = False
+        if state.get("displays") or state.get("sinks"):
+            lid_state_write(state)
+        else:
+            lid_state_clear()
+    for error in errors:
+        log_lid_action(error)
+    if not errors and (display_count or sink_count):
+        log_lid_action(
+            f"Session-stop retry: restored {display_count} laptop display(s) and "
+            f"{sink_count} audio output(s)"
+        )
+    return 1 if errors else 0
+
+
+def unit_properties() -> dict[str, str]:
+    result = run([command_path("systemctl"), "--user", "show", UNIT,
+                  "--property=LoadState", "--property=ActiveState", "--property=SubState"])
+    if result.returncode:
+        raise InsomniaError("Could not read the Insomnia systemd session")
+    return dict(line.split("=", 1) for line in result.stdout.splitlines() if "=" in line)
+
+
+def remaining_seconds(session: dict | None) -> int:
+    if not session:
+        return 0
+    try:
+        return max(0, int(float(session["ends_at"]) - time.time() + 0.999))
+    except (KeyError, TypeError, ValueError):
+        raise InsomniaError("Insomnia end time is invalid")
+
+
+def status() -> dict:
+    with session_lock():
+        return _status_locked()
+
+
+def _status_locked() -> dict:
+    props = unit_properties()
+    active = props.get("LoadState") == "loaded" and props.get("ActiveState") == "active"
+    session = state_read()
+    lid = lid_state_read()
+    pending = bool(lid and (lid.get("displays") or lid.get("sinks"))) and not active
+    if active and session is None:
+        raise InsomniaError("Awake session is active but its timer state is missing; stop it before continuing")
+    remaining = remaining_seconds(session) if active else 0
+    overdue = active and remaining == 0
+    return {
+        "ok": True, "module": "insomnia", "action": "status",
+        "state": "warning" if pending or overdue else "ready",
+        "active": active, "inhibitor_active": active, "deadline_elapsed": overdue,
+        "restoration_pending": pending, "remaining_seconds": remaining,
+        "ends_at": session.get("ends_at") if active and session else None,
+        "lid_actions_ready": bool(active and lid and lid.get("monitor_active") and not lid.get("stopping")),
+        "lid_closed": lid.get("lid_closed") if lid else None,
+        "lid_action_error": ("Deadline elapsed but the awake service is still active; stop or recover the session."
+            if overdue else (lid.get("action_error") or lid.get("monitor_error")) if lid else None),
+    }
+
+
+def timer_start(seconds: int, ends_at: float) -> str:
+    token = uuid.uuid4().hex[:12]
+    timer_unit = f"yesko-insomnia-expire-{token}"
+    local_end = datetime.fromtimestamp(ends_at).strftime("%Y-%m-%d %H:%M:%S")
+
+    def fail_start(message: str) -> NoReturn:
+        try:
+            cancel_timer(timer_unit)
+        except InsomniaError as cleanup_error:
+            message += "; timer cleanup failed: " + str(cleanup_error)
+        raise InsomniaError(message)
+
+    try:
+        result = run([
+            command_path("systemd-run"), "--user", "--unit=" + timer_unit,
+            "--on-calendar=" + local_end, "--timer-property=AccuracySec=1s",
+            "--property=Restart=on-failure", "--property=RestartSec=5s",
+            "--property=StartLimitBurst=3", "--property=StartLimitIntervalSec=60s",
+            "--collect", "--no-block", "--", sys.executable,
+            str(Path(__file__).resolve()), "expire", "--timer-unit", timer_unit,
+        ])
+    except InsomniaError as error:
+        fail_start("Could not schedule the Insomnia end time: " + str(error))
+    if result.returncode:
+        fail_start("Could not schedule the Insomnia end time: " + result.stdout.strip())
+    try:
+        check = run([command_path("systemctl"), "--user", "show", timer_unit + ".timer",
+                     "--property=LoadState", "--property=ActiveState"])
+    except InsomniaError as error:
+        fail_start("Could not verify the Insomnia end timer: " + str(error))
+    props = dict(line.split("=", 1) for line in check.stdout.splitlines() if "=" in line)
+    if check.returncode or props.get("LoadState") != "loaded" or props.get("ActiveState") != "active":
+        fail_start("Insomnia end timer did not become active")
+    return timer_unit
+
+
+def cancel_timer(timer_unit: str | None) -> None:
+    if not timer_unit or not timer_unit.startswith("yesko-insomnia-expire-"):
+        return
+    systemctl = command_path("systemctl")
+    timer_name = timer_unit + ".timer"
+    stopped = run([systemctl, "--user", "stop", timer_name])
+    if not stopped.returncode:
+        return
+    inspected = run([systemctl, "--user", "show", timer_name,
+                     "--property=LoadState", "--property=ActiveState"])
+    if inspected.returncode:
+        raise InsomniaError("Could not confirm whether the Insomnia timer stopped")
+    props = dict(line.split("=", 1) for line in inspected.stdout.splitlines() if "=" in line)
+    if props.get("LoadState") == "not-found" or props.get("ActiveState") == "inactive":
+        return
+    detail = stopped.stdout.strip()
+    raise InsomniaError("Could not stop the Insomnia timer" + (f": {detail}" if detail else ""))
+
+
+def fail_scheduled_start(timer_unit: str, message: str) -> NoReturn:
+    try:
+        run([command_path("systemctl"), "--user", "stop", UNIT])
+        active = unit_properties().get("ActiveState") == "active"
+    except InsomniaError as error:
+        raise InsomniaError(message + "; could not verify cleanup, so the expiry timer was retained: "
+                            + str(error)) from error
+    if active:
+        raise InsomniaError(message + "; the awake session is still active, so its expiry timer was retained")
+
+    cleanup_error = None
+    try:
+        cancel_timer(timer_unit)
+    except InsomniaError as error:
+        cleanup_error = error
+    try:
+        finish_lid_stop()
+    except InsomniaError as error:
+        cleanup_error = cleanup_error or error
+    state_clear()
+    if cleanup_error:
+        message += "; cleanup warning: " + str(cleanup_error)
+    raise InsomniaError(message)
+
+
+def start(seconds: int) -> dict:
+    if seconds < 60 or seconds > MAX_SECONDS:
+        raise InsomniaError("Session duration must be from 1 minute to 7 days")
+    with session_lock():
+        return _start_locked(seconds)
+
+
+def _start_locked(seconds: int) -> dict:
+    current = _status_locked()
+    if not current["active"]:
+        finish_lid_stop()
+        if lid_state_read() is not None:
+            raise InsomniaError("Display/audio recovery is pending; recover the session before starting")
+        state_clear()
+    if current["active"]:
+        raise InsomniaError("An awake session is already running")
+    if unit_properties().get("ActiveState") == "active":
+        # A just-expired blocker may remain active until its calendar timer is
+        # dispatched. Clear that completed session before reusing its unit.
+        _end_locked()
+    started_at = time.time()
+    ends_at = started_at + seconds
+    timer_unit = timer_start(seconds, ends_at)
+    try:
+        state_write({"started_at": started_at, "ends_at": ends_at, "timer_unit": timer_unit})
+    except OSError as error:
+        try:
+            cancel_timer(timer_unit)
+        except InsomniaError as cleanup_error:
+            raise InsomniaError("Could not save Insomnia session state: " + str(error)
+                                + "; timer cleanup failed: " + str(cleanup_error)) from error
+        raise InsomniaError("Could not save Insomnia session state: " + str(error)) from error
+    script_path = str(Path(__file__).resolve())
+    prepare_command = f"{sys.executable} {script_path} prepare-lid-stop"
+    finish_command = f"{sys.executable} {script_path} finish-lid-stop"
+    try:
+        result = run([
+            command_path("systemd-run"), "--user", "--unit=" + UNIT_NAME,
+            "--description=YESKO Insomnia timed awake session",
+            "--service-type=exec", "--property=KillMode=control-group",
+            "--property=RuntimeMaxSec=" + str(MAX_SECONDS + 60),
+            "--property=ExecStop=" + prepare_command,
+            "--property=ExecStopPost=" + finish_command,
+            "--collect", "--no-block", "--",
+            command_path("systemd-inhibit"), "--what=sleep:idle:handle-lid-switch", "--who=YESKO Insomnia",
+            "--why=Timed AI work session", "--mode=block",
+            sys.executable, script_path, "lid-monitor",
+        ])
+    except InsomniaError as error:
+        fail_scheduled_start(timer_unit, "Could not start the awake session: " + str(error))
+    if result.returncode:
+        fail_scheduled_start(timer_unit,
+                             "Could not start the awake session: " + result.stdout.strip())
+    deadline = time.monotonic() + 5
+    while time.monotonic() < deadline:
+        props = unit_properties()
+        if props.get("LoadState") == "loaded" and props.get("ActiveState") == "active":
+            lid = lid_state_read()
+            if lid and lid.get("monitor_active") and not lid.get("stopping"):
+                actual = _status_locked()
+                if not actual["active"]:
+                    fail_scheduled_start(timer_unit,
+                                         "Awake session ended before the timer was ready")
+                return {**actual, "action": "start"}
+        elif props.get("LoadState") == "loaded" and props.get("ActiveState") in ("failed", "inactive"):
+            break
+        time.sleep(0.05)
+    fail_scheduled_start(timer_unit, "Awake session or lid-action monitor did not start")
+
+
+def extend(seconds: int) -> dict:
+    if seconds < 60 or seconds > MAX_SECONDS:
+        raise InsomniaError("Added time must be from 1 minute to 7 days")
+    with session_lock():
+        return _extend_locked(seconds)
+
+
+def _extend_locked(seconds: int) -> dict:
+    current = _status_locked()
+    if not current["active"]:
+        raise InsomniaError("There is no awake session to extend")
+    session = state_read() or {}
+    old_timer = str(session.get("timer_unit", ""))
+    new_end = float(current["ends_at"]) + seconds
+    if new_end - float(session.get("started_at", time.time())) > MAX_SECONDS:
+        raise InsomniaError("An awake session cannot exceed 7 days in total")
+    new_timer = timer_start(max(1, int(new_end - time.time())), new_end)
+    # Schedule the replacement before cancelling the old deadline, so the
+    # inhibitor remains covered if systemd rejects the new timer.
+    try:
+        state_write({**session, "ends_at": new_end, "timer_unit": new_timer})
+    except OSError as error:
+        try:
+            cancel_timer(new_timer)
+        except InsomniaError as cleanup_error:
+            raise InsomniaError("Could not save extension: " + str(error)
+                                + "; replacement timer cleanup failed: " + str(cleanup_error)) from error
+        raise InsomniaError("Could not save extension: " + str(error)) from error
+    timer_warning = None
+    try:
+        cancel_timer(old_timer)
+    except InsomniaError as error:
+        # A stale expiry callback checks the newly written timer generation
+        # before it can stop this session, so extension remains safe.
+        timer_warning = str(error)
+        log_lid_action("Previous timer cancellation failed after extension: " + timer_warning)
+    result = {**_status_locked(), "action": "extend"}
+    if timer_warning:
+        result["warning"] = "Previous timer could not be stopped: " + timer_warning
+    return result
+
+
+def end() -> dict:
+    with session_lock():
+        return _end_locked()
+
+
+def _end_locked() -> dict:
+    session = state_read()
+    before = unit_properties()
+    had_session = bool(session) or before.get("ActiveState") == "active"
+    timer_error = None
+    if session:
+        try:
+            cancel_timer(str(session.get("timer_unit", "")))
+        except InsomniaError as error:
+            timer_error = error
+    run([command_path("systemctl"), "--user", "stop", UNIT])
+    props = unit_properties()
+    if props.get("ActiveState") == "active":
+        raise InsomniaError("Awake inhibitor is still active")
+    finish_lid_stop()
+    if lid_state_read() is not None:
+        message = "Session ended, but display or audio restoration is still pending"
+        if timer_error:
+            message += "; its timer may still be active: " + str(timer_error)
+        raise InsomniaError(message)
+    state_clear()
+    if timer_error:
+        raise InsomniaError("Session ended, but its timer may still be active: " + str(timer_error))
+    return {"ok": True, "module": "insomnia", "action": "end", "state": "success",
+            "active": False, "output": "Awake session ended" if had_session else "No active awake session"}
+
+
+def expire(timer_unit: str) -> int:
+    if not timer_unit.startswith("yesko-insomnia-expire-"):
+        log_lid_action("Ignored an invalid session-expiry timer")
+        return 1
+    with session_lock():
+        session = state_read()
+        if not session or session.get("timer_unit") != timer_unit:
+            log_lid_action("Ignored stale session-expiry timer " + timer_unit)
+            return 0
+        try:
+            stopped = run([command_path("systemctl"), "--user", "stop", UNIT])
+            active = unit_properties().get("ActiveState") == "active"
+        except InsomniaError as error:
+            log_lid_action("Session expiry could not stop the awake session: " + str(error))
+            return 1
+        if active:
+            detail = stopped.stdout.strip()
+            log_lid_action("Session expiry could not stop the awake session"
+                           + (f": {detail}" if detail else ""))
+            return 1
+        state_clear()
+        finish_lid_stop()
+        return 0
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(prog="insomniactl")
+    commands = parser.add_subparsers(dest="command", required=True)
+    commands.add_parser("status")
+    start_parser = commands.add_parser("start")
+    start_parser.add_argument("--seconds", required=True, type=int)
+    extend_parser = commands.add_parser("extend")
+    extend_parser.add_argument("--seconds", required=True, type=int)
+    commands.add_parser("end")
+    commands.add_parser("recover")
+    commands.add_parser("lid-monitor", help=argparse.SUPPRESS)
+    commands.add_parser("prepare-lid-stop", help=argparse.SUPPRESS)
+    commands.add_parser("finish-lid-stop", help=argparse.SUPPRESS)
+    expire_parser = commands.add_parser("expire", help=argparse.SUPPRESS)
+    expire_parser.add_argument("--timer-unit", required=True)
+    args = parser.parse_args()
+    if args.command == "lid-monitor":
+        return lid_monitor()
+    if args.command == "prepare-lid-stop":
+        return prepare_lid_stop()
+    if args.command == "finish-lid-stop":
+        return finish_lid_stop()
+    try:
+        if args.command == "expire":
+            return expire(args.timer_unit)
+        result = status() if args.command == "status" else start(args.seconds) if args.command == "start" else extend(args.seconds) if args.command == "extend" else end()
+        print(json.dumps(result, ensure_ascii=False, separators=(",", ":")))
+        return 0
+    except InsomniaError as error:
+        print(json.dumps({"ok": False, "module": "insomnia", "action": args.command,
+                          "state": "error", "error": str(error)}, ensure_ascii=False, separators=(",", ":")))
+        return 1
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

@@ -16,7 +16,6 @@ YESKO-CONTROL-CENTER/
 ├── 03-HOTKEY-TO-TEXT/         text hotkey backend and generated bindings
 ├── 04-TOUCHPAD-GESTURES/      configurable stationary four-finger tap
 ├── 06-BATTERY-CONTROL/        battery limit and auto-switch backend
-├── 07-WALLPAPER-CONTROL/      wallpaper patch and restore backend
 ├── 08-CALCULATOR/             native keyboard Calculator app and source
 ├── 09-MACRO-RECORDER/         timed keyboard, click, and touchpad-action macros
 ├── 10-YESKO-BROWSER/          browser userscripts for copy, download, and export

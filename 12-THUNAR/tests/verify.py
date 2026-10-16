@@ -47,7 +47,7 @@ assert 'folder: "12-THUNAR"' in catalog
 
 registry = registry_path.read_text()
 assert 'featureKey: "thunar"' in registry
-assert registry.index('featureKey: "wallpaper-control"') < registry.index('featureKey: "thunar"')
+assert 'featureKey: "wallpaper-control"' not in registry
 assert registry.index('featureKey: "thunar"') < registry.index('featureKey: "power"')
 
 print("PASS: 12-THUNAR")

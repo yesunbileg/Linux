@@ -16,10 +16,10 @@ import time
 from pathlib import Path, PurePosixPath
 from typing import Any, Iterator
 
-from .config import auth_broker_path, command_path, integration_path, load_manifest, project_root, workspace_root
-from .core import integration_check
+from .config import STOCK_WALLPAPER_FILES, auth_broker_path, command_path, integration_path, load_manifest, project_root, workspace_root
+from .core import integration_check, _package_versions
 from .errors import ControlError
-from .process import atomic_write_text, redact, utc_now
+from .process import atomic_write_text, redact, utc_now, atomic_json, resource_lock
 
 
 IMPORT_BLOCK = '// YESKO_CONTROL_CENTER_IMPORT_BEGIN\nimport "modules/yesko"\n// YESKO_CONTROL_CENTER_IMPORT_END'
@@ -33,23 +33,6 @@ hl.bind("XF86Calculator", hl.dsp.global("caelestia:yesko"))
 hl.bind("SUPER + XF86Calculator", hl.dsp.exec_cmd("~/.local/bin/yesko-win-calc"))
 -- YESKO_CONTROL_CENTER_END'''
 LEGACY_CALCULATOR_BIND = 'hl.bind("XF86Calculator", hl.dsp.exec_cmd("~/.local/bin/yesko-win-calc"))'
-STOCK_MEDIA_FILES = (
-    "modules/dashboard/Media.qml",
-    "modules/dashboard/media/LyricsAndSelector.qml",
-    "modules/dashboard/media/LyricList.qml",
-    "modules/drawers/Interactions.qml",
-    "modules/drawers/Panels.qml",
-    "modules/drawers/Regions.qml",
-)
-LEGACY_LYRICS_FILES = (
-    "services/FloatingLyrics.qml",
-    "services/LocalLyrics.qml",
-    "modules/dashboard/FloatingLyricsPanel.qml",
-    "modules/dashboard/FloatingLyricsDragProxy.qml",
-    "modules/dashboard/media/LyricsLibraryMenu.qml",
-)
-
-
 def _replace_block(text: str, block: str, begin: str, end: str) -> str:
     start = text.find(begin)
     if start >= 0:
@@ -116,6 +99,10 @@ def _remove_legacy_calculator_bind(path: Path) -> None:
 def _install_overlay(source: Path, target: Path) -> None:
     if not (source / "YeskoIntegration.qml").is_file():
         raise ControlError(f"YESKO QML source is incomplete: {source}")
+    _swap_directory(source, target)
+
+
+def _swap_directory(source: Path, target: Path) -> None:
     if target.is_symlink() or (target.exists() and not target.is_dir()):
         raise ControlError(f"YESKO QML target must be a managed directory: {target}")
     target.parent.mkdir(parents=True, exist_ok=True)
@@ -172,6 +159,13 @@ def _preflight_root(shell_root: Path, *, qml_source: Path | None = None) -> dict
         "shell_patch": _shell_patch_compatible(shell_root / "shell.qml"),
         **required,
     }
+    version = _package_versions().get("caelestia-shell", "")
+    minimum = manifest["caelestia"]["minimum_shell"]
+    import re
+    version_parts = re.match(r"(\d+)\.(\d+)\.(\d+)", version)
+    minimum_parts = re.match(r"(\d+)\.(\d+)\.(\d+)", minimum)
+    checks["minimum_shell_version"] = bool(version_parts and minimum_parts and
+        tuple(map(int, version_parts.groups())) >= tuple(map(int, minimum_parts.groups())))
     ok = all(checks.values())
     return {
         "ok": ok,
@@ -194,38 +188,6 @@ def prepare_shell_tree(shell_root: Path, *, qml_source: Path | None = None) -> d
     _install_overlay(source, shell_root / "modules" / "yesko")
     _patch_shell(shell_root / "shell.qml")
     return _preflight_root(shell_root, qml_source=source)
-
-
-def _restore_stock_media_lyrics(manifest: dict[str, Any], local_root: Path) -> dict[str, Any]:
-    """Remove the old Caelestia Lyrics patch while keeping YESKO's controls."""
-    configured = manifest.get("caelestia", {}).get("stock_root", "/etc/xdg/quickshell/caelestia")
-    stock_root = Path(os.path.expanduser(str(configured))).resolve()
-    restored: list[str] = []
-    removed: list[str] = []
-    if not stock_root.is_dir() or stock_root == local_root.resolve():
-        return {"stock_available": stock_root.is_dir(), "restored": restored, "removed": removed}
-    for relative in STOCK_MEDIA_FILES:
-        source = stock_root / relative
-        target = local_root / relative
-        if not source.is_file():
-            continue
-        target.parent.mkdir(parents=True, exist_ok=True)
-        temporary = Path(tempfile.mkstemp(prefix=f".{target.name}.", dir=target.parent)[1])
-        try:
-            shutil.copy2(source, temporary)
-            os.replace(temporary, target)
-            restored.append(relative)
-        finally:
-            temporary.unlink(missing_ok=True)
-    for relative in LEGACY_LYRICS_FILES:
-        target = local_root / relative
-        if target.is_dir():
-            shutil.rmtree(target)
-            removed.append(relative)
-        elif target.exists():
-            target.unlink()
-            removed.append(relative)
-    return {"stock_available": True, "restored": restored, "removed": removed}
 
 
 def _compiler_define(name: str, path: str) -> str:
@@ -309,45 +271,109 @@ def _validate_link_target(path: Path, target: Path, label: str) -> None:
         raise ControlError(f"{label} path exists and is not managed by YESKO: {path}")
 
 
+def _stock_root() -> Path:
+    return Path(os.path.expanduser(load_manifest()["caelestia"]["stock_root"]))
+
+
+def stock_preflight() -> dict[str, Any]:
+    return _preflight_root(_stock_root())
+
+
+def _restore_stock_wallpapers(local_root: Path) -> None:
+    stock = _stock_root()
+    if stock.resolve() == local_root.resolve():
+        raise ControlError("stock Caelestia must never be modified")
+    for relative in STOCK_WALLPAPER_FILES:
+        source = stock / relative
+        if not source.is_file():
+            raise ControlError(f"stock wallpaper component missing: {relative}")
+        target = local_root / relative
+        target.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(source, target)
+
+
+@contextmanager
+def _preserve_targets(paths: list[Path]):
+    with tempfile.TemporaryDirectory(prefix="yesko-reapply-") as raw:
+        backup = Path(raw)
+        saved = []
+        for index, target in enumerate(paths):
+            present = target.exists() or target.is_symlink()
+            archived = backup / str(index)
+            if present:
+                if target.is_dir() and not target.is_symlink():
+                    shutil.copytree(target, archived, symlinks=True)
+                else:
+                    shutil.copy2(target, archived, follow_symlinks=False)
+            saved.append((target, archived, present))
+        try:
+            yield
+        except BaseException:
+            for target, archived, present in reversed(saved):
+                _remove_target(target)
+                if present:
+                    target.parent.mkdir(parents=True, exist_ok=True)
+                    if archived.is_dir() and not archived.is_symlink():
+                        shutil.copytree(archived, target, symlinks=True)
+                    else:
+                        shutil.copy2(archived, target, follow_symlinks=False)
+                    if _fingerprint(target) != _fingerprint(archived):
+                        raise ControlError(f"reapply recovery verification failed: {target}")
+            raise
+
+
 def reapply() -> dict[str, Any]:
-    manifest = load_manifest()
-    shell = Path(os.path.expanduser(manifest["integration"]["shell"]))
-    hypr = Path(os.path.expanduser(manifest["integration"]["hyprland"]))
-    hypr_lua = Path(os.path.expanduser(manifest["integration"]["hyprland_lua"]))
-    hypr_user_lua = Path(os.path.expanduser(manifest["integration"]["hyprland_user_lua"]))
-    launcher = integration_path("launcher")
-    project_link = integration_path("project_link")
-    _validate_link_target(launcher, project_root() / "bin" / "yesko-control", "launcher")
-    _validate_link_target(project_link, workspace_root(), "project link")
-    check = preflight()
-    if not check["ok"]:
-        raise ControlError(f"current shell is incompatible: {check['checks']}")
-    # Validate and build the native dependency before touching live desktop
-    # configuration. A compiler/dependency failure therefore leaves QML and
-    # keybind files unchanged.
-    broker = _compile_broker()
-    stock_media = _restore_stock_media_lyrics(manifest, shell.parent)
-    prepared = prepare_shell_tree(shell.parent)
-    _patch_hypr(hypr)
-    _patch_hypr_lua(hypr_lua)
-    _remove_legacy_calculator_bind(hypr_user_lua)
-    _secure_local_data()
-    _install_link(launcher, project_root() / "bin" / "yesko-control", "launcher")
-    _install_link(project_link, workspace_root(), "project link")
-    result = integration_check()
-    if not result["ok"]:
-        raise ControlError(f"integration verification failed: {result['checks']}")
-    return {
-        "ok": True,
-        "module": "updates",
-        "action": "reapply",
-        "state": "success",
-        "compatibility": result,
-        "shell_preflight": prepared,
-        "auth_broker": str(broker),
-        "stock_media": stock_media,
-        "updated_at": utc_now(),
-    }
+    with resource_lock("desktop-integration"):
+        manifest = load_manifest()
+        shell = integration_path("shell")
+        hypr = integration_path("hyprland")
+        hypr_lua = integration_path("hyprland_lua")
+        hypr_user_lua = integration_path("hyprland_user_lua")
+        launcher, project_link = integration_path("launcher"), integration_path("project_link")
+        _validate_link_target(launcher, project_root() / "bin/yesko-control", "launcher")
+        _validate_link_target(project_link, workspace_root(), "project link")
+        check = preflight()
+        if not check["ok"]:
+            raise ControlError(f"current shell is incompatible: {check['checks']}")
+        if shell.parent.resolve() == _stock_root().resolve():
+            raise ControlError("stock Caelestia must never be modified")
+        targets = [shell.parent, hypr, hypr_lua, hypr_user_lua, launcher, project_link, auth_broker_path()]
+        with _preserve_targets(targets):
+            broker = _compile_broker()
+            with tempfile.TemporaryDirectory(prefix="yesko-shell-stage-") as raw:
+                staged = Path(raw) / "caelestia"
+                shutil.copytree(shell.parent, staged, symlinks=True)
+                _restore_stock_wallpapers(staged)
+                prepared = prepare_shell_tree(staged)
+                _swap_directory(staged, shell.parent)
+            _patch_hypr(hypr)
+            _patch_hypr_lua(hypr_lua)
+            _remove_legacy_calculator_bind(hypr_user_lua)
+            _secure_local_data()
+            _install_link(launcher, project_root() / "bin/yesko-control", "launcher")
+            _install_link(project_link, workspace_root(), "project link")
+            result = integration_check()
+            if not result["ok"]:
+                raise ControlError(f"integration verification failed: {result['checks']}")
+        return {"ok": True, "module": "updates", "action": "reapply", "state": "success",
+                "compatibility": result, "shell_preflight": prepared, "auth_broker": str(broker),
+                "wallpaper_owner": "stock-caelestia", "updated_at": utc_now()}
+
+
+def rebuild_shell() -> dict[str, Any]:
+    with resource_lock("desktop-integration"):
+        check = stock_preflight()
+        if not check["ok"]:
+            raise ControlError("installed stock Caelestia is incompatible")
+        target = integration_path("shell").parent
+        if target.resolve() == _stock_root().resolve():
+            raise ControlError("stock Caelestia must never be modified")
+        with tempfile.TemporaryDirectory(prefix="yesko-stock-stage-") as raw:
+            staged = Path(raw) / "caelestia"
+            shutil.copytree(_stock_root(), staged, symlinks=True)
+            prepare_shell_tree(staged)
+            _swap_directory(staged, target)
+        return {"ok": True, "wallpaper_owner": "stock-caelestia"}
 
 
 def preflight() -> dict[str, Any]:
@@ -384,10 +410,10 @@ def _snapshot_member(source: Path) -> str:
 def _snapshot_records_are_complete(source: Path, metadata: dict[str, Any]) -> bool:
     records = metadata.get("paths")
     schema = metadata.get("schema")
-    if schema not in {1, 2, 3} or not isinstance(records, list):
+    if schema not in {1, 2, 3, 4} or not isinstance(records, list):
         return False
 
-    if schema == 3:
+    if schema in {3, 4}:
         payload = source / "payload.tar.gz"
         if not payload.is_file():
             return False
@@ -414,7 +440,17 @@ def _snapshot_records_are_complete(source: Path, metadata: dict[str, Any]) -> bo
     return True
 
 
+def _file_sha256(path: Path) -> str:
+    with path.open("rb") as handle:
+        return hashlib.file_digest(handle, "sha256").hexdigest()
+
+
 def create_snapshot() -> Path:
+    with resource_lock("desktop-integration"):
+        return _create_snapshot_locked()
+
+
+def _create_snapshot_locked() -> Path:
     stamp = time.strftime("%Y%m%d-%H%M%S")
     destination = _snapshot_root() / stamp
     suffix = 0
@@ -433,9 +469,9 @@ def create_snapshot() -> Path:
     sources: list[Path] = []
     for raw in configured:
         expanded = Path(os.path.expanduser(raw))
-        source = (project_root() / expanded if not expanded.is_absolute() else expanded).resolve()
+        source = Path(os.path.abspath(project_root() / expanded if not expanded.is_absolute() else expanded))
         present = source.exists() or source.is_symlink()
-        record = {"source": str(source), "present": present}
+        record = {"source": str(source), "present": present, "fingerprint": _fingerprint(source)}
         copied.append(record)
 
         try:
@@ -469,7 +505,8 @@ def create_snapshot() -> Path:
 
     size_bytes = payload.stat().st_size
     metadata = {
-        "schema": 3,
+        "schema": 4,
+        "payload_sha256": _file_sha256(payload),
         "created_at": utc_now(),
         "paths": copied,
         "categories": categories,
@@ -489,6 +526,16 @@ def _read_snapshot(path: Path) -> dict[str, Any]:
         raise ControlError(f"snapshot metadata is invalid: {error}") from error
     if not _snapshot_records_are_complete(path, metadata):
         raise ControlError("snapshot is incomplete or uses an unsupported schema")
+    configured = os.environ.get("YESKO_SNAPSHOT_PATHS_JSON")
+    paths = json.loads(configured) if configured else load_manifest()["snapshot"]["paths"]
+    allowed = {str(Path(os.path.abspath(Path(raw).expanduser() if Path(raw).expanduser().is_absolute()
+               else project_root() / Path(raw).expanduser()))) for raw in paths}
+    targets = [record["source"] for record in metadata["paths"]]
+    if any(target not in allowed for target in targets) or len(set(targets)) != len(targets):
+        raise ControlError("snapshot contains targets outside the configured restore scope")
+    if metadata.get("schema") == 4:
+        if _file_sha256(path / "payload.tar.gz") != metadata.get("payload_sha256"):
+            raise ControlError("snapshot payload checksum mismatch")
     return metadata
 
 
@@ -536,7 +583,7 @@ def _fingerprint(path: Path) -> str:
                 digest.update(block)
         return digest.hexdigest()
     digest.update(b"dir:")
-    for child in sorted(path.rglob("*")):
+    for child in sorted(path.iterdir()):
         relative = child.relative_to(path).as_posix().encode()
         digest.update(relative)
         digest.update(_fingerprint(child).encode())
@@ -545,7 +592,7 @@ def _fingerprint(path: Path) -> str:
 
 @contextmanager
 def _snapshot_files(source: Path, metadata: dict[str, Any]):
-    if metadata.get("schema") != 3:
+    if metadata.get("schema") not in {3, 4}:
         yield source / "files"
         return
 
@@ -553,61 +600,134 @@ def _snapshot_files(source: Path, metadata: dict[str, Any]):
     temporary = Path(tempfile.mkdtemp(prefix="yesko-snapshot-extract-"))
     try:
         with tarfile.open(payload, "r:gz") as archive:
-            for member in archive.getmembers():
-                member_path = PurePosixPath(member.name)
-                if (
-                    member_path.is_absolute()
-                    or ".." in member_path.parts
-                    or not member_path.parts
-                    or member_path.parts[0] != "files"
-                ):
+            members = archive.getmembers()
+            names = set()
+            links = {m.name.rstrip("/") for m in members if m.issym()}
+            if len(members) > 100000 or sum(m.size for m in members) > 2 * 1024**3:
+                raise ControlError("snapshot exceeds extraction limits")
+            for member in members:
+                path = PurePosixPath(member.name)
+                if (path.is_absolute() or ".." in path.parts or not path.parts or path.parts[0] != "files"
+                        or member.name in names or not (member.isdir() or member.isreg() or member.issym() or member.islnk())
+                        or any(parent.as_posix() in links for parent in path.parents)):
                     raise ControlError(f"snapshot payload contains an unsafe member: {member.name}")
-            archive.extractall(temporary, filter="fully_trusted")
+                names.add(member.name)
+            # Extract file data before creating any symlink. Legitimate absolute
+            # symlinks remain inert entries; they can never redirect extraction.
+            for member in members:
+                target = temporary / member.name
+                if member.isdir():
+                    target.mkdir(parents=True, exist_ok=True)
+                elif member.isreg():
+                    target.parent.mkdir(parents=True, exist_ok=True)
+                    with archive.extractfile(member) as source_file, target.open("xb") as output:
+                        shutil.copyfileobj(source_file, output, 1024 * 1024)
+                    target.chmod(member.mode & 0o777)
+            for member in members:
+                target = temporary / member.name
+                if member.islnk():
+                    link = PurePosixPath(member.linkname)
+                    if link.is_absolute() or ".." in link.parts or member.linkname not in names:
+                        raise ControlError("snapshot contains an unsafe hard link")
+                    origin = temporary / member.linkname
+                    if not origin.is_file() or origin.is_symlink():
+                        raise ControlError("snapshot hard link must refer to a regular file")
+                    target.parent.mkdir(parents=True, exist_ok=True)
+                    os.link(origin, target)
+            for member in members:
+                if member.issym():
+                    target = temporary / member.name
+                    target.parent.mkdir(parents=True, exist_ok=True)
+                    target.symlink_to(member.linkname)
+            for member in reversed(members):
+                if member.isdir():
+                    (temporary / member.name).chmod(member.mode & 0o777)
         yield temporary / "files"
     finally:
         shutil.rmtree(temporary, ignore_errors=True)
 
 
-def _restore_snapshot_contents(
-    source: Path,
-    metadata: dict[str, Any],
-    files_root: Path | None = None,
-) -> list[str]:
-    """Restore every record using staged siblings, then atomically replace targets."""
+def _restore_journal() -> Path:
+    state = Path(os.environ.get("XDG_STATE_HOME", Path.home() / ".local/state"))
+    return state / "yesko-control/restore-journal.json"
+
+
+def _recover_restore_journal() -> None:
+    journal = _restore_journal()
+    if not journal.exists():
+        return
+    payload = json.loads(journal.read_text())
+    records = payload["records"]
+    configured = os.environ.get("YESKO_SNAPSHOT_PATHS_JSON")
+    raw_paths = json.loads(configured) if configured else load_manifest()["snapshot"]["paths"]
+    allowed = {str(Path(os.path.abspath(Path(raw).expanduser() if Path(raw).expanduser().is_absolute()
+        else project_root() / Path(raw).expanduser()))) for raw in raw_paths}
+    for record in records:
+        target, directory = Path(record["target"]), Path(record["directory"])
+        if str(target) not in allowed or directory.parent != target.parent or not directory.name.startswith(f".yesko-restore-{target.name}-") or directory.is_symlink():
+            raise ControlError("restore recovery journal is outside the configured scope")
+    for record in reversed(records):
+        target, directory = Path(record["target"]), Path(record["directory"])
+        previous = directory / "previous"
+        if payload.get("committed") is not True:
+            if previous.exists() or previous.is_symlink():
+                _remove_target(target)
+                os.replace(previous, target)
+            elif not record["existed"]:
+                _remove_target(target)
+        shutil.rmtree(directory, ignore_errors=True)
+    journal.unlink()
+
+
+def _restore_snapshot_contents(source: Path, metadata: dict[str, Any], files_root: Path | None = None) -> list[str]:
+    """Stage every record, swap reversibly, and recover failures before returning."""
     archived_root = files_root if files_root is not None else source / "files"
-    restored: list[str] = []
-    staged: list[tuple[Path | None, Path, bool]] = []
+    staged = []
+    journal = _restore_journal()
+    journal_written = False
     try:
         for record in metadata["paths"]:
             target = Path(record["source"])
             archived = archived_root / str(target).lstrip("/")
+            if record.get("present") and not (archived.exists() or archived.is_symlink()):
+                raise ControlError(f"snapshot archive is missing {target}")
+            if metadata.get("schema") == 4 and _fingerprint(archived) != record.get("fingerprint"):
+                raise ControlError(f"snapshot content checksum mismatch: {target}")
+            target.parent.mkdir(parents=True, exist_ok=True)
+            directory = Path(tempfile.mkdtemp(prefix=f".yesko-restore-{target.name}-", dir=target.parent))
+            staged.append((directory, target, bool(record.get("present")), target.exists() or target.is_symlink()))
             if record.get("present"):
-                if not archived.exists() and not archived.is_symlink():
-                    raise ControlError(f"snapshot archive is missing {target}")
-                target.parent.mkdir(parents=True, exist_ok=True)
-                temporary = Path(
-                    tempfile.mkdtemp(prefix=f".yesko-restore-{target.name}-", dir=target.parent)
-                )
-                staged_path = temporary / target.name
                 if archived.is_dir() and not archived.is_symlink():
-                    shutil.copytree(archived, staged_path, symlinks=True)
+                    shutil.copytree(archived, directory / "new", symlinks=True)
                 else:
-                    shutil.copy2(archived, staged_path, follow_symlinks=False)
-                staged.append((temporary, target, True))
-            else:
-                staged.append((None, target, False))
-
-        for temporary, target, present in staged:
-            _remove_target(target)
-            if present:
-                os.replace(temporary / target.name, target)
-                shutil.rmtree(temporary, ignore_errors=True)
-            restored.append(str(target))
-        return restored
+                    shutil.copy2(archived, directory / "new", follow_symlinks=False)
+        journal_data = {"committed": False, "records": [
+            {"directory": str(directory), "target": str(target), "existed": existed}
+            for directory, target, _, existed in staged]}
+        atomic_json(journal, journal_data)
+        journal_written = True
+        committed = []
+        try:
+            for directory, target, present, existed in staged:
+                if existed:
+                    os.replace(target, directory / "previous")
+                committed.append((directory, target, present, existed))
+                if present:
+                    os.replace(directory / "new", target)
+        except BaseException:
+            for directory, target, present, existed in reversed(committed):
+                _remove_target(target)
+                if existed:
+                    os.replace(directory / "previous", target)
+            journal.unlink(missing_ok=True)
+            raise
+        atomic_json(journal, {**journal_data, "committed": True})
+        journal.unlink(missing_ok=True)
+        return [str(target) for _, target, _, _ in staged]
     finally:
-        for temporary, _, _ in staged:
-            if temporary is not None:
-                shutil.rmtree(temporary, ignore_errors=True)
+        if not journal_written or not journal.exists():
+            for directory, _, _, _ in staged:
+                shutil.rmtree(directory, ignore_errors=True)
 
 
 def _verify_snapshot_contents(
@@ -628,8 +748,14 @@ def _verify_snapshot_contents(
 
 
 def rollback(snapshot: str | None = None) -> dict[str, Any]:
+    with resource_lock("desktop-integration"):
+        return _rollback_locked(snapshot)
+
+
+def _rollback_locked(snapshot: str | None = None) -> dict[str, Any]:
     source = _resolve_snapshot(snapshot)
     metadata = _read_snapshot(source)
+    _recover_restore_journal()
 
     # Preserve the exact current state before replacing any target. If this fails,
     # rollback aborts without changing the system.
@@ -642,9 +768,12 @@ def rollback(snapshot: str | None = None) -> dict[str, Any]:
                 raise ControlError("restored files did not match the selected snapshot")
     except Exception as error:
         try:
+            _recover_restore_journal()
             safety_metadata = _read_snapshot(safety_snapshot)
             with _snapshot_files(safety_snapshot, safety_metadata) as files_root:
                 _restore_snapshot_contents(safety_snapshot, safety_metadata, files_root)
+                if not _verify_snapshot_contents(safety_snapshot, safety_metadata, files_root):
+                    raise ControlError("safety recovery verification failed")
         except Exception as recovery_error:
             raise ControlError(f"rollback failed and safety recovery also failed: {error}; {recovery_error}") from error
         raise ControlError(f"rollback failed; safety snapshot restored: {error}") from error
@@ -683,32 +812,12 @@ def _authenticate_update() -> None:
         raise ControlError(redact(result.stderr.strip()) or "authentication failed")
 
 
-def _wallpaper_step(action: str, *, no_restart: bool = False) -> dict[str, Any]:
-    command = [command_path("wallpaper"), action]
-    environment = os.environ.copy()
-    if no_restart:
-        environment["YESKO_NO_RESTART"] = "1"
-    try:
-        result = subprocess.run(
-            command,
-            stdin=subprocess.DEVNULL,
-            stdout=subprocess.PIPE,
-            stderr=subprocess.STDOUT,
-            text=True,
-            check=False,
-            timeout=180,
-            env=environment,
-        )
-    except (OSError, subprocess.TimeoutExpired) as error:
-        return {"ok": False, "output": redact(str(error)), "exit_code": None}
-    return {
-        "ok": result.returncode == 0,
-        "output": redact(result.stdout.strip()),
-        "exit_code": result.returncode,
-    }
-
-
 def run_update(*, auth_stdin: bool) -> Iterator[dict[str, Any]]:
+    with resource_lock("desktop-integration"):
+        yield from _run_update_locked(auth_stdin=auth_stdin)
+
+
+def _run_update_locked(*, auth_stdin: bool) -> Iterator[dict[str, Any]]:
     if not auth_stdin and os.environ.get("YESKO_SKIP_AUTH") != "1":
         raise ControlError("update requires --auth-stdin")
     _authenticate_update()
@@ -732,7 +841,7 @@ def run_update(*, auth_stdin: bool) -> Iterator[dict[str, Any]]:
         signal.signal(number, cancel)
     try:
         with process.stdout:
-            for line in process.stdout:
+            for line in iter(lambda: process.stdout.readline(8193), ""):
                 line = redact(line.rstrip())
                 if line:
                     yield {"ok": True, "event": "progress", "stage": "update", "state": "loading", "message": line}
@@ -759,7 +868,7 @@ def run_update(*, auth_stdin: bool) -> Iterator[dict[str, Any]]:
         yield {"ok": False, "event": "finished", "stage": "update", "state": "error", "exit_code": code, "rollback_available": True, "snapshot": str(snapshot)}
         return
 
-    rebuild_check = _wallpaper_step("--check")
+    rebuild_check = stock_preflight()
     if not rebuild_check["ok"]:
         yield {
             "ok": False,
@@ -775,11 +884,15 @@ def run_update(*, auth_stdin: bool) -> Iterator[dict[str, Any]]:
         "ok": True,
         "event": "progress",
         "stage": "stock-to-local-rebuild-check",
+        "critical": True, "cancellable": False,
         "state": "success",
         "detail": rebuild_check,
     }
 
-    rebuilt = _wallpaper_step("--apply", no_restart=True)
+    try:
+        rebuilt = rebuild_shell()
+    except (OSError, ControlError) as error:
+        rebuilt = {"ok": False, "error": str(error)}
     if not rebuilt["ok"]:
         yield {
             "ok": False,

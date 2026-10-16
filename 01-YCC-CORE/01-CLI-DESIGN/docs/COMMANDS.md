@@ -10,15 +10,8 @@ dnsctl status                 # DNS policy status
 bat status                    # battery policy status
 ```
 
-Wallpaper compatibility and rollback:
+Wallpaper selection and playback use stock Caelestia.
 
-```bash
-caelestia-reapply-wallpaper-loop --status
-caelestia-reapply-wallpaper-loop --check
-caelestia-reapply-wallpaper-loop --apply
-caelestia-reapply-wallpaper-loop --show-backups
-caelestia-reapply-wallpaper-loop --restore
-```
 
 Normal hotkey, IPC and diagnostic commands are one-shot and leave no idle
 process. Only explicitly enabled system services/timers remain resident.

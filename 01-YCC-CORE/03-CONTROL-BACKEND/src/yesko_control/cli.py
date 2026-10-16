@@ -7,6 +7,7 @@ import json
 import sys
 from typing import Any
 
+from .config import STATUS_MODULES
 from .core import action, normalize_ui_payload, snapshot, status, stream_task
 from .errors import ControlError
 from .update import create_snapshot, preflight, reapply, rollback, run_update
@@ -35,7 +36,7 @@ def parser() -> argparse.ArgumentParser:
     snap.add_argument("--json", action="store_true", required=True)
     snap.add_argument("--request-id", type=int)
     stat = commands.add_parser("status")
-    stat.add_argument("module", choices=("hotkeys", "macros", "phone", "touchpad", "battery", "network", "updates", "tools", "health"))
+    stat.add_argument("module", choices=STATUS_MODULES)
     stat.add_argument("--json", action="store_true", required=True)
     stat.add_argument("--request-id", type=int)
     act = commands.add_parser("action")

@@ -55,8 +55,9 @@ def validate() -> dict[str, object]:
             elif module.startswith(EXTERNAL_PREFIXES):
                 external.add(module)
             elif module.startswith(".") or module.startswith('"'):
-                # String imports are uncommon here; Qt runtime resolves them. Keep visible.
-                warnings.append(f"{path.relative_to(ROOT)}:{line_no}: unverified string/relative import {module}")
+                target = path.parent / module.strip('"')
+                if not target.is_file() or target.suffix != ".js":
+                    errors.append(f"{path.relative_to(ROOT)}:{line_no}: missing local JavaScript import {module}")
             else:
                 external.add(module)
 
@@ -97,7 +98,7 @@ def validate() -> dict[str, object]:
         page_registry_text = page_registry.read_text(encoding="utf-8").split("readonly property list<var> commands", 1)[0]
         labels = re.findall(r'label\s*:\s*"([^"]+)"', page_registry_text)
         expected_labels = [
-            "Input", "Macros", "Phone", "Browser Scripts", "Anime English", "Others",
+            "Input", "Macros", "Phone", "Insomnia", "Browser Scripts", "Anime English", "Others",
         ]
         if labels != expected_labels:
             errors.append(f"PageRegistry labels/order mismatch: {labels}")

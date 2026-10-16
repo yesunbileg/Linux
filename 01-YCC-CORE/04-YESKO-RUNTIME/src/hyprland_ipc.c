@@ -540,6 +540,9 @@ static int action_mapping(
         *mapping = (ActionMapping){.mods = "", .key = "Return", .terminal_aware = false};
     } else if (strcmp(action, "copy") == 0) {
         *mapping = (ActionMapping){.mods = "CTRL", .key = "C", .terminal_aware = true};
+    } else if (strcmp(action, "paste-image") == 0) {
+        /* Image-aware terminal applications read binary clipboard data themselves. */
+        *mapping = (ActionMapping){.mods = "CTRL", .key = "V", .terminal_aware = false};
     } else if (strcmp(action, "paste") == 0) {
         *mapping = (ActionMapping){.mods = "CTRL", .key = "V", .terminal_aware = true};
     } else {

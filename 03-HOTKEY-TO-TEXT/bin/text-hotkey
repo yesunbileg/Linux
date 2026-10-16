@@ -24,7 +24,7 @@ source "$SESSION_HELPER"
 
 key_id="${1:-}"
 if [[ "${key_id}" == "--self-test" ]]; then
-    for dependency in cliphist hyprctl jq pgrep wl-copy wl-paste; do
+    for dependency in cliphist file hyprctl jq pgrep wl-copy wl-paste; do
         command -v "${dependency}" >/dev/null 2>&1 || {
             printf 'text-hotkey: required command not found: %s\n' "${dependency}" >&2
             exit 1
@@ -52,16 +52,18 @@ if ! yesko_load_hyprland_environment "text-hotkey"; then
 fi
 
 history_slot=""
-if [[ "${key_id}" =~ ^history-([1-9])$ ]]; then
+if [[ "${key_id}" =~ ^history-([1-9]|10)$ ]]; then
     history_slot="${BASH_REMATCH[1]}"
-elif [[ ! "${key_id}" =~ ^alt-([a-z]|f([1-9]|1[0-2]))$ ]]; then
+elif [[ ! "${key_id}" =~ ^alt-(caps-)?[a-z]$ ]]; then
     exit 64
 fi
 readonly snippet="${SNIPPET_DIR}/${key_id}.txt"
 
+paste_action="paste"
+
 paste_active_window() {
     local dispatch_result
-    if dispatch_result="$("$IPC_HELPER" action paste 2>&1)"; then
+    if dispatch_result="$("$IPC_HELPER" action "${paste_action}" 2>&1)"; then
         return 0
     fi
 
@@ -238,6 +240,11 @@ if [[ -n "${history_slot}" ]]; then
     if [[ ! -s "${HISTORY_FILE}" ]]; then
         printf 'text-hotkey: clipboard history slot %s could not be decoded.\n' "${history_slot}" >&2
         exit 67
+    fi
+    selected_mime="$(file --brief --mime-type -- "${HISTORY_FILE}")"
+    if [[ "${selected_mime}" == image/* ]]; then
+        # Send the application's image-paste key, bypassing terminal text paste.
+        paste_action="paste-image"
     fi
     # wl-copy infers whether the decoded payload is text or an image.
     if ! start_clipboard_offer "${HISTORY_FILE}"; then

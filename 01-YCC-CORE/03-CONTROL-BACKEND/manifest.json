@@ -29,13 +29,13 @@
     "hotkey_module": "../../03-HOTKEY-TO-TEXT/lib/yesko/hotkey.py",
     "battery": "../../06-BATTERY-CONTROL/bin/bat",
     "dns": "../05-SYSTEM-DOCTOR/06-DNS-NETWORK-CONTROL/bin/dnsctl",
-    "wallpaper": "../../07-WALLPAPER-CONTROL/bin/caelestia-reapply-wallpaper-loop",
     "doctor": "../05-SYSTEM-DOCTOR/bin/doc",
     "screen_to_text": "../../02-SCREEN-TO-TEXT/bin/screen-to-text",
     "four_finger_tap": "../../04-TOUCHPAD-GESTURES/bin/four-finger-tap-control",
     "macro_recorder": "../../09-MACRO-RECORDER/bin/yesko-macro",
     "anime_learning": "../../11-ANIME-ENGLISH/bin/anime-learning",
     "phone_control": "../../13-TERMINA-HOTKEYS/bin/phone-control",
+    "insomnia_control": "../../15-INSOMNIA/bin/insomniactl",
     "y_editor_control": "../../14-Y-EDITOR/bin/y-editor-control"
   },
   "snapshot": {

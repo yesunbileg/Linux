@@ -19,11 +19,11 @@ required_feature_children = (
     "03-HOTKEY-TO-TEXT",
     "04-TOUCHPAD-GESTURES",
     "06-BATTERY-CONTROL",
-    "07-WALLPAPER-CONTROL",
     "08-CALCULATOR",
     "09-MACRO-RECORDER",
     "13-TERMINA-HOTKEYS",
     "14-Y-EDITOR",
+    "15-INSOMNIA",
 )
 
 for name in required_core_children:
@@ -139,9 +139,6 @@ required = (
     CORE_ROOT / "05-SYSTEM-DOCTOR" / "bin" / "doc",
     CORE_ROOT / "05-SYSTEM-DOCTOR" / "06-DNS-NETWORK-CONTROL" / "bin" / "dnsctl",
     CORE_ROOT / "05-SYSTEM-DOCTOR" / "06-DNS-NETWORK-CONTROL" / "systemd" / "70-nextdns-primary.conf",
-    WORKSPACE_ROOT / "07-WALLPAPER-CONTROL" / "bin" / "caelestia-reapply-wallpaper-loop",
-    WORKSPACE_ROOT / "07-WALLPAPER-CONTROL" / "patches" / "caelestia-wallpaper-scroll-loop.patch",
-    WORKSPACE_ROOT / "07-WALLPAPER-CONTROL" / "tests" / "test_wallpaper_control.sh",
     calculator / "README.md",
     calculator / "CMakeLists.txt",
     calculator / "assets" / "yesko-win-calc.desktop",
@@ -216,7 +213,7 @@ installer = (ROOT / "scripts" / "install.sh").read_text(encoding="utf-8")
 if "touchpad" in hotkey.lower():
     raise SystemExit("HOTKEY-TO-TEXT still owns touchpad behavior")
 
-for token in ("runtime_root", "text-hotkeys.lua", "hl.bind"):
+for token in ("runtime_root", "text-hotkeys.lua", "hl.plugin.load"):
     if token not in hotkey:
         raise SystemExit(f"HOTKEY-TO-TEXT is not project-local Lua runtime: {token}")
 
@@ -224,7 +221,7 @@ hotkey_runner = (terminal_hotkeys / "bin" / "text-hotkey").read_text(encoding="u
 hotkey_lua = (terminal_hotkeys / "hypr" / "text-hotkeys.lua").read_text(encoding="utf-8")
 if "/home/home/" in hotkey_lua or "/mnt/work/" in hotkey_lua:
     raise SystemExit("HOTKEY-TO-TEXT Lua bindings contain a machine-specific absolute path")
-if '"$IPC_HELPER" action paste' not in hotkey_runner:
+if '"$IPC_HELPER" action "${paste_action}"' not in hotkey_runner:
     raise SystemExit("HOTKEY-TO-TEXT runner does not use native paste dispatch")
 for forbidden in ("hyprctl_paste_fallback", "hyprctl dispatch sendshortcut"):
     if forbidden in hotkey_runner:
@@ -331,11 +328,7 @@ for token in (
     "BATTERY-CONTROL",
     "DNS-NETWORK-CONTROL",
     "DNS_TOOL",
-    "WALLPAPER_CONTROL_PROJECT",
-    "WALLPAPER_TOOL",
-    "CAELESTIA",
-    "wallpaper_control_menu",
-    "run_wallpaper_action",
+    "caelestia_menu",
     "OTHER",
     "OTHER_CHECKLIST_PATH",
     "PORTAL",

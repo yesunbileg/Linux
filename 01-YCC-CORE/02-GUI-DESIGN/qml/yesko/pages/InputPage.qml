@@ -99,7 +99,7 @@ PageBase {
                         implicitHeight: rowLayout.implicitHeight + Tokens.padding.medium * 2
                         activeFocusOnTab: true
                         Accessible.role: Accessible.Button
-                        Accessible.name: "Alt+" + modelData.key
+                        Accessible.name: modelData.shortcut ?? "Alt+" + modelData.key
                         Accessible.description: "Edit saved text: " + String(modelData.text ?? "").replace(/\n/g, " ")
                         Keys.onReturnPressed: root.openHotkey(modelData, index)
                         Keys.onSpacePressed: root.openHotkey(modelData, index)
@@ -115,7 +115,7 @@ PageBase {
                             ColumnLayout {
                                 Layout.fillWidth: true
                                 spacing: 0
-                                StyledText { Layout.fillWidth: true; text: "Alt+" + hotkeyRow.modelData.key; font: Tokens.font.body.small }
+                                StyledText { Layout.fillWidth: true; text: hotkeyRow.modelData.shortcut ?? "Alt+" + hotkeyRow.modelData.key; font: Tokens.font.body.small }
                                 StyledText { Layout.fillWidth: true; text: String(hotkeyRow.modelData.text ?? "").replace(/\n/g, " "); color: Colours.palette.m3outline; font: Tokens.font.label.small; elide: Text.ElideRight }
                             }
                             MaterialIcon { text: "chevron_right"; color: Colours.palette.m3onSurfaceVariant }

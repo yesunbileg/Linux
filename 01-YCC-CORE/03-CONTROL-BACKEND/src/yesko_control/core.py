@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 import importlib.util
+import hashlib
+from collections import deque
 import json
 import os
 import re
@@ -16,18 +18,17 @@ import uuid
 from pathlib import Path
 from typing import Any, Iterator, Mapping
 
-from .config import auth_broker_path, command_path, integration_path, load_manifest, project_root, workspace_root
+from .config import STATUS_MODULES, STOCK_WALLPAPER_FILES, auth_broker_path, command_path, integration_path, load_manifest, project_root, workspace_root
 from .errors import ControlError
-from .process import CommandResult, command_payload, redact, run_command, utc_now
+from .process import CommandResult, command_payload, redact, run_command, utc_now, atomic_write_text, resource_lock, bounded_text
 
-# This is the single YESKO-facing hotkey contract.  Alt+0…9 are owned by the
-# clipboard-history integration and therefore can never be saved as snippets.
-_HOTKEY_KEY_RE = re.compile(r"^(?:[A-Z]|F(?:[1-9]|1[0-2]))$")
+# Saved text uses Alt or Alt+Caps with letters; a bare key defaults to Alt.
+_HOTKEY_KEY_RE = re.compile(r"^(?:(?:ALT|ALT\+CAPS|CAPS\+ALT)\+)?[A-Z]$")
 
 
 def is_valid_hotkey_key(raw: str) -> bool:
     """Return whether *raw* is a supported saved-text hotkey key."""
-    return bool(_HOTKEY_KEY_RE.fullmatch(str(raw or "").strip().upper()))
+    return bool(_HOTKEY_KEY_RE.fullmatch(re.sub(r"\s+", "", str(raw or "")).upper()))
 
 
 def _normalized_state(value: Any, ok: bool) -> str:
@@ -50,6 +51,7 @@ def _status_human_summary(payload: Mapping[str, Any]) -> str:
             "hotkeys": "Text shortcuts could not be checked.",
             "macros": "Action macros could not be checked.",
             "phone": "Phone launcher availability could not be checked.",
+            "insomnia": "Insomnia awake-session status could not be checked.",
             "touchpad": "Touchpad settings could not be checked.",
             "battery": "Battery status could not be read.",
             "network": "Network and security status could not be checked.",
@@ -62,10 +64,14 @@ def _status_human_summary(payload: Mapping[str, Any]) -> str:
         return f"{int(payload.get('count', 0))} text shortcuts ready." if payload.get("enabled") else "Text shortcuts are off."
     if module == "macros":
         slots = payload.get("slots", []) if isinstance(payload.get("slots"), list) else []
-        return f"{sum(item.get('saved') is True for item in slots)} of 6 action macros saved."
+        return f"{sum(item.get('saved') is True for item in slots)} of 10 code combos saved."
     if module == "phone":
         tools = payload.get("tools", {}) if isinstance(payload.get("tools"), dict) else {}
         return f"{sum(bool(value) for value in tools.values())} of 3 phone tools available."
+    if module == "insomnia":
+        if payload.get("active") is True:
+            return f"Awake session · {int(payload.get('remaining_seconds', 0))} seconds left."
+        return "No awake session is running."
     if module == "touchpad":
         tap = payload.get("four_finger_tap", {}) if isinstance(payload.get("four_finger_tap"), dict) else {}
         shortcut = str(tap.get("shortcut", ""))
@@ -79,7 +85,7 @@ def _status_human_summary(payload: Mapping[str, Any]) -> str:
         if dns.get("healthy") is False:
             return "DNS needs attention."
         if dns.get("managed") is True:
-            return "Private NextDNS is healthy."
+            return "Private NextDNS is healthy." if dns.get("healthy") is True else "NextDNS is configured; resolution health is unverified."
         if dns.get("managed") is False:
             return "Standard DNS is active."
         return "Network status is ready."
@@ -112,6 +118,9 @@ def _action_human_summary(payload: Mapping[str, Any]) -> str:
             ("macros", "configure"): "Macro shortcut saved.",
             ("macros", "delete"): "Macro deleted.",
             ("macros", "play"): "Macro playback started.",
+            ("insomnia", "start"): "Timed awake session started.",
+            ("insomnia", "extend"): "Awake session extended.",
+            ("insomnia", "end"): "Awake session ended.",
             ("tools", "screen_to_text"): "Screen to Text capture started.",
             ("updates", "backup"): "Safety backup created.",
             ("updates", "rollback"): "Selected backup restored.",
@@ -192,12 +201,22 @@ def hotkeys_status() -> dict[str, Any]:
                   for line in lua_text.splitlines())
     snippet_dir = Path(_command("hotkey_module")).resolve().parents[2] / "config" / "runtime" / "snippets"
     snippets = []
-    for path in sorted(snippet_dir.glob("alt-*.txt")):
+    for path in sorted(snippet_dir.glob("*.txt")):
+        match = re.fullmatch(r"(alt|alt-caps)-([a-z])", path.stem)
+        if not match:
+            continue
+        mode, token = match.groups()
+        if token.isdigit():
+            continue
+        key = {"alt": "ALT+", "alt-caps": "ALT+CAPS+"}[mode] + token.upper()
+        if not is_valid_hotkey_key(key):
+            continue
         try:
             text = path.read_text(encoding="utf-8").strip()
         except OSError:
             continue
-        snippets.append({"id": path.stem, "key": path.stem[4:].upper(), "text": text})
+        shortcut = key.replace("ALT", "Alt").replace("CAPS", "Caps")
+        snippets.append({"id": path.stem, "key": key, "shortcut": shortcut, "text": text})
     payload.update(enabled=enabled, count=len(lines), bindings=lines, snippets=snippets)
     return payload
 
@@ -259,7 +278,29 @@ def touchpad_status() -> dict[str, Any]:
     return payload
 
 
+def _apply_hypr_config(path: Path, updated: str) -> None:
+    before = path.read_text(encoding="utf-8")
+    try:
+        atomic_write_text(path, updated)
+        reload_result = run_command(["hyprctl", "reload"], timeout=8)
+        errors = run_command(["hyprctl", "configerrors"], timeout=8)
+        if not reload_result.ok or not errors.ok or errors.stdout.strip():
+            raise ControlError(reload_result.output or errors.output or "Hyprland rejected the configuration")
+    except Exception as error:
+        atomic_write_text(path, before)
+        restored = run_command(["hyprctl", "reload"], timeout=8)
+        check = run_command(["hyprctl", "configerrors"], timeout=8)
+        if not restored.ok or not check.ok or check.stdout.strip():
+            raise ControlError(f"Change failed; previous file restored but runtime recovery failed: {error}; {restored.output}; {check.output}") from error
+        raise ControlError(f"Change failed; previous configuration restored: {error}") from error
+
+
 def _set_pointer_settings(profile: str, sensitivity: float) -> dict[str, Any]:
+    with resource_lock("desktop-integration"), resource_lock("hypr-user-config"):
+        return _set_pointer_settings_locked(profile, sensitivity)
+
+
+def _set_pointer_settings_locked(profile: str, sensitivity: float) -> dict[str, Any]:
     if profile not in {"flat", "adaptive"}:
         raise ControlError("pointer profile must be flat or adaptive")
     if not -1.0 <= sensitivity <= 1.0:
@@ -275,23 +316,17 @@ def _set_pointer_settings(profile: str, sensitivity: float) -> dict[str, Any]:
     updated, sensitivity_count = re.subn(r"(sensitivity\s*=\s*)-?\d+(?:\.\d+)?", lambda match: match.group(1) + f"{sensitivity:g}", updated, count=1)
     if profile_count == 0 or sensitivity_count == 0:
         raise ControlError("Hyprland pointer settings were not found in hypr-user.lua")
-    fd, temporary = tempfile.mkstemp(prefix=f".{path.name}.", dir=path.parent)
-    try:
-        with os.fdopen(fd, "w", encoding="utf-8") as handle:
-            handle.write(updated)
-            handle.flush()
-            os.fsync(handle.fileno())
-        os.replace(temporary, path)
-    finally:
-        Path(temporary).unlink(missing_ok=True)
-    reload_result = run_command(["hyprctl", "reload"], timeout=8)
-    if not reload_result.ok:
-        raise ControlError(reload_result.output or "Hyprland could not reload the pointer settings")
+    _apply_hypr_config(path, updated)
     return {"ok": True, "module": "touchpad", "action": "pointer_set", "state": "success",
             "pointer": {"accel_profile": profile, "sensitivity": sensitivity}, "updated_at": utc_now()}
 
 
 def _set_scroll_factor(factor: float) -> dict[str, Any]:
+    with resource_lock("desktop-integration"), resource_lock("hypr-user-config"):
+        return _set_scroll_factor_locked(factor)
+
+
+def _set_scroll_factor_locked(factor: float) -> dict[str, Any]:
     if not 0.1 <= factor <= 2.0:
         raise ControlError("scroll factor must be between 0.1 and 2.0")
     path = Path.home() / ".config" / "caelestia" / "hypr-user.lua"
@@ -302,18 +337,7 @@ def _set_scroll_factor(factor: float) -> dict[str, Any]:
     updated, count = re.subn(r"(scroll_factor\s*=\s*)\d+(?:\.\d+)?", lambda match: match.group(1) + f"{factor:g}", text, count=1)
     if count == 0:
         raise ControlError("touchpad scroll factor was not found in hypr-user.lua")
-    fd, temporary = tempfile.mkstemp(prefix=f".{path.name}.", dir=path.parent)
-    try:
-        with os.fdopen(fd, "w", encoding="utf-8") as handle:
-            handle.write(updated)
-            handle.flush()
-            os.fsync(handle.fileno())
-        os.replace(temporary, path)
-    finally:
-        Path(temporary).unlink(missing_ok=True)
-    reload_result = run_command(["hyprctl", "reload"], timeout=8)
-    if not reload_result.ok:
-        raise ControlError(reload_result.output or "Hyprland could not reload the scroll settings")
+    _apply_hypr_config(path, updated)
     return {"ok": True, "module": "touchpad", "action": "scroll_set", "state": "success", "scroll_factor": factor, "updated_at": utc_now()}
 
 
@@ -371,7 +395,7 @@ def _normalize_dns_status(result: CommandResult) -> dict[str, Any]:
         ("pass", "ok", "healthy", "working", "success"),
         ("fail", "failed", "error", "unhealthy", "broken"),
     )
-    if not result.ok:
+    if not result.ok or re.search(r"systemd-resolved:\s*(?:inactive|failed|unknown)", output, re.I):
         healthy = False
     provider_match = re.search(r"(?im)^\s*(?:provider|resolver)\s*[:=]\s*([^\n]+)$", output)
     rollback_available = _explicit_status_bool(
@@ -408,16 +432,14 @@ def _normalize_dns_status(result: CommandResult) -> dict[str, Any]:
 
 
 def network_status() -> dict[str, Any]:
-    dns = run_command([_command("dns"), "status"])
-    return {
-        "ok": dns.ok,
-        "module": "network",
-        "action": "status",
-        "state": "ready" if dns.ok else "degraded",
-        "health": "pass" if dns.ok else "warn",
-        "dns": _normalize_dns_status(dns),
-        "updated_at": utc_now(),
-    }
+    result = run_command([_command("dns"), "status"])
+    dns = _normalize_dns_status(result)
+    failed = not result.ok or dns.get("healthy") is False
+    verified = dns.get("healthy") is True
+    return {"ok": not failed, "module": "network", "action": "status",
+            "state": "error" if failed else "ready" if verified else "warning",
+            "health": "fail" if failed else "pass" if verified else "warn",
+            "dns": dns, "updated_at": utc_now()}
 
 
 def _package_versions() -> dict[str, str]:
@@ -443,7 +465,19 @@ def integration_check() -> dict[str, Any]:
     hypr_text = hypr.read_text(encoding="utf-8") if hypr.exists() else ""
     hypr_lua_text = hypr_lua.read_text(encoding="utf-8") if hypr_lua.exists() else ""
     required = [shell.parent / rel for rel in manifest["caelestia"]["required_qml"]]
+    source = integration_path("qml_source")
+    def content_manifest(root):
+        return {str(p.relative_to(root)): hashlib.sha256(p.read_bytes()).hexdigest()
+                for p in root.rglob("*") if p.is_file() and p.suffix in {".qml", ".js"}}
+    source_files, installed_files = content_manifest(source), content_manifest(target)
+    drift = sorted(key for key in source_files.keys() | installed_files.keys()
+                   if source_files.get(key) != installed_files.get(key))
+    stock = Path(os.path.expanduser(manifest["caelestia"]["stock_root"]))
+    stock_wallpaper = all((stock / rel).is_file() and (shell.parent / rel).is_file()
+        and (stock / rel).read_bytes() == (shell.parent / rel).read_bytes() for rel in STOCK_WALLPAPER_FILES)
     checks = {
+        "stock_wallpaper": stock_wallpaper,
+        "overlay_matches_source": bool(source_files) and not drift,
         "qml_overlay": (target / "YeskoIntegration.qml").is_file(),
         "shell_import": 'import "modules/yesko"' in shell_text,
         "shell_instance": "YeskoIntegration {}" in shell_text,
@@ -457,7 +491,7 @@ def integration_check() -> dict[str, Any]:
         "project_link": project_link.is_symlink() and project_link.resolve() == workspace_root(),
         "auth_broker": broker.is_file() and os.access(broker, os.X_OK),
     }
-    return {"ok": all(checks.values()), "checks": checks}
+    return {"ok": all(checks.values()), "checks": checks, "source_runtime_drift": drift}
 
 
 def updates_status() -> dict[str, Any]:
@@ -641,9 +675,21 @@ def diagnostic_checks_from_output(output: str) -> dict[str, str]:
 
 
 def health_status() -> dict[str, Any]:
-    payload = _status_from_command("health", [_command("doctor"), "--self-test"], timeout=30)
-    payload["checks"] = diagnostic_checks_from_output(payload.get("output", ""))
-    return payload
+    result = run_command([_command("doctor"), "--agent-report"], timeout=30)
+    try:
+        report = json.loads(result.stdout)
+        if report.get("schema") != 1 or not isinstance(report.get("summary"), dict):
+            raise ValueError("invalid Doctor response")
+    except (ValueError, AttributeError):
+        return {**command_payload(result, module="health", action="status"), "ok": False,
+                "health": "fail", "state": "error", "error": "Doctor did not return a valid live report"}
+    failed = report["summary"].get("FAIL", 0) > 0 or not result.ok
+    warning = report["summary"].get("WARN", 0) > 0 or report["summary"].get("MANUAL", 0) > 0
+    return {"ok": not failed, "module": "health", "action": "status",
+            "health": "fail" if failed else "warn" if warning else "pass",
+            "state": "error" if failed else "warning" if warning else "ready",
+            "summary": "Live diagnostics need attention." if failed or warning else "Live diagnostics passed.",
+            "checks": report.get("issues", []), "report": report, "updated_at": utc_now()}
 
 
 def _macro_payload(result: CommandResult, *, action_name: str) -> dict[str, Any]:
@@ -652,9 +698,9 @@ def _macro_payload(result: CommandResult, *, action_name: str) -> dict[str, Any]
     try:
         payload = json.loads(result.stdout)
     except json.JSONDecodeError as error:
-        raise ControlError("macro recorder returned invalid JSON") from error
+        raise ControlError("combo runner returned invalid JSON") from error
     if not isinstance(payload, dict) or payload.get("ok") is not True:
-        raise ControlError("macro recorder returned an invalid response")
+        raise ControlError("combo runner returned an invalid response")
     payload["module"] = "macros"
     payload["action"] = action_name
     payload.setdefault("updated_at", utc_now())
@@ -668,9 +714,11 @@ def macros_status() -> dict[str, Any]:
         payload["health"] = "fail"
         return payload
     slots = payload.get("slots")
-    if not isinstance(slots, list) or [item.get("slot") for item in slots if isinstance(item, dict)] != [5, 6, 7, 8, 9, 0]:
-        raise ControlError("macro recorder returned invalid slot data")
-    payload["health"] = "pass"
+    if not isinstance(slots, list) or [item.get("slot") for item in slots if isinstance(item, dict)] != list(range(10)):
+        raise ControlError("combo runner returned invalid slot data")
+    invalid = any(item.get("error") for item in slots)
+    payload["health"] = "warn" if invalid else "pass"
+    payload["state"] = "warning" if invalid else payload.get("state", "ready")
     payload["enabled"] = True
     return payload
 
@@ -689,17 +737,24 @@ def phone_status() -> dict[str, Any]:
     return payload
 
 
-STATUS_HANDLERS = {
-    "hotkeys": hotkeys_status,
-    "macros": macros_status,
-    "phone": phone_status,
-    "touchpad": touchpad_status,
-    "battery": battery_status,
-    "network": network_status,
-    "updates": updates_status,
-    "tools": tools_status,
-    "health": health_status,
-}
+def insomnia_status() -> dict[str, Any]:
+    result = run_command([_command("insomnia_control"), "status"], timeout=8)
+    try:
+        payload = json.loads(result.stdout)
+    except json.JSONDecodeError:
+        return command_payload(result, module="insomnia", action="status")
+    if not isinstance(payload, dict) or payload.get("module") != "insomnia":
+        return command_payload(result, module="insomnia", action="status")
+    payload.setdefault("updated_at", utc_now())
+    if payload.get("ok") is True and isinstance(payload.get("active"), bool):
+        payload["health"] = "warn" if payload.get("deadline_elapsed") or payload.get("restoration_pending") else "pass"
+        payload["enabled"] = payload["active"]
+    else:
+        payload["health"] = "fail"
+    return payload
+
+
+STATUS_HANDLERS = {name: globals()[name + "_status"] for name in STATUS_MODULES}
 
 
 def status(module: str) -> dict[str, Any]:
@@ -782,6 +837,11 @@ def snapshot() -> dict[str, Any]:
 
 
 def _hotkey_mutation(action: str, params: Mapping[str, str]) -> dict[str, Any]:
+    with resource_lock("desktop-integration"):
+        return _hotkey_mutation_locked(action, params)
+
+
+def _hotkey_mutation_locked(action: str, params: Mapping[str, str]) -> dict[str, Any]:
     module_path = _command("hotkey_module")
     spec = importlib.util.spec_from_file_location("yesko_control_hotkeys", module_path)
     if spec is None or spec.loader is None:
@@ -797,7 +857,7 @@ def _hotkey_mutation(action: str, params: Mapping[str, str]) -> dict[str, Any]:
         key = params.get("key", "").strip().upper()
         text = params.get("text", "")
         if not is_valid_hotkey_key(key):
-            raise ControlError("Use A-Z or F1-F12. Alt+0 through Alt+9 are reserved for clipboard history.")
+            raise ControlError("Use Alt or Alt+Caps with A-Z. Numbers belong to history/combos.")
         if not text:
             raise ControlError("snippet text cannot be empty")
         old_id = params.get("id") or None
@@ -815,6 +875,11 @@ def _hotkey_mutation(action: str, params: Mapping[str, str]) -> dict[str, Any]:
 
 
 def _set_hotkeys_enabled(enabled: bool) -> dict[str, Any]:
+    with resource_lock("desktop-integration"), resource_lock("hypr-user-config"):
+        return _set_hotkeys_enabled_locked(enabled)
+
+
+def _set_hotkeys_enabled_locked(enabled: bool) -> dict[str, Any]:
     path = Path.home() / ".config" / "caelestia" / "hypr-user.lua"
     try:
         lines = path.read_text(encoding="utf-8").splitlines()
@@ -832,18 +897,7 @@ def _set_hotkeys_enabled(enabled: bool) -> dict[str, Any]:
     if not found:
         raise ControlError("terminal hotkey integration line was not found")
     data = "\n".join(updated).rstrip() + "\n"
-    fd, temporary = tempfile.mkstemp(prefix=f".{path.name}.", dir=path.parent)
-    try:
-        with os.fdopen(fd, "w", encoding="utf-8") as handle:
-            handle.write(data)
-            handle.flush()
-            os.fsync(handle.fileno())
-        os.replace(temporary, path)
-    finally:
-        Path(temporary).unlink(missing_ok=True)
-    reload_result = run_command(["hyprctl", "reload"], timeout=5)
-    if not reload_result.ok:
-        raise ControlError(reload_result.output or "Hyprland reload failed")
+    _apply_hypr_config(path, data)
     return {"ok": True, "module": "hotkeys", "action": "enable" if enabled else "disable", "state": "success",
             "output": f"Text hotkeys {'enabled' if enabled else 'disabled'}", "updated_at": utc_now()}
 
@@ -929,27 +983,13 @@ def _anime_action(name: str, params: Mapping[str, str]) -> dict[str, Any]:
 def _macro_action(name: str, params: Mapping[str, str]) -> dict[str, Any]:
     module = "macros"
     slot = str(params.get("slot", "")).strip()
-    if slot not in {"5", "6", "7", "8", "9", "0"}:
-        raise ControlError("macro slot must be one of 5, 6, 7, 8, 9, 0")
+    if slot not in {str(n) for n in range(10)}:
+        raise ControlError("combo slot must be a digit from 0 to 9")
     helper = _command("macro_recorder")
-    if name == "rename":
-        macro_name = " ".join(str(params.get("name", "")).split()).strip()
-        if not macro_name or len(macro_name) > 80:
-            raise ControlError("macro name must be 1 to 80 characters")
-        return _macro_payload(run_command([helper, "rename", "--slot", slot, "--name", macro_name], timeout=5), action_name=name)
-    if name == "configure":
-        macro_name = " ".join(str(params.get("name", "")).split()).strip()
-        numpad = str(params.get("numpad", "none")).strip()
-        if not macro_name or len(macro_name) > 80:
-            raise ControlError("macro name must be 1 to 80 characters")
-        if numpad != "none" and re.fullmatch(r"[0-9]", numpad) is None:
-            raise ControlError("numpad shortcut must be none or a digit from 0 to 9")
-        return _macro_payload(run_command(
-            [helper, "configure", "--slot", slot, "--name", macro_name, "--numpad", numpad], timeout=5
-        ), action_name=name)
-    if name == "delete":
-        return _macro_payload(run_command([helper, "delete", "--slot", slot], timeout=5), action_name=name)
     if name == "play":
+        ready = _macro_payload(run_command([helper, "check", "--slot", slot], timeout=5), action_name=name)
+        if not ready.get("ok"):
+            return ready
         try:
             subprocess.Popen([helper, "play", "--slot", slot], stdin=subprocess.DEVNULL,
                              stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
@@ -1078,6 +1118,29 @@ def _phone_action(name: str, params: Mapping[str, str], input_text: str | None =
     return command_payload(result, module="phone", action="open")
 
 
+def _insomnia_action(name: str, params: Mapping[str, str]) -> dict[str, Any]:
+    if name not in {"start", "extend", "end", "recover"}:
+        raise ControlError(f"unsupported action: insomnia/{name}")
+    command = [_command("insomnia_control"), name]
+    if name in {"start", "extend"}:
+        raw_seconds = str(params.get("seconds", ""))
+        if not re.fullmatch(r"[0-9]{1,7}", raw_seconds):
+            raise ControlError("session seconds must be an integer from 60 to 604800")
+        seconds = int(raw_seconds)
+        if seconds < 60 or seconds > 604800:
+            raise ControlError("session seconds must be from 60 to 604800")
+        command.extend(("--seconds", str(seconds)))
+    result = run_command(command, timeout=12)
+    try:
+        payload = json.loads(result.stdout)
+    except json.JSONDecodeError:
+        return command_payload(result, module="insomnia", action=name)
+    if not isinstance(payload, dict) or payload.get("module") != "insomnia":
+        return command_payload(result, module="insomnia", action=name)
+    payload.setdefault("updated_at", utc_now())
+    return payload
+
+
 def _action_raw(module: str, name: str, params: Mapping[str, str], *, auth_stdin: bool = False,
                 input_text: str | None = None) -> dict[str, Any]:
     if (module, name) in PRIVILEGED_ACTIONS:
@@ -1085,11 +1148,16 @@ def _action_raw(module: str, name: str, params: Mapping[str, str], *, auth_stdin
             raise ControlError("this action requires --auth-stdin")
         return privileged_action(module, name, params)
 
+    if module == "metadata":
+        from .store import save
+        return save(name, params)
+
     adapters = {
         "hotkeys": _hotkeys_action,
         "anime": _anime_action,
         "macros": _macro_action,
         "phone": _phone_action,
+        "insomnia": _insomnia_action,
         "touchpad": _touchpad_action,
         "tools": _tools_action,
     }
@@ -1119,14 +1187,6 @@ def _validate_path(raw: str, *, directory: bool = True) -> str:
 
 
 def task_command(module: str, name: str, params: Mapping[str, str]) -> list[str]:
-    if module == "macros" and name == "record":
-        slot = str(params.get("slot", "")).strip()
-        macro_name = " ".join(str(params.get("name", "")).split()).strip()
-        if slot not in {"5", "6", "7", "8", "9", "0"}:
-            raise ControlError("macro slot must be one of 5, 6, 7, 8, 9, 0")
-        if not macro_name or len(macro_name) > 80:
-            raise ControlError("macro name must be 1 to 80 characters")
-        return [_command("macro_recorder"), "record", "--slot", slot, "--name", macro_name]
     if module == "health" and name == "full":
         return [_command("doctor"), "--full"]
     if module == "health" and name == "hotkeys":
@@ -1142,7 +1202,7 @@ def stream_task(module: str, name: str, params: Mapping[str, str]) -> Iterator[d
     cancellable = True
     modes = [mode.strip() for mode in str(params.get("modes", "")).split(",") if mode.strip()]
     if not modes:
-        modes = ["record"] if module == "macros" else [name]
+        modes = [name]
     # Validate the first route before emitting the started event so invalid
     # requests retain the one-response CLI contract.
     validation_params = dict(params)
@@ -1153,7 +1213,7 @@ def stream_task(module: str, name: str, params: Mapping[str, str]) -> Iterator[d
            "module": module, "action": name, "state": "loading", "at": utc_now(), "step_total": len(modes), "step": 0,
            "summary": f"{name} started"}
     started = time.monotonic()
-    captured_output: list[str] = []
+    captured_output = deque(maxlen=256)
     final_code = 0
     old_handlers = {number: signal.getsignal(number) for number in (signal.SIGINT, signal.SIGTERM, signal.SIGHUP)}
 
@@ -1179,8 +1239,8 @@ def stream_task(module: str, name: str, params: Mapping[str, str]) -> Iterator[d
             signal.signal(number, cancel)
         try:
             with process.stdout:
-                for line in process.stdout:
-                    clean = redact(line.rstrip())
+                for line in iter(lambda: process.stdout.readline(8193), ""):
+                    clean = bounded_text(redact(line.rstrip()))
                     if clean:
                         captured_output.append(clean)
                         event: dict[str, Any] = {"ok": True, "event": "progress", "task_id": task_id, "owner": owner,

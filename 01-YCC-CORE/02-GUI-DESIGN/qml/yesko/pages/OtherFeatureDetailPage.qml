@@ -23,6 +23,8 @@ PageBase {
     property string draftFolder: ""
     property string draftDetails: ""
     property bool loaded: false
+    property string savedText: ""
+    readonly property bool savePending: root.backend.featureDrafts[root.featureKey]?.state === "saving"
     property string saveError: ""
     readonly property bool hasCompactControl: ["power", "nextdns", "syncthing", "y-editor"].includes(root.featureKey)
     readonly property var batteryData: backend.moduleData("battery")
@@ -46,44 +48,50 @@ PageBase {
         root.draftSummary = String(found.summary ?? "");
         root.draftFolder = String(found.folder ?? "");
         root.draftDetails = String(found.details ?? "");
+        root.savedText = raw;
         root.loaded = true;
         root.saveError = "";
+        const pending = root.backend.featureDrafts[root.featureKey];
+        if (pending) {
+            const draft = JSON.parse(pending.params.value);
+            root.draftTitle = draft.title;
+            root.draftSummary = draft.summary;
+            root.draftFolder = draft.folder;
+            root.draftDetails = draft.details;
+            root.savedText = pending.params.expected;
+            root.saveError = pending.error;
+        }
     }
 
     function persist(): void {
         if (!root.loaded)
             return;
-        const title = root.draftTitle.trim();
-        const summary = root.draftSummary.trim();
-        const folder = root.draftFolder.trim();
-        const details = root.draftDetails.trim();
-        if (!title.length || !summary.length || !folder.length || !details.length)
-            return;
-
-        let current = [];
-        try {
-            current = OtherFeatureCatalog.normalized(featureFile.loaded ? featureFile.text() : "[]");
-        } catch (error) {
-            current = OtherFeatureCatalog.defaults.slice();
+        const value = { title: root.draftTitle.trim(), summary: root.draftSummary.trim(),
+            folder: root.draftFolder.trim(), details: root.draftDetails.trim() };
+        root.backend.queueFeatureDraft(root.featureKey, root.savedText, value);
+        root.saveError = root.backend.featureDrafts[root.featureKey].error;
+    }
+    property Connections saveConnection: Connections {
+        target: root.backend
+        function onOperationFinished(): void {
+            const result = root.backend.lastResult;
+            if (result.module === "metadata" && result.dataset === "features" && result.key === root.featureKey) {
+                if (result.ok === true)
+                    root.loadSafely(result.content);
+                else
+                    root.saveError = result.error || "Feature information could not be saved; your draft remains here.";
+            }
+            const pending = root.backend.featureDrafts[root.featureKey];
+            if (pending?.state === "failed")
+                root.saveError = pending.error;
         }
-        const next = current.map(value => value.key === root.featureKey ? ({
-            key: value.key,
-            icon: value.icon,
-            title,
-            summary,
-            folder,
-            details,
-        }) : value);
-        root.card = next.find(value => value.key === root.featureKey) ?? root.card;
-        root.saveError = "";
-        featureFile.setText(JSON.stringify({ version: 1, features: next }, null, 2) + "\n");
     }
 
     function loadSafely(raw: string): void {
         try {
             root.load(raw);
         } catch (error) {
-            root.load("[]");
+            root.loaded = false;
             root.saveError = "Saved feature information could not be read; defaults are shown.";
         }
     }
@@ -138,11 +146,9 @@ PageBase {
                 id: featureFile
                 path: OtherFeatureCatalog.dataPath
                 preload: true
-                atomicWrites: true
-                blockWrites: true
                 printErrors: false
                 onLoaded: root.loadSafely(text())
-                onLoadFailed: root.loadSafely("[]")
+                onLoadFailed: { root.loaded = false; root.saveError = "Feature information could not be read."; }
                 onSaveFailed: root.saveError = "Feature information could not be saved."
             }
         }
@@ -181,6 +187,7 @@ PageBase {
                     Layout.fillWidth: true
                     text: root.draftTitle
                     leadingIcon: root.card.icon
+                    enabled: !root.savePending
                     Accessible.name: "Feature title"
                     onTextEdited: {
                         root.draftTitle = text;
@@ -205,6 +212,7 @@ PageBase {
                     Layout.fillWidth: true
                     text: root.draftSummary
                     leadingIcon: "short_text"
+                    enabled: !root.savePending
                     Accessible.name: "Feature summary"
                     onTextEdited: {
                         root.draftSummary = text;
@@ -229,6 +237,7 @@ PageBase {
                     Layout.fillWidth: true
                     text: root.draftFolder
                     leadingIcon: "folder"
+                    enabled: !root.savePending
                     Accessible.name: "Feature source folder"
                     onTextEdited: {
                         root.draftFolder = text;
@@ -255,6 +264,7 @@ PageBase {
                     text: root.draftDetails
                     placeholderText: "Feature details"
                     wrapMode: TextEdit.Wrap
+                    enabled: !root.savePending
                     Accessible.name: "Feature details"
                     onTextEdited: {
                         root.draftDetails = text;
@@ -271,6 +281,17 @@ PageBase {
             color: Colours.palette.m3error
             font: Tokens.font.label.small
             wrapMode: Text.Wrap
+        }
+
+        TextButton {
+            visible: root.saveError.length > 0 && !root.savePending
+            text: "Discard draft and reload"
+            type: TextButton.Text
+            onClicked: {
+                root.backend.discardFeatureDraft(root.featureKey);
+                root.loaded = false;
+                featureFile.reload();
+            }
         }
 
         StyledText {
@@ -401,8 +422,7 @@ PageBase {
     Component.onCompleted: {
         if (featureFile.loaded && featureFile.text().length)
             root.loadSafely(featureFile.text());
-        else if (!root.loaded)
-            root.loadSafely("[]");
+
         root.refreshControlStatus();
     }
 }

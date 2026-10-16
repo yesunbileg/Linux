@@ -19,6 +19,8 @@ PageBase {
     property string draftShortcut: ""
     property string draftNote: ""
     property bool loaded: false
+    property string savedText: ""
+    property bool savePending: false
     property bool saveErrorVisible: false
 
     readonly property bool existing: OtherHotkeyStore.selectedIndex >= 0
@@ -38,6 +40,7 @@ PageBase {
         root.note = found;
         root.draftShortcut = found.shortcut;
         root.draftNote = found.note;
+        root.savedText = raw;
         root.loaded = true;
         root.saveErrorVisible = false;
     }
@@ -46,55 +49,40 @@ PageBase {
         try {
             root.load(raw);
         } catch (error) {
-            root.load("[]");
+            root.loaded = false;
             root.saveErrorVisible = true;
         }
     }
 
-    function persist(next: var): void {
-        notesFile.setText(JSON.stringify({ version: 1, notes: next }, null, 2) + "\n");
-    }
-
     function saveNote(): void {
-        const shortcut = root.draftShortcut.trim();
-        const note = root.draftNote.trim();
-        if (!shortcut.length || !note.length || !root.loaded)
+        if (!root.loaded || root.backend.busy || !root.draftShortcut.trim().length || !root.draftNote.trim().length)
             return;
-
-        let notes = [];
-        try {
-            notes = root.validNotes(notesFile.loaded ? notesFile.text() : "[]");
-        } catch (error) {
-            notes = [];
-        }
-        const value = { shortcut, note };
-        const selected = OtherHotkeyStore.selectedIndex;
-        if (selected >= 0 && selected < notes.length)
-            notes[selected] = value;
-        else {
-            notes.push(value);
-            OtherHotkeyStore.selectedIndex = notes.length - 1;
-        }
-        root.note = value;
-        root.persist(notes);
-        root.nState.closeSubPage();
+        root.savePending = true;
+        root.saveErrorVisible = false;
+        root.backend.runAction("metadata", "save", { dataset: "notes", index: OtherHotkeyStore.selectedIndex,
+            expected: root.savedText, value: JSON.stringify({shortcut: root.draftShortcut, note: root.draftNote}) });
     }
-
     function deleteNote(): void {
-        if (!root.existing || !root.loaded)
+        if (!root.existing || !root.loaded || root.backend.busy)
             return;
-        let notes = [];
-        try {
-            notes = root.validNotes(notesFile.loaded ? notesFile.text() : "[]");
-        } catch (error) {
-            notes = [];
+        root.savePending = true;
+        root.saveErrorVisible = false;
+        root.backend.runAction("metadata", "delete", { dataset: "notes", index: OtherHotkeyStore.selectedIndex,
+            expected: root.savedText });
+    }
+    property Connections saveConnection: Connections {
+        target: root.backend
+        function onOperationFinished(): void {
+            if (!root.savePending)
+                return;
+            root.savePending = false;
+            const result = root.backend.lastResult;
+            if (result.module === "metadata" && result.ok === true) {
+                OtherHotkeyStore.selectedIndex = -1;
+                root.nState.closeSubPage();
+            } else
+                root.saveErrorVisible = true;
         }
-        const selected = OtherHotkeyStore.selectedIndex;
-        if (selected >= 0 && selected < notes.length)
-            notes.splice(selected, 1);
-        root.persist(notes);
-        OtherHotkeyStore.selectedIndex = -1;
-        root.nState.closeSubPage();
     }
 
     ColumnLayout {
@@ -114,11 +102,9 @@ PageBase {
                 id: notesFile
                 path: OtherHotkeyStore.dataPath
                 preload: true
-                atomicWrites: true
-                blockWrites: true
                 printErrors: false
                 onLoaded: root.loadSafely(text())
-                onLoadFailed: root.loadSafely("[]")
+                onLoadFailed: { root.loaded = false; root.saveErrorVisible = true; }
                 onSaveFailed: root.saveErrorVisible = true
             }
         }
@@ -143,6 +129,7 @@ PageBase {
                     text: root.draftShortcut
                     placeholderText: "e.g. Super + W"
                     leadingIcon: "keyboard"
+                    enabled: !root.savePending
                     Accessible.name: "Hotkey shortcut"
                     onTextEdited: root.draftShortcut = text
                 }
@@ -170,6 +157,7 @@ PageBase {
                     text: root.draftNote
                     placeholderText: "What this shortcut does"
                     wrapMode: TextEdit.Wrap
+                    enabled: !root.savePending
                     Accessible.name: "Hotkey note"
                     onTextEdited: root.draftNote = text
                 }
@@ -216,7 +204,6 @@ PageBase {
     Component.onCompleted: {
         if (notesFile.loaded && notesFile.text().length)
             root.loadSafely(notesFile.text());
-        else if (!root.loaded)
-            root.loadSafely("[]");
+
     }
 }

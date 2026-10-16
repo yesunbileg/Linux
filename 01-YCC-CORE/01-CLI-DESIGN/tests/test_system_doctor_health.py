@@ -57,20 +57,6 @@ assert module.interactive_ui_check(
 original_run_command = module.run_command
 
 
-def inactive_sync(command: list[str], timeout: float = 8.0):
-    assert command == ["systemctl", "--user", "is-active", "syncthing.service"]
-    return module.CommandResult(3, "inactive")
-
-
-module.run_command = inactive_sync
-try:
-    sync = module.syncthing_checks()
-finally:
-    module.run_command = original_run_command
-
-assert sync == [module.Check("LIVE SYNC", "WARN", "Syncthing service", "service inactive · Web GUI unavailable")]
-
-
 def active_battery_timer(command: list[str], timeout: float = 8.0):
     if command == [str(module.BATTERY_TOOL), "status"]:
         return module.CommandResult(0, "auto switch: armed (at 100%: notify, then set 75%/80%)")
@@ -117,11 +103,6 @@ for required_probe in (
     "100% to 80% auto-switch timer",
     "DNS control self-test",
     "DNS control status",
-    "Wallpaper control self-test",
-    "Caelestia patch compatibility",
-    "Caelestia patch status",
-    "Physical wallpaper scroll",
-    "Syncthing service",
 ):
     assert required_probe in source
 

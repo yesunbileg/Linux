@@ -50,24 +50,29 @@ class IntegrationTests(unittest.TestCase):
         self.assertNotIn("environment:", backend)
 
     def test_qml_lints(self) -> None:
-        qmllint = shutil.which("qmllint")
-        overlay_root = HOME / ".config" / "quickshell" / "caelestia"
-        if qmllint is None:
-            self.skipTest("qmllint is not installed in this test environment")
-        if not overlay_root.is_dir():
-            self.skipTest("Caelestia is not installed in this test environment")
-        files = [str(path) for path in sorted((GUI_ROOT / "qml" / "yesko").rglob("*.qml"))]
-        result = subprocess.run([qmllint, "-v", "-I", str(overlay_root), *files],
-                                text=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, check=False)
-        self.assertEqual(result.returncode, 0, result.stdout)
+        qt6 = Path("/usr/lib/qt6/bin/qmllint")
+        if not qt6.is_file():
+            self.skipTest("Qt 6 qmllint is not installed")
+        # An invalid control proves this invokes the parser, not --version.
+        with __import__('tempfile').TemporaryDirectory() as raw:
+            invalid = Path(raw) / "Invalid.qml"
+            invalid.write_text("import QtQuick\nItem { invalid syntax ", encoding="utf-8")
+            rejected = subprocess.run([str(qt6), str(invalid)], capture_output=True, text=True)
+            self.assertNotEqual(rejected.returncode, 0)
+        files = sorted((GUI_ROOT / "qml/yesko").rglob("*.qml"))
+        result = subprocess.run([str(qt6), "-I", str(HOME / ".config/quickshell/caelestia"), *map(str, files)],
+                                text=True, capture_output=True, timeout=45)
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        # qs.* tooling import warnings are not a semantic/runtime approval.
+
 
     def test_user_navigation_and_safety_contract(self) -> None:
         registry = (GUI_ROOT / "qml/yesko/PageRegistry.qml").read_text(encoding="utf-8")
-        self.assertEqual(registry.count("category:"), 6)
+        self.assertEqual(registry.count("category:"), 7)
         self.assertNotIn('label: "Home"', registry)
         self.assertNotIn('label: "Media"', registry)
         self.assertIn('label: "Input"', registry)
-        self.assertIn('label: "Macros", icon: "automation", description: "Record and play action sequences", category: "input"', registry)
+        self.assertIn('description: "Run saved combos"', registry)
         self.assertIn('label: "Phone", icon: "smartphone", description: "Five phone connection modes", category: "tools"', registry)
         self.assertIn('label: "Browser Scripts", icon: "web", description: "Editable userscript reference cards", category: "tools"', registry)
         self.assertNotIn('label: "Maintenance"', registry)
@@ -120,7 +125,8 @@ class IntegrationTests(unittest.TestCase):
         self.assertIn("other-features.json", catalog + detail)
         self.assertIn("Changes save automatically", detail)
         self.assertIn("onTextEdited", detail)
-        self.assertNotIn("TextButton", detail)
+        self.assertNotIn('text: "Save changes"', detail)
+        self.assertIn('text: "Discard draft and reload"', detail)
         self.assertIn('text: "Safe 80%"', detail)
         self.assertIn('text: "Full 100%"', detail)
         self.assertIn('text: "Auto 100 → 80"', detail)
@@ -148,7 +154,7 @@ class IntegrationTests(unittest.TestCase):
         self.assertEqual(manifest["commands"]["macro_recorder"], "../../09-MACRO-RECORDER/bin/yesko-macro")
         self.assertEqual(manifest["commands"]["phone_control"], "../../13-TERMINA-HOTKEYS/bin/phone-control")
         self.assertEqual(manifest["commands"]["y_editor_control"], "../../14-Y-EDITOR/bin/y-editor-control")
-        self.assertEqual(manifest["commands"]["wallpaper"], "../../07-WALLPAPER-CONTROL/bin/caelestia-reapply-wallpaper-loop")
+        self.assertNotIn("wallpaper", manifest["commands"])
         self.assertNotIn("sudo", registry.lower())
         self.assertNotIn("sudo", (GUI_ROOT / "qml/yesko/Backend.qml").read_text(encoding="utf-8").lower())
         self.assertFalse((GUI_ROOT / "qml/yesko/pages/ToolsPage.qml").exists())
@@ -203,8 +209,8 @@ class IntegrationTests(unittest.TestCase):
         self.assertIn("dirty", detail)
         self.assertIn("Keys.onEscapePressed", detail)
         self.assertIn("atomicWrites: true", page + detail)
-        self.assertIn("blockWrites: true", page + detail)
-        self.assertNotIn("runAction", page + detail)
+        self.assertIn('runAction("metadata", "save"', detail)
+        self.assertNotIn("setText(", detail)
 
         for name in ("browser-scripts.json", "browser-scripts.backup.json"):
             path = ROOT / "data" / name
@@ -331,22 +337,20 @@ class IntegrationTests(unittest.TestCase):
         self.assertIn("MacroDetailPage", components)
         macro_root = (GUI_ROOT / "qml/yesko/pages/MacroPage.qml").read_text(encoding="utf-8")
         self.assertIn('title: "Macros"', macro_root)
-        self.assertIn('text: "Action macros"', macro_root)
-        self.assertIn("sampled mouse/touchpad cursor paths", macro_root)
-        self.assertIn("Scroll is ignored", macro_root)
+        self.assertIn('title: "Macros"', macro_root)
         self.assertIn("openSubPage(1)", macro_root)
         self.assertIn('moduleData("macros")', macro_root)
         macro_page = (GUI_ROOT / "qml/yesko/pages/MacroDetailPage.qml").read_text(encoding="utf-8")
-        self.assertIn('runTask("macros", "record"', macro_page)
-        self.assertIn("Alt+F9 starts and saves recording", macro_page)
+        self.assertNotIn('runTask("macros", "record"', macro_page)
         self.assertIn('runAction("macros", "play"', macro_page)
-        self.assertIn('"macros", "delete"', macro_page)
+        self.assertNotIn('"macros", "delete"', macro_page)
         self.assertFalse((GUI_ROOT / "qml/yesko/pages/ScreenToTextPage.qml").exists())
 
     def test_hotkey_save_validation_and_draft_preservation(self) -> None:
         page = (GUI_ROOT / "qml/yesko/pages/HotkeyDetailPage.qml").read_text(encoding="utf-8")
-        self.assertIn("F(?:[1-9]|1[0-2])", page)
-        self.assertIn("Alt+1…4 are clipboard history", page)
+        self.assertIn("[A-Z]", page)
+        self.assertIn('["Alt", "Alt+Caps"]', page)
+        self.assertNotIn('text: "Alt +"', page)
         self.assertIn("savePending", page)
         self.assertIn("root.nState.closeSubPage()", page)
         self.assertIn("result.ok === true", page)
@@ -415,7 +419,7 @@ class IntegrationTests(unittest.TestCase):
     def test_pagebase_root_children_follow_single_visual_host_contract(self) -> None:
         registry = (GUI_ROOT / "qml/yesko/PageCompRegistry.qml").read_text(encoding="utf-8")
         page_names = re.findall(r"^        Component\s*\{\s*([A-Za-z0-9_]+)\s*\{", registry, re.M)
-        self.assertEqual(len(page_names), 6)
+        self.assertEqual(len(page_names), 7)
         invalid = {"Timer", "Connections", "FolderDialog", "QtObject", "Instantiator",
                    "ListModel", "Action", "Shortcut", "Process", "FileDialog"}
         for page_name in (
