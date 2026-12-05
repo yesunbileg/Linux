@@ -20,15 +20,17 @@ XKB Caps locking and implements the lone-tap toggle; disabling text hotkeys
 unloads it and restores native Caps handling.
 
 The one-shot `bin/text-hotkey` runner saves the clipboard, offers the selected
-text or image, sends the application's paste shortcut, waits for transfer acknowledgement,
-and restores the clipboard only if the current MIME type and bytes still match
+text or image, checks its current MIME type and exact bytes, then sends the
+application's paste shortcut and allows a grace period for readers. A Wayland
+transfer does not identify the requesting application or prove text insertion.
+It restores the clipboard only if the current MIME type and bytes still match
 its temporary offer. It does not deliberately replace a newer selection or
 guess when ownership cannot be checked. These checks are best effort:
 `wl-clipboard` cannot compare and restore atomically or recreate distinct rich
 formats. If the current clipboard contains formats that cannot be saved
 together (for example, plain text plus HTML), the runner leaves it unchanged
 and does not paste. It never evaluates snippet content as code. Overlapping
-clipboard transactions are rejected.
+clipboard transactions are rejected with a non-blocking `flock` (util-linux).
 
 Build with `make -C 03-HOTKEY-TO-TEXT`. Matching Hyprland headers are required;
 rebuild after a Hyprland upgrade. Save/Rebuild builds automatically.

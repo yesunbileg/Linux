@@ -6,6 +6,7 @@ SCRIPT_PATH="$(readlink -f -- "${BASH_SOURCE[0]}")"
 PROJECT_ROOT="$(cd "$(dirname "${SCRIPT_PATH}")/.." && pwd)"
 readonly SNIPPET_DIR="${PROJECT_ROOT}/config/runtime/snippets"
 readonly RUNTIME_DIR="${XDG_RUNTIME_DIR:-/run/user/${UID}}"
+readonly LOCK_FILE="${RUNTIME_DIR}/text-hotkey-clipboard.lock"
 readonly TRANSACTION_DIR="${RUNTIME_DIR}/text-hotkey-clipboard-transaction"
 readonly PREVIOUS_FILE="${TRANSACTION_DIR}/previous"
 readonly PREVIOUS_TYPE_FILE="${TRANSACTION_DIR}/previous-type"
@@ -27,7 +28,7 @@ source "$SESSION_HELPER"
 
 key_id="${1:-}"
 if [[ "${key_id}" == "--self-test" ]]; then
-    for dependency in cliphist cmp file hyprctl jq pgrep timeout wl-copy wl-paste; do
+    for dependency in cliphist cmp file flock hyprctl jq pgrep timeout wl-copy wl-paste; do
         command -v "${dependency}" >/dev/null 2>&1 || {
             printf 'text-hotkey: required command not found: %s\n' "${dependency}" >&2
             exit 1
@@ -85,6 +86,20 @@ if [[ -z "${history_slot}" ]]; then
     [[ -r "${snippet}" ]] || exit 66
 fi
 
+# Lock a stable inode before inspecting or creating any transaction files.
+# Never unlink this lock file: a process could be locking the old inode.
+if ! command -v flock >/dev/null 2>&1 || ! { exec {lock_fd}<>"${LOCK_FILE}"; }; then
+    printf 'text-hotkey: could not open the clipboard transaction lock.\n' >&2
+    exit 73
+fi
+lock_status=0
+flock -n -E 75 "${lock_fd}" || lock_status=$?
+if (( lock_status != 0 )); then
+    if (( lock_status == 75 )); then exit 75; fi
+    printf 'text-hotkey: could not lock the clipboard transaction.\n' >&2
+    exit 73
+fi
+
 if [[ -d "${TRANSACTION_DIR}" ]]; then
     owner=""
     if [[ -r "${PID_FILE}" ]]; then
@@ -133,7 +148,6 @@ wait_for_offer_quiet() {
             stable=0
         fi
         if (( stable >= 10 )); then
-            transfer_baseline="${count}"
             return 0
         fi
         sleep 0.01
@@ -148,9 +162,22 @@ start_clipboard_offer() {
     : > "${TRANSFER_LOG}"
     # wl-copy can change the selection before registration/quiet confirmation.
     snippet_active=1
-    WAYLAND_DEBUG=1 wl-copy --foreground --type "${offer_type}" < "${OFFER_FILE}" 2> "${TRANSFER_LOG}" &
+    WAYLAND_DEBUG=1 wl-copy --foreground --type "${offer_type}" < "${OFFER_FILE}" \
+        2> "${TRANSFER_LOG}" {lock_fd}>&- &
     copy_pid=$!
-    wait_for_offer_quiet
+    wait_for_offer_quiet || return 1
+    # The child being alive is not evidence that the compositor has installed
+    # its offer. Read back the advertised MIME and bytes before pressing paste.
+    local deadline=$((SECONDS + 2))
+    while (( SECONDS < deadline )); do
+        kill -0 "${copy_pid}" 2>/dev/null || return 1
+        if clipboard_is_offered_payload; then
+            transfer_baseline="$(transfer_count)"
+            return 0
+        fi
+        sleep 0.02
+    done
+    return 1
 }
 
 is_plain_mime() {
@@ -179,12 +206,12 @@ clipboard_is_offered_payload() {
 
 wait_for_paste_transfer() {
     local baseline="$1" count
-    for _ in {1..150}; do
+    # A send event identifies neither the reader nor a successful paste. Keep
+    # the offer available for a grace interval even if a watcher reads first.
+    sleep 0.25
+    for _ in {1..125}; do
         count="$(transfer_count)"
         if (( count > baseline )); then
-            # The compositor has handed wl-copy a transfer fd. Content is now
-            # independent of clipboard ownership, so restoring is safe.
-            sleep 0.02
             return 0
         fi
         kill -0 "${copy_pid}" 2>/dev/null || return 1
@@ -198,10 +225,10 @@ restore_previous() {
     # so this check and replacement cannot be made one compositor transaction.
     clipboard_is_offered_payload || return 0
     if (( had_previous )); then
-        wl-copy --type "$(<"${PREVIOUS_TYPE_FILE}")" < "${PREVIOUS_FILE}" || return 1
+        wl-copy --type "$(<"${PREVIOUS_TYPE_FILE}")" < "${PREVIOUS_FILE}" {lock_fd}>&- || return 1
         expected_history_events=$((expected_history_events + 1))
     else
-        wl-copy --clear || return 1
+        wl-copy --clear {lock_fd}>&- || return 1
     fi
     stop_copy_owner
 }
@@ -317,8 +344,8 @@ if ! paste_active_window; then
     exit 70
 fi
 if ! wait_for_paste_transfer "${transfer_baseline}"; then
-    printf 'text-hotkey: the active application did not request the clipboard data.\n' >&2
-    yesko_runtime_error_log "text-hotkey" "paste transfer acknowledgement timed out"
+    printf 'text-hotkey: no clipboard transfer was observed after dispatch.\n' >&2
+    yesko_runtime_error_log "text-hotkey" "no clipboard transfer observed after paste dispatch"
     exit 70
 fi
 
