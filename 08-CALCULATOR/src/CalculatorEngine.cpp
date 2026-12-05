@@ -161,10 +161,13 @@ void CalculatorEngine::pressDecimal()
 {
     clearErrorIfNeeded();
     if (waitingForOperand_ || justEvaluated_) {
+        const bool wasEvaluated = justEvaluated_;
         currentInput_ = QStringLiteral("0.");
         waitingForOperand_ = false;
         justEvaluated_ = false;
-        expressionText_.clear();
+        if (wasEvaluated) {
+            expressionText_.clear();
+        }
     } else if (!currentInput_.contains(QLatin1Char('.'))) {
         currentInput_ += QLatin1Char('.');
     }
@@ -299,7 +302,7 @@ void CalculatorEngine::pressClearEntry()
 {
     clearErrorIfNeeded();
     setInput(QStringLiteral("0"));
-    waitingForOperand_ = true;
+    waitingForOperand_ = false;
     justEvaluated_ = false;
     emitState();
 }

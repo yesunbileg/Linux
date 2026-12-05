@@ -3,19 +3,18 @@ hl.plugin.load(os.getenv("HOME") .. "/.local/lib/yesko-control/caps-text.so")
 hl.on("config.reloaded", function()
     assert(hl.plugin.yesko_text, "Caps plugin is unavailable")
     hl.plugin.yesko_text.configure({
-        ["alt-a"] = "env YESKO_HYPRLAND_CONFIG_PROVIDER=lua $HOME/.local/bin/text-hotkey alt-a",
         ["alt-c"] = "env YESKO_HYPRLAND_CONFIG_PROVIDER=lua $HOME/.local/bin/text-hotkey alt-c",
         ["alt-caps-q"] = "env YESKO_HYPRLAND_CONFIG_PROVIDER=lua $HOME/.local/bin/text-hotkey alt-caps-q",
-        ["alt-caps-y"] = "env YESKO_HYPRLAND_CONFIG_PROVIDER=lua $HOME/.local/bin/text-hotkey alt-caps-y",
         ["alt-h"] = "env YESKO_HYPRLAND_CONFIG_PROVIDER=lua $HOME/.local/bin/text-hotkey alt-h",
         ["alt-i"] = "env YESKO_HYPRLAND_CONFIG_PROVIDER=lua $HOME/.local/bin/text-hotkey alt-i",
-        ["alt-o"] = "env YESKO_HYPRLAND_CONFIG_PROVIDER=lua $HOME/.local/bin/text-hotkey alt-o",
         ["alt-p"] = "env YESKO_HYPRLAND_CONFIG_PROVIDER=lua $HOME/.local/bin/text-hotkey alt-p",
         ["alt-q"] = "env YESKO_HYPRLAND_CONFIG_PROVIDER=lua $HOME/.local/bin/text-hotkey alt-q",
         ["alt-r"] = "env YESKO_HYPRLAND_CONFIG_PROVIDER=lua $HOME/.local/bin/text-hotkey alt-r",
         ["alt-s"] = "env YESKO_HYPRLAND_CONFIG_PROVIDER=lua $HOME/.local/bin/text-hotkey alt-s",
         ["alt-t"] = "env YESKO_HYPRLAND_CONFIG_PROVIDER=lua $HOME/.local/bin/text-hotkey alt-t",
+        ["alt-u"] = "env YESKO_HYPRLAND_CONFIG_PROVIDER=lua $HOME/.local/bin/text-hotkey alt-u",
         ["alt-w"] = "env YESKO_HYPRLAND_CONFIG_PROVIDER=lua $HOME/.local/bin/text-hotkey alt-w",
+        ["alt-x"] = "env YESKO_HYPRLAND_CONFIG_PROVIDER=lua $HOME/.local/bin/text-hotkey alt-x",
         ["alt-y"] = "env YESKO_HYPRLAND_CONFIG_PROVIDER=lua $HOME/.local/bin/text-hotkey alt-y",
         ["alt-0"] = "env YESKO_HYPRLAND_CONFIG_PROVIDER=lua $HOME/.local/bin/text-hotkey history-10",
         ["alt-caps-0"] = "env YESKO_HYPRLAND_CONFIG_PROVIDER=lua $HOME/.local/bin/yesko-macro play --slot 0",

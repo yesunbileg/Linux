@@ -25,14 +25,20 @@ class BackendContractTests(unittest.TestCase):
     def test_phone_action_uses_allowlisted_feature_backend(self) -> None:
         with tempfile.TemporaryDirectory() as temp:
             helper = Path(temp) / "phone-control"
-            helper.write_text("#!/bin/sh\n[ \"$1:$2\" = launch:3 ]\n", encoding="utf-8")
+            helper.write_text(
+                '#!/bin/sh\n[ "$1:$2:$3:$4" = run:--connection=Wi-Fi:--endpoint=host:5555:--identity=hardware ] || exit 8\n'
+                """printf '%s\\n' '{"ok":true,"module":"phone","action":"run","target":"host:5555"}'\n""",
+                encoding="utf-8",
+            )
             helper.chmod(0o755)
-            with patch("yesko_control.core._command", return_value=str(helper)), \
-                 patch("yesko_control.core.shutil.which", return_value="/usr/bin/tool"):
-                payload = _phone_action("open", {"mode": "3"})
+            with patch("yesko_control.core._command", return_value=str(helper)):
+                payload = _phone_action("run", {"connection": "Wi-Fi", "endpoint": "host:5555", "identity": "hardware"})
+                with self.assertRaises(ControlError):
+                    _phone_action("open", {"mode": "3"})
             self.assertTrue(payload["ok"])
             self.assertEqual(payload["module"], "phone")
-            self.assertEqual(payload["action"], "open")
+            self.assertEqual(payload["action"], "run")
+            self.assertEqual(payload["data"]["target"], "host:5555")
 
     def test_phone_pairing_code_uses_stdin_not_argv(self) -> None:
         with tempfile.TemporaryDirectory() as temp:
@@ -43,7 +49,7 @@ class BackendContractTests(unittest.TestCase):
                 "case \" $* \" in *123456*) exit 9;; esac\n"
                 "IFS= read -r code\n"
                 "[ \"$code\" = 123456 ] || exit 10\n"
-                "printf '%s\\n' connected\n",
+                """printf '%s\\n' '{"ok":true,"module":"phone","action":"pair"}'\n""",
                 encoding="utf-8",
             )
             helper.chmod(0o755)

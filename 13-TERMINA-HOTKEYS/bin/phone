@@ -1,0 +1,5 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+bin_dir="$(dirname "$(readlink -f -- "${BASH_SOURCE[0]}")")"
+exec python3 "$bin_dir/../lib/phone-custom.py" "$@"

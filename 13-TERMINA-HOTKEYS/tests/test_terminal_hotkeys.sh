@@ -3,11 +3,12 @@ set -euo pipefail
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 repo_root="$(cd "$root/.." && pwd)"
 
-for mode in 1 2 3 4 5; do
-  "$root/bin/phone${mode}" --help >/dev/null
+"$root/bin/phone" --help | grep -Fq 'interactive Custom'
+for mode in {1..6}; do
+  [[ ! -e "$root/bin/phone${mode}" && ! -L "$root/bin/phone${mode}" ]]
 done
 payload="$($root/bin/phone-control status --json)"
-python3 -c 'import json,sys; p=json.load(sys.stdin); assert p["module"] == "phone" and set(p["tools"]) == {"adb","scrcpy","wpctl"}' <<<"$payload"
+python3 -c 'import json,sys; p=json.load(sys.stdin); assert p["module"] == "phone" and set(p["tools"]) == {"adb","scrcpy","pactl"}' <<<"$payload"
 for retired_helper in "$root/bin/on" "$root/bin/off" "$root/libexec/sudo-password-mode"; do
   [[ ! -e "$retired_helper" && ! -L "$retired_helper" ]]
 done
@@ -23,33 +24,55 @@ fi
 PYTHONDONTWRITEBYTECODE=1 python3 -c 'import ast,pathlib,sys; ast.parse(pathlib.Path(sys.argv[1]).read_text())' \
   "$root/lib/yesko-auto-copy-shell.py"
 
-phone5_tmp="$(mktemp -d)"
-trap 'find "$phone5_tmp" -depth -delete' EXIT
-mkdir -p "$phone5_tmp/bin"
-cat >"$phone5_tmp/bin/adb" <<'EOF'
+phone_tmp="$(mktemp -d)"
+trap 'find "$phone_tmp" -depth -delete' EXIT
+mkdir -p "$phone_tmp/bin"
+cat >"$phone_tmp/bin/adb" <<'EOF'
 #!/usr/bin/env bash
-printf '%s\n' "$*" >>"$PHONE5_TEST_LOG"
+set -euo pipefail
+printf '%s\n' "$*" >>"$PHONE_TEST_LOG"
 case "${1:-}" in
-  start-server) exit 0 ;;
-  mdns)
-    printf 'adb-pair _adb-tls-pairing._tcp 192.168.1.9:37123\n'
-    printf 'adb-connect _adb-tls-connect._tcp 192.168.1.9:40111\n'
-    ;;
   pair)
     IFS= read -r code
     [[ "$code" == 123456 && "${2:-}" == 192.168.1.9:37123 ]]
     printf 'Successfully paired\n'
     ;;
-  connect) [[ "${2:-}" == 192.168.1.9:40111 ]]; printf 'connected\n' ;;
-  -s) [[ "${2:-}" == 192.168.1.9:40111 && "${3:-}" == get-state ]]; printf 'device\n' ;;
+  connect)
+    [[ "${2:-}" == 192.168.1.9:40111 || "${2:-}" == 192.168.1.10:43344 ]]
+    printf 'connected\n'
+    ;;
+  -s)
+    case "${2:-}" in
+      192.168.1.9:40111) model='Test phone'; serial='test-hardware' ;;
+      192.168.1.10:43344) model='Second phone'; serial='other-hardware' ;;
+      *) exit 9 ;;
+    esac
+    case "$3:${5:-}" in
+      get-state:) printf 'device\n' ;;
+      shell:ro.product.model) printf '%s\n' "$model" ;;
+      shell:ro.serialno) printf '%s\n' "$serial" ;;
+      *) exit 9 ;;
+    esac
+    ;;
   *) exit 9 ;;
 esac
 EOF
-chmod +x "$phone5_tmp/bin/adb"
-PHONE5_TEST_LOG="$phone5_tmp/adb.log" PATH="$phone5_tmp/bin:$PATH" \
-  XDG_CACHE_HOME="$phone5_tmp/cache" \
-  bash -c 'printf "%s\n" 123456 | "$1/bin/phone5"' _ "$root" \
-  | grep -Fq 'paired and connected: 192.168.1.9:40111'
-! grep -Fq '123456' "$phone5_tmp/adb.log"
-[[ "$(<"$phone5_tmp/cache/phone-use/last-wireless-endpoint")" == 192.168.1.9:40111 ]]
+chmod +x "$phone_tmp/bin/adb"
+export PHONE_TEST_LOG="$phone_tmp/adb.log" PATH="$phone_tmp/bin:$PATH" \
+  XDG_CACHE_HOME="$phone_tmp/cache" XDG_STATE_HOME="$phone_tmp/state"
+printf '%s\n' 123456 | "$root/bin/phone-control" pair \
+  --pair-endpoint 192.168.1.9:37123 --connect-endpoint 192.168.1.9:40111 \
+  | python3 -c 'import json,sys; p=json.load(sys.stdin); assert p["ok"] and p["device"]["model"] == "Test phone"'
+if grep -Fq '123456' "$phone_tmp/adb.log" || grep -FRq '123456' "$XDG_STATE_HOME"; then
+  printf 'Unexpected pairing code in saved state or command arguments\n' >&2
+  exit 1
+fi
+"$root/bin/phone-control" status --json \
+  | python3 -c 'import json,sys; p=json.load(sys.stdin); assert p["saved_wifi"]["endpoint"] == "192.168.1.9:40111"'
+"$root/bin/phone-control" run --connection Wi-Fi --endpoint 192.168.1.10:43344 --display false \
+  | python3 -c 'import json,sys; p=json.load(sys.stdin); assert [d["model"] for d in p["saved_devices"]] == ["Second phone","Test phone"]'
+"$root/bin/phone-control" run --connection Wi-Fi --endpoint 192.168.1.9:40111 --identity test-hardware --display false \
+  | python3 -c 'import json,sys; p=json.load(sys.stdin); assert p["ok"] and p["target"] == "192.168.1.9:40111"'
+"$root/bin/phone-control" status --json \
+  | python3 -c 'import json,sys; p=json.load(sys.stdin); assert [d["endpoint"] for d in p["saved_devices"]] == ["192.168.1.9:40111","192.168.1.10:43344"]'
 printf 'PASS: terminal hotkeys and phone launcher checks\n'

@@ -78,8 +78,11 @@ Item {
         id: keyboardFocus
         anchors.fill: parent
         focus: false
-        Keys.onReturnPressed: root.clicked()
-        Keys.onEnterPressed: root.clicked()
+        activeFocusOnTab: root.enabled
+        // Enter always evaluates the calculator; Space activates this button.
+        Keys.onSpacePressed: function(event) {
+            if (!event.isAutoRepeat) root.clicked()
+        }
     }
     MouseArea {
         id: mouse

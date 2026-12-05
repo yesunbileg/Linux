@@ -1,0 +1,172 @@
+#!/usr/bin/env python3
+"""Run Caelestia's native region picker over a frozen pre-picker screenshot."""
+from __future__ import annotations
+
+import fcntl
+import json
+import math
+import os
+from pathlib import Path
+import select
+import signal
+import subprocess
+import sys
+import tempfile
+import time
+
+PICKER_NAMESPACE = "caelestia-area-picker"
+BACKDROP_READY = "FROZEN_BACKDROP_READY"
+START_TIMEOUT = 8.0
+PICKER_APPEAR_TIMEOUT = 8.0
+PICKER_CLOSE_TIMEOUT = 180.0
+
+
+def run_json(command: list[str]):
+    return json.loads(subprocess.check_output(command, text=True))
+
+
+def picker_visible() -> bool:
+    layers = run_json(["hyprctl", "layers", "-j"])
+    return any(
+        layer.get("namespace") == PICKER_NAMESPACE
+        for output in layers.values()
+        for level_layers in output.get("levels", {}).values()
+        for layer in level_layers
+    )
+
+
+def await_backdrop(process: subprocess.Popen[str], timeout: float) -> None:
+    deadline = time.monotonic() + timeout
+    assert process.stdout is not None
+    output = b""
+    while time.monotonic() < deadline:
+        if process.poll() is not None:
+            raise RuntimeError("Frozen screenshot backdrop exited before becoming ready")
+        ready, _, _ = select.select([process.stdout], [], [], min(0.1, deadline - time.monotonic()))
+        if ready:
+            output += os.read(process.stdout.fileno(), 65536)
+            if BACKDROP_READY.encode() in output:
+                return
+    raise TimeoutError("Frozen screenshot backdrop did not render in time")
+
+
+def await_picker_close(appear_timeout: float, close_timeout: float) -> None:
+    deadline = time.monotonic() + appear_timeout
+    appeared = False
+    while time.monotonic() < deadline:
+        visible = picker_visible()
+        appeared = appeared or visible
+        if appeared and not visible:
+            return
+        time.sleep(0.05)
+    if not appeared:
+        raise TimeoutError("Caelestia screenshot picker did not open in time")
+
+    deadline = time.monotonic() + close_timeout
+    while time.monotonic() < deadline:
+        if not picker_visible():
+            return
+        time.sleep(0.05)
+    raise TimeoutError("Caelestia screenshot picker did not close in time")
+
+
+def crop_frozen_frame(args: list[str]) -> int:
+    """Crop original PNG at native resolution, without recapturing."""
+    from PIL import Image
+
+    source, destination, *geometry = args
+    logical_w, logical_h, x, y, width, height = map(float, geometry)
+    if not all(math.isfinite(v) for v in (logical_w, logical_h, x, y, width, height)):
+        raise ValueError("Non-finite crop geometry")
+    if min(logical_w, logical_h, width, height) <= 0:
+        raise ValueError("Invalid crop dimensions")
+    with Image.open(source) as frame:
+        def edge(value, logical, pixels):
+            return max(0, min(pixels, math.floor(value * pixels / logical + 0.5)))
+        left = edge(x, logical_w, frame.width)
+        top = edge(y, logical_h, frame.height)
+        right = edge(x + width, logical_w, frame.width)
+        bottom = edge(y + height, logical_h, frame.height)
+        if left >= right or top >= bottom:
+            raise ValueError("Selection is outside the frozen frame")
+        cropped = frame.crop((left, top, right, bottom))
+        fd = os.open(destination, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
+        try:
+            with os.fdopen(fd, "wb") as output:
+                cropped.save(output, format="PNG")
+        except BaseException:
+            Path(destination).unlink(missing_ok=True)
+            raise
+    return 0
+
+
+def main() -> int:
+    if len(sys.argv) > 1 and sys.argv[1] == "--crop":
+        return crop_frozen_frame(sys.argv[2:])
+    signal.signal(signal.SIGTERM, lambda signum, frame: sys.exit(128 + signum))
+    runtime = Path(os.environ.get("XDG_RUNTIME_DIR", tempfile.gettempdir()))
+    lock_path = runtime / "yesko-frozen-screenshot.lock"
+    lock_path.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
+    with lock_path.open("w") as lock:
+        try:
+            fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except BlockingIOError:
+            print("yesko screenshot: capture already in progress", file=sys.stderr)
+            return 0
+
+        if picker_visible():
+            print("yesko screenshot: native picker already open", file=sys.stderr)
+            return 0
+
+        script_dir = Path(__file__).resolve().parent
+        qml_dir = script_dir / "frozen-screenshot"
+        monitors = run_json(["hyprctl", "monitors", "-j"])
+        if not monitors:
+            raise RuntimeError("Hyprland reported no active monitors")
+        scale = max(float(monitor["scale"]) for monitor in monitors)
+
+        with tempfile.TemporaryDirectory(prefix="yesko-frozen-shot-") as temp:
+            image_dir = Path(temp)
+            for monitor in monitors:
+                output = image_dir / f"{monitor['name']}.png"
+                subprocess.run(
+                    ["grim", "-c", "-s", str(scale), "-o", monitor["name"], str(output)],
+                    check=True,
+                )
+
+            env = os.environ.copy()
+            env["YESKO_FROZEN_IMAGE_DIR"] = str(image_dir)
+            backdrop = subprocess.Popen(
+                ["qs", "--path", str(qml_dir)],
+                env=env,
+                stdout=subprocess.PIPE,
+                stderr=subprocess.STDOUT,
+                text=True,
+                bufsize=1,
+            )
+            try:
+                await_backdrop(backdrop, START_TIMEOUT)
+                subprocess.run(
+                    ["qs", "-c", "caelestia", "ipc", "call", "picker", "openFrozenFrameClip", str(image_dir)],
+                    check=True,
+                )
+                await_picker_close(PICKER_APPEAR_TIMEOUT, PICKER_CLOSE_TIMEOUT)
+            finally:
+                if backdrop.poll() is None:
+                    backdrop.terminate()
+                    try:
+                        backdrop.wait(timeout=2)
+                    except subprocess.TimeoutExpired:
+                        backdrop.kill()
+                        backdrop.wait()
+                if backdrop.stdout:
+                    backdrop.stdout.close()
+        return 0
+
+
+if __name__ == "__main__":
+    try:
+        raise SystemExit(main())
+    except (subprocess.CalledProcessError, OSError, RuntimeError, TimeoutError, ValueError) as error:
+        print(f"yesko screenshot: {error}", file=sys.stderr)
+        raise SystemExit(1)

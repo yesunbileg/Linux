@@ -18,13 +18,12 @@ pkg_check_modules(MPFR REQUIRED IMPORTED_TARGET mpfr)
 qt_standard_project_setup(REQUIRES 6.5)
 qt_policy(SET QTP0004 NEW)
 
-qt_add_executable(yesko-win-calc
-    src/main.cpp
-)
+qt_add_library(yesko-win-calc-ui STATIC)
 
-qt_add_qml_module(yesko-win-calc
+qt_add_qml_module(yesko-win-calc-ui
     URI Yesko.WinCalc
     VERSION 1.0
+    OUTPUT_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR}/Yesko/WinCalc
     QML_FILES
         qml/Main.qml
         qml/windows/CalculatorWindow.qml
@@ -49,7 +48,7 @@ qt_add_qml_module(yesko-win-calc
         src/CurrencyConverter.hpp
 )
 
-target_link_libraries(yesko-win-calc PRIVATE
+target_link_libraries(yesko-win-calc-ui PUBLIC
     Qt6::Core
     Qt6::Gui
     Qt6::Network
@@ -59,6 +58,11 @@ target_link_libraries(yesko-win-calc PRIVATE
     PkgConfig::GMP
     PkgConfig::MPFR
 )
+
+qt_add_executable(yesko-win-calc
+    src/main.cpp
+)
+target_link_libraries(yesko-win-calc PRIVATE yesko-win-calc-ui)
 
 set_target_properties(yesko-win-calc PROPERTIES
     OUTPUT_NAME yesko-win-calc
@@ -88,4 +92,20 @@ if(BUILD_TESTING)
         PkgConfig::MPFR
     )
     add_test(NAME calculator-engine COMMAND yesko-win-calc-tests)
+
+    add_executable(yesko-win-calc-keyboard-tests
+        tests/test_calculator_keyboard.cpp
+    )
+    target_include_directories(yesko-win-calc-keyboard-tests PRIVATE src)
+    target_link_libraries(yesko-win-calc-keyboard-tests PRIVATE
+        yesko-win-calc-ui
+        Qt6::Quick
+        Qt6::QuickControls2
+        Qt6::Test
+    )
+    qt_import_qml_plugins(yesko-win-calc-keyboard-tests)
+    add_test(NAME calculator-keyboard COMMAND yesko-win-calc-keyboard-tests)
+    set_tests_properties(calculator-keyboard PROPERTIES
+        ENVIRONMENT "QT_QPA_PLATFORM=offscreen;QT_QUICK_CONTROLS_STYLE=Basic"
+    )
 endif()

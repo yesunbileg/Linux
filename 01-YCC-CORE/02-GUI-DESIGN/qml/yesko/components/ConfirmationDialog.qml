@@ -18,6 +18,7 @@ Item {
         if (action === "dns_off") return "Disable DNS";
         if (action === "rollback") return "Restore backup";
         if (action === "snippet_delete") return "Delete hotkey";
+        if (action === "forget") return "Forget device";
         if (action === "run") return "Update Caelestia";
         return "Continue";
     }

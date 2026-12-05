@@ -29,7 +29,7 @@ Independent root features own their own runtime and tests:
 - `10-YESKO-BROWSER`: browser userscripts and their source
 - `11-ANIME-ENGLISH`: learning JSON/SRT timeline overlay backend, data, config and tests
 - `12-THUNAR`: Thunar custom actions and integration
-- `13-TERMINA-HOTKEYS`: terminal helpers, phone launchers and explicit sudo password-mode helpers
+- `13-TERMINA-HOTKEYS`: terminal helpers and the custom Phone settings and backend
 - `14-Y-EDITOR`: modified Swappy source, selector backend and build integration
 - `15-INSOMNIA`: timed awake sessions through transient user systemd units
 

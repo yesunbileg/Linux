@@ -66,6 +66,25 @@ class IntegrationTests(unittest.TestCase):
         # qs.* tooling import warnings are not a semantic/runtime approval.
 
 
+    def test_phone_page_opens_the_custom_settings_directly(self) -> None:
+        page = (GUI_ROOT / "qml/yesko/pages/PhonePage.qml").read_text(encoding="utf-8")
+        self.assertNotRegex(page, r"Phone [1-6]|phone[1-6]|openPhone\(")
+        for action in ("discover", "run", "setup-wifi"):
+            self.assertIn(f'runAction("phone", "{action}"', page)
+        self.assertIn('runActionWithInput("phone", "pair"', page)
+        self.assertIn("TextInput.Password", page)
+        self.assertIn("saved_wifi", page)
+
+    def test_phone_page_connects_directly_from_saved_device_rows(self) -> None:
+        page = (GUI_ROOT / "qml/yesko/pages/PhonePage.qml").read_text(encoding="utf-8")
+        self.assertIn('text: "Saved devices"', page)
+        self.assertIn("model: root.savedDevices", page)
+        self.assertIn("saved_devices", page)
+        self.assertIn("root.connectSaved(savedRow.modelData.endpoint)", page)
+        self.assertIn('submitPhone("Wi-Fi", "", address, true)', page)
+        self.assertIn("values.identity = saved.identity", page)
+        self.assertIn('device.connection === "Wi-Fi" && device.serial === address', page)
+
     def test_user_navigation_and_safety_contract(self) -> None:
         registry = (GUI_ROOT / "qml/yesko/PageRegistry.qml").read_text(encoding="utf-8")
         self.assertEqual(registry.count("category:"), 7)
@@ -73,7 +92,7 @@ class IntegrationTests(unittest.TestCase):
         self.assertNotIn('label: "Media"', registry)
         self.assertIn('label: "Input"', registry)
         self.assertIn('description: "Run saved combos"', registry)
-        self.assertIn('label: "Phone", icon: "smartphone", description: "Five phone connection modes", category: "tools"', registry)
+        self.assertIn('label: "Phone", icon: "smartphone", description: "USB and Wi-Fi phone control", category: "tools"', registry)
         self.assertIn('label: "Browser Scripts", icon: "web", description: "Editable userscript reference cards", category: "tools"', registry)
         self.assertNotIn('label: "Maintenance"', registry)
         self.assertNotIn('label: "Utilities"', registry)

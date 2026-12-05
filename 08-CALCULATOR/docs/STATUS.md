@@ -1,6 +1,26 @@
 # Implementation status
 
-Updated: 2026-08-14
+Updated: 2026-10-29
+
+## Keyboard and entry repair verification (2026-10-29)
+
+- Reproduced the reported `C` click, `11000*15`, Return sequence against
+  production QML: the old focused button handler cleared the result to `0`.
+- Return/keypad Enter now evaluate after mouse input. Space activates a focused
+  button once per press; Tab can focus calculator buttons. Ctrl/Alt/Meta chords
+  and converter input do not feed Standard calculations.
+- CE now evaluates with the displayed zero operand; entering a decimal operand
+  preserves the pending expression.
+- CMake build and both CTest suites passed: real-engine cases and production-QML
+  mouse/keyboard integration running on Qt's offscreen platform.
+- Installed the rebuilt executable under `~/.local/bin`, preserving the prior
+  binary in `~/.cache/ycc-calculator-fix-backups/`. Verified that the installed
+  executable creates the native Wayland calculator window. Exact calculation
+  regressions were verified by the automated QML tests.
+- The broader YCC backend run passed 60 tests and skipped one installed-overlay
+  check; its QML source/import validators passed. The combined `make check`
+  still fails its final repository-wide whitespace check on pre-existing
+  `03-HOTKEY-TO-TEXT/config/runtime/snippets/alt-q.txt` and `alt-s.txt` edits.
 
 ## Implemented
 
