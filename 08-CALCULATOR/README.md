@@ -30,6 +30,18 @@ Run the native application:
 ./build/yesko-win-calc
 ```
 
+## Keyboard input
+
+Enter and keypad Enter evaluate the current calculation, including after clicking
+a number, operator, or clear button. Tab moves between calculator buttons; Space
+activates the focused button. Escape clears, Delete clears the current entry,
+and Backspace edits it. Ctrl/Alt/Meta shortcuts do not enter calculator digits.
+Money Converter input stays separate from the Standard calculation.
+
+`ctest` runs both the engine suite and mouse/keyboard integration tests against
+the production QML. The integration suite uses Qt's offscreen platform, so it
+does not move desktop focus.
+
 ## Current status
 
 The first milestone includes a frameless Wayland window, custom title bar,

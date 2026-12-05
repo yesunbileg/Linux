@@ -16,7 +16,7 @@
 | `10-YESKO-BROWSER/` | Browser userscripts and audits |
 | `11-ANIME-ENGLISH/` | Learning JSON/SRT timeline data, backend and tests |
 | `12-THUNAR/` | Thunar custom actions and integration |
-| `13-TERMINA-HOTKEYS/` | Terminal helpers, phone launchers and sudo password-mode helpers |
+| `13-TERMINA-HOTKEYS/` | Terminal helpers and the custom Phone settings and backend |
 | `14-Y-EDITOR/` | Modified Swappy/Y Editor source and selector control |
 | `15-INSOMNIA/` | Timed awake sessions using the user's systemd inhibitor and timer |
 

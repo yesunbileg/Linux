@@ -131,7 +131,7 @@ def _action_human_summary(payload: Mapping[str, Any]) -> str:
         "network": "The DNS change was not confirmed. The previous resolver state remains active.",
         "hotkeys": "The text shortcut was not saved. Your unsaved text remains in the editor.",
         "macros": "The macro action did not complete. The previous saved macro remains unchanged.",
-        "phone": "The phone launcher did not start. Review tool availability and technical details.",
+        "phone": "The phone action could not complete. Review the connection details.",
         "touchpad": "Touchpad settings were not changed. Review details, then try again.",
         "updates": "Maintenance did not complete. Review the safety backup and technical details before retrying.",
         "health": "Diagnostics did not complete. No repair was applied automatically.",
@@ -1075,47 +1075,44 @@ def _tools_action(name: str, params: Mapping[str, str]) -> dict[str, Any]:
 
 
 def _phone_action(name: str, params: Mapping[str, str], input_text: str | None = None) -> dict[str, Any]:
-    if name == "discover":
-        result = run_command([_command("phone_control"), "discover"], timeout=8)
-        return command_payload(result, module="phone", action="discover")
+    actions = {
+        "discover": (8, ()),
+        "forget": (8, ("endpoint", "identity")),
+        "run": (55, ("connection", "serial", "endpoint", "identity", "display", "control", "audio", "quality")),
+        "setup-wifi": (70, ("serial",)),
+        "pair": (55, ("pair_endpoint", "connect_endpoint")),
+    }
+    if name not in actions:
+        raise ControlError(f"unsupported action: phone/{name}")
+    timeout, keys = actions[name]
+    if params.keys() - set(keys):
+        raise ControlError(f"unsupported parameters: phone/{name}")
+    command = [_command("phone_control"), name]
+    command.extend(f"--{key.replace('_', '-')}={params[key]}" for key in keys if key in params)
+    pairing_code = ""
     if name == "pair":
         pairing_code = str(input_text or "")
         if not re.fullmatch(r"[0-9]{6}", pairing_code):
             raise ControlError("pairing code must contain exactly six digits")
-        command = [_command("phone_control"), "pair"]
-        endpoint_pattern = re.compile(
-            r"^(?:[A-Za-z0-9][A-Za-z0-9._-]*|\[[0-9A-Fa-f:]+\]):(?:[1-9][0-9]{0,4})$"
-        )
-        for key, flag in (("pair_endpoint", "--pair-endpoint"), ("connect_endpoint", "--connect-endpoint")):
-            value = str(params.get(key, "")).strip()
-            if value:
-                if not endpoint_pattern.fullmatch(value) or int(value.rsplit(":", 1)[1]) > 65535:
-                    raise ControlError(f"invalid {key.replace('_', ' ')}")
-                command.extend((flag, value))
-        result = run_command(
-            command,
-            timeout=45,
-            input_text=pairing_code + "\n",
-            secrets=(pairing_code,),
-        )
-        pairing_code = ""
-        return command_payload(result, module="phone", action="pair")
-    if name != "open":
-        raise ControlError(f"unsupported action: phone/{name}")
-    mode = str(params.get("mode", ""))
-    if mode not in {"1", "2", "3", "4"}:
-        raise ControlError("phone mode must be 1, 2, 3, or 4")
-    requirements = {
-        "1": ("scrcpy",),
-        "2": ("adb",),
-        "3": ("adb", "scrcpy"),
-        "4": ("adb", "scrcpy", "wpctl"),
-    }
-    missing = [command for command in requirements[mode] if shutil.which(command) is None]
-    if missing:
-        raise ControlError("required phone tools are unavailable: " + ", ".join(missing))
-    result = run_command([_command("phone_control"), "launch", mode], timeout=5)
-    return command_payload(result, module="phone", action="open")
+    result = run_command(command, timeout=timeout,
+                         input_text=pairing_code + "\n" if pairing_code else None,
+                         secrets=(pairing_code,) if pairing_code else ())
+    try:
+        payload = json.loads(result.stdout)
+    except json.JSONDecodeError:
+        payload = None
+    if (not isinstance(payload, dict) or payload.get("module") != "phone"
+            or payload.get("action") != name or payload.get("ok") is not result.ok):
+        if not result.ok:
+            return command_payload(result, module="phone", action=name)
+        raise ControlError("phone controller returned an invalid action response")
+    payload.update(updated_at=utc_now(), duration_ms=result.duration_ms)
+    if not result.ok:
+        payload["exit_code"] = result.returncode
+    normalized = normalize_ui_payload(payload)
+    if name == "discover":
+        normalized["data"]["error"] = payload.get("discovery_error", "")
+    return normalized
 
 
 def _insomnia_action(name: str, params: Mapping[str, str]) -> dict[str, Any]:
@@ -1156,7 +1153,6 @@ def _action_raw(module: str, name: str, params: Mapping[str, str], *, auth_stdin
         "hotkeys": _hotkeys_action,
         "anime": _anime_action,
         "macros": _macro_action,
-        "phone": _phone_action,
         "insomnia": _insomnia_action,
         "touchpad": _touchpad_action,
         "tools": _tools_action,

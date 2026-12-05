@@ -5,17 +5,10 @@ SCRIPT_PATH="$(readlink -f -- "${BASH_SOURCE[0]}")"
 ROOT="$(cd "$(dirname "$SCRIPT_PATH")/.." && pwd)"
 CORE_ROOT="$(cd "$ROOT/.." && pwd)"
 WORKSPACE_ROOT="$(cd "$CORE_ROOT/.." && pwd)"
+TERMINAL_HOTKEYS="$WORKSPACE_ROOT/13-TERMINA-HOTKEYS"
 
 # Prepare builds, config files and the operation list without touching live
 # launchers, config or user services. The rollback directory is private.
-for tool in make systemctl hyprctl meson; do
-  command -v "$tool" >/dev/null || {
-    printf 'Missing required installer tool: %s\n' "$tool" >&2
-    exit 69
-  }
-done
-systemctl --user show-environment >/dev/null
-hyprctl systeminfo >/dev/null
 transaction="$(mktemp -d)"
 declare -a destinations=() applied=()
 declare -A operation=() replacement=() originals=() migrated=()
@@ -179,6 +172,91 @@ stage_config() {
   fi
 }
 
+remove_numbered_phone_launcher() {
+  local name="$1"
+  shift
+  remove_retired_launcher "$HOME/.local/bin/$name" "$TERMINAL_HOTKEYS/bin/$name" "$@"
+}
+
+install_phone_launcher() {
+  local target="$TERMINAL_HOTKEYS/bin/phone"
+  local link="$HOME/.local/bin/phone"
+  if [[ ! -f "$target" || ! -x "$target" ]]; then
+    printf 'Phone launcher is unavailable: %s\n' "$target" >&2
+    exit 66
+  fi
+  if [[ -L "$link" ]]; then
+    if [[ "$(readlink -m -- "$link")" != "$target" ]]; then
+      printf 'Refusing to replace unrelated phone launcher: %s\n' "$link" >&2
+      exit 73
+    fi
+  elif [[ -e "$link" ]]; then
+    printf 'Refusing to replace unrelated phone launcher: %s\n' "$link" >&2
+    exit 73
+  else
+    safe_link "$target" "$link"
+  fi
+
+  # Accept only symlinks into this checkout or exact known YCC script copies.
+  remove_numbered_phone_launcher phone1 \
+    13b9e111f3801a17f7e326f9541d790f619f2fe3f5af6b01067e2c7163299cba \
+    84c85e099974ff5cfccaf3a59e95bae1b6f6840bd93cfe4aed2d8265ab909876
+  remove_numbered_phone_launcher phone2 \
+    f0716f717601a57fbfae0edeb896c0acd22e382ffcccb823039b2f8301ff1fc6 \
+    c65fc65fe43d7a6656ab04e1040a5a088241fa5a37649487cc5dbd3da02549e1
+  remove_numbered_phone_launcher phone3 \
+    cb39e160ebff922907db58bfc9590c6027339a020a7107f989a2f8118a0cc7ee \
+    77c42da522383e8397bb122f8659ee723c7261cf5f1a3b880f86be7e509ad4ac
+  remove_numbered_phone_launcher phone4 \
+    247540565eddd50bf3adc7091bcfc1c0c76e92fbec6df0708026f3a7321623a0 \
+    198dd2e9cb8c554f8b9263393d507e590b1ea5dea17c4edcceb8e5ae57a009e9
+  remove_numbered_phone_launcher phone5 \
+    a61f5bf20b0e6da6e1f39a81284c37efa4556a21161f83ddcb4303d9bc1d4125
+  remove_numbered_phone_launcher phone6 \
+    473e49cd7aa664f3342d88594be65ca28942776f8aaabf4f5756bc8e4997321c
+}
+
+snapshot_operations() {
+  # All operations must have rollback copies before the first apply.
+  for path in "${destinations[@]}"; do
+    if exists "$path"; then
+      if [[ ! -L "$path" && ! -f "$path" ]]; then
+        printf 'Refusing non-file destination: %s\n' "$path" >&2
+        exit 73
+      fi
+      originals["$path"]="$transaction/original-${#originals[@]}"
+      cp -a -- "$path" "${originals[$path]}"
+    fi
+  done
+}
+
+apply_operations() {
+  for path in "${destinations[@]}"; do
+    applied+=("$path")
+    if [[ "${operation[$path]}" == remove ]]; then
+      rm -f -- "$path"
+    else
+      mkdir -p "$(dirname "$path")"
+      replace_path "${replacement[$path]}" "$path"
+    fi
+  done
+}
+
+if [[ "${1:-}" == --phone-only && $# -eq 1 ]]; then
+  install_phone_launcher
+  snapshot_operations
+  apply_operations
+  exit 0
+fi
+
+for tool in make systemctl hyprctl meson; do
+  command -v "$tool" >/dev/null || {
+    printf 'Missing required installer tool: %s\n' "$tool" >&2
+    exit 69
+  }
+done
+systemctl --user show-environment >/dev/null
+hyprctl systeminfo >/dev/null
 YESKO_RUNTIME="$CORE_ROOT/04-YESKO-RUNTIME"
 Y_EDITOR="$WORKSPACE_ROOT/14-Y-EDITOR"
 FOUR_FINGER_OCR="$WORKSPACE_ROOT/04-TOUCHPAD-GESTURES"
@@ -228,22 +306,11 @@ migrate_known_launcher "$HOME/.local/libexec/yesko-control/anime-learning-file-p
 safe_link "$ANIME_FILE_PICKER" \
   "$HOME/.local/libexec/yesko-control/anime-learning-file-picker"
 
-TERMINAL_HOTKEYS="$WORKSPACE_ROOT/13-TERMINA-HOTKEYS"
 remove_retired_launcher "$HOME/.local/bin/on" "$TERMINAL_HOTKEYS/bin/on" \
   189622db3f1df2e0c8e8da4c1c31606bad72166957f619784421cf0f0e7596bc
 remove_retired_launcher "$HOME/.local/bin/off" "$TERMINAL_HOTKEYS/bin/off" \
   200b7660f93adabba941e068a2af2ec5a61a2f2094985be069565c742adb4825
-migrate_known_launcher "$HOME/.local/bin/phone1" \
-  13b9e111f3801a17f7e326f9541d790f619f2fe3f5af6b01067e2c7163299cba
-migrate_known_launcher "$HOME/.local/bin/phone2" \
-  f0716f717601a57fbfae0edeb896c0acd22e382ffcccb823039b2f8301ff1fc6
-migrate_known_launcher "$HOME/.local/bin/phone3" \
-  cb39e160ebff922907db58bfc9590c6027339a020a7107f989a2f8118a0cc7ee
-migrate_known_launcher "$HOME/.local/bin/phone4" \
-  247540565eddd50bf3adc7091bcfc1c0c76e92fbec6df0708026f3a7321623a0
-for launcher in phone1 phone2 phone3 phone4 phone5 phone6; do
-  safe_link "$TERMINAL_HOTKEYS/bin/$launcher" "$HOME/.local/bin/$launcher"
-done
+install_phone_launcher
 migrate_known_launcher "$HOME/.local/bin/yesko-auto-copy-shell" \
   a18731f3ba334a4fda63c75bbe7cb3d4af8a44ba49ad6d2b25d6081f92645f80
 safe_link "$TERMINAL_HOTKEYS/bin/yesko-auto-copy-shell" \
@@ -423,17 +490,7 @@ if hyprctl systeminfo 2>/dev/null | grep -Fq 'configProvider: lua'; then
 fi
 export YESKO_HYPRLAND_CONFIG_PROVIDER
 
-# All operations must have rollback copies before the first apply.
-for path in "${destinations[@]}"; do
-  if exists "$path"; then
-    if [[ ! -L "$path" && ! -f "$path" ]]; then
-      printf 'Refusing non-file destination: %s\n' "$path" >&2
-      exit 73
-    fi
-    originals["$path"]="$transaction/original-${#originals[@]}"
-    cp -a -- "$path" "${originals[$path]}"
-  fi
-done
+snapshot_operations
 
 if systemctl --user is-enabled --quiet "$replacement_unit"; then new_enabled=true; fi
 if systemctl --user is-active --quiet "$replacement_unit"; then new_active=true; fi
@@ -447,15 +504,7 @@ if [[ "${operation[$LEGACY_FOUR_FINGER_UNIT_TARGET]:-}" == remove ]]; then
   fi
 fi
 
-for path in "${destinations[@]}"; do
-  applied+=("$path")
-  if [[ "${operation[$path]}" == remove ]]; then
-    rm -f -- "$path"
-  else
-    mkdir -p "$(dirname "$path")"
-    replace_path "${replacement[$path]}" "$path"
-  fi
-done
+apply_operations
 
 reload_attempted=true
 hyprctl reload

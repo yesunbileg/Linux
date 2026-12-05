@@ -9,6 +9,7 @@ WORKSPACE_ROOT="$(cd "$CORE_ROOT/.." && pwd)"
 "$CORE_ROOT/04-YESKO-RUNTIME/scripts/build-hyprland-ipc"
 
 python3 "$ROOT/tests/verify_structure.py"
+bash "$ROOT/tests/test_phone_launcher_install.sh"
 python3 "$ROOT/tests/test_shared_ui.py"
 python3 "$ROOT/tests/test_session_audio.py"
 python3 "$ROOT/tests/test_resize_reflow.py"
@@ -22,6 +23,7 @@ python3 "$ROOT/tests/test_hyprland_ipc.py"
 python3 "$ROOT/tests/test_dns_network_control.py"
 python3 "$ROOT/tests/test_dns_dashboard_route.py"
 python3 "$ROOT/tests/test_caelestia_dashboard_route.py"
+python3 "$ROOT/tests/test_capture_frozen_region.py"
 python3 "$ROOT/tests/test_system_doctor_health.py"
 
 bash -n \

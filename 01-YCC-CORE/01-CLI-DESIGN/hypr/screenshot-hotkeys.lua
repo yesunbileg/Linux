@@ -1,12 +1,21 @@
 -- Screenshot shortcuts owned by the YESKO dashboard integration.
--- S copies a selected region; E opens a selected region in the editor.
+-- S copies a selected region with Caelestia's native picker; E opens its editor.
+
+local source = debug.getinfo(1, "S").source:sub(2)
+local feature_dir = source:gsub("/hypr/screenshot%-hotkeys%.lua$", "")
+local frozen_capture = feature_dir .. "/scripts/capture-frozen-region"
 
 hl.unbind("SUPER + SHIFT + S")
 hl.unbind("SUPER + SHIFT + E")
 
+hl.layer_rule({
+    match = { namespace = "yesko-frozen-screenshot" },
+    no_anim = true,
+})
+
 hl.bind(
     "SUPER + SHIFT + S",
-    hl.dsp.global("caelestia:screenshotFreezeClip")
+    hl.dsp.exec_cmd(frozen_capture)
 )
 
 hl.bind(

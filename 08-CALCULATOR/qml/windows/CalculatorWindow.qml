@@ -227,6 +227,11 @@ FocusScope {
     }
 
     Keys.onPressed: function(event) {
+        if (root.converterOpen
+                || (event.modifiers & (Qt.ControlModifier | Qt.AltModifier | Qt.MetaModifier))) {
+            event.accepted = false
+            return
+        }
         const text = event.text
         if (/^[0-9]$/.test(text)) { root.engine.pressDigit(text); event.accepted = true }
         else if (text === "." || text === ",") { root.engine.pressDecimal(); event.accepted = true }

@@ -16,6 +16,9 @@ private slots:
     void decimalArithmetic();
     void unaryOperations();
     void percentageAndEditing();
+    void clearEntryUsesZeroOperand_data();
+    void clearEntryUsesZeroOperand();
+    void decimalKeepsPendingExpression();
     void errorsAndClear();
     void memory();
     void pasteValue();
@@ -105,6 +108,43 @@ void CalculatorEngineTest::percentageAndEditing()
     QCOMPARE(engine.displayText(), QStringLiteral("0"));
 }
 
+void CalculatorEngineTest::clearEntryUsesZeroOperand_data()
+{
+    QTest::addColumn<QString>("operation");
+    QTest::addColumn<QString>("expected");
+    QTest::newRow("add") << "+" << "11,000";
+    QTest::newRow("subtract") << "-" << "11,000";
+    QTest::newRow("multiply") << "*" << "0";
+    QTest::newRow("divide") << "/" << "Cannot divide by zero";
+}
+
+void CalculatorEngineTest::clearEntryUsesZeroOperand()
+{
+    QFETCH(QString, operation);
+    QFETCH(QString, expected);
+    CalculatorEngine engine;
+    QVERIFY(engine.pasteValue("11000"));
+    engine.pressOperator(operation);
+    engine.pressDigit("1");
+    engine.pressDigit("5");
+    engine.pressClearEntry();
+    QCOMPARE(engine.displayText(), QStringLiteral("0"));
+    engine.pressEquals();
+    QCOMPARE(engine.displayText(), expected);
+}
+
+void CalculatorEngineTest::decimalKeepsPendingExpression()
+{
+    CalculatorEngine engine;
+    engine.pressDigit("2");
+    engine.pressOperator("+");
+    engine.pressDecimal();
+    engine.pressDigit("5");
+    QCOMPARE(engine.expressionText(), QStringLiteral("2 +"));
+    engine.pressEquals();
+    QCOMPARE(engine.displayText(), QStringLiteral("2.5"));
+}
+
 void CalculatorEngineTest::errorsAndClear()
 {
     CalculatorEngine engine;
@@ -188,6 +228,6 @@ void CalculatorEngineTest::fractionalCurrencyRateWithLeadingZeros()
     QCOMPARE(converter.rateText(), QStringLiteral("1 EUR = 0.0002918 USD"));
 }
 
-QTEST_APPLESS_MAIN(CalculatorEngineTest)
+QTEST_GUILESS_MAIN(CalculatorEngineTest)
 
 #include "test_calculator_engine.moc"

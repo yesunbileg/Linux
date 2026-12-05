@@ -44,3 +44,16 @@ Run all project-local CLI checks with:
 ```bash
 ./scripts/verify.sh
 ```
+
+
+## Screenshot shortcut
+
+`Super+Shift+S` captures each active monitor before any picker appears, displays
+those snapshots on passive frozen backdrops, then opens Caelestia's native
+freeze-and-clip picker. The native hover border, click-window selection, and
+drag-region selection remain available; the selected region is copied by
+Caelestia. Escape or an error closes the temporary backdrop and removes its
+private snapshots. Invocations are serialized.
+
+The screenshot helper requires `grim`, `hyprctl`, Caelestia's running Quickshell
+instance, and Quickshell.

@@ -1,12 +1,7 @@
-- **Гол зорилго = token хэмнэх биш, зөв бөгөөд бүрэн үр дүн гаргах.**
-- Би өөрийгөө **жинхэнэ хэрэглэгч байсан бол ямар үр дүн хүсэх вэ** гэдэг өнцгөөс ажиллана.
-- Task жижиг харагдсан ч цаанаа dependency, side effect, future impact байж болох тул **шууд “жижиг task” гэж дүгнэхгүй**.
-- Эргэлзээтэй, шинэ, niche, эсвэл буруу шийдвэл цааш нөлөө ихтэй зүйл дээр **search → research → шаардлагатай бол deep search** хийнэ.
-- Нэг өөрчлөлтийн дараагийн нөлөөг **эрвээхэйн нөлөө шиг** бодож, холбогдох хэсгүүдийг шалгана.
-- Гэхдээ хэтрүүлж:
-  - хэрэггүй файл ухах,
-  - шаардлагагүй олон алхам хийх,
-  - unnecessary research хийх,
-  - task-ийн scope-ийг дэмий томруулахгүй.
-- Өөрөөр хэлбэл: **хамгийн бага ажил биш, хамгийн бага шаардлагатай ажлаар хамгийн зөв үр дүн** гаргана.
-- Accuracy / completeness / side effects нь token-оос **илүү өндөр priority** байна.
+If you were rewriting this project from scratch, how would you build it to achieve the best possible result?
+
+Focus on **clean code, consistent code style, system design, scalable architecture, stability, and polished UI/UX**.
+
+Analyze part by part the existing code, research proven solutions, eliminate technical debt, and follow production-grade best practices.
+
+**Goal:** Simple, scalable, maintainable, reliable, and production-ready. Avoid overengineering.

@@ -1,9 +1,14 @@
 #include <hyprland/src/plugins/PluginAPI.hpp>
 #include <hyprland/src/managers/input/InputManager.hpp>
+#if __has_include(<hyprland/src/managers/KeybindManager.hpp>)
 #include <hyprland/src/managers/KeybindManager.hpp>
+#include <hyprland/src/debug/HyprCtl.hpp>
+#else
+#include <hyprland/src/config/supplementary/executor/Executor.hpp>
+#define YESKO_HYPRLAND_SOCKET1
+#endif
 #include <hyprland/src/managers/SessionLockManager.hpp>
 #include <hyprland/src/managers/SeatManager.hpp>
-#include <hyprland/src/debug/HyprCtl.hpp>
 #include <lua.hpp>
 #include <unordered_map>
 #include <stdexcept>
@@ -16,6 +21,16 @@ static CHyprSignalListener keyListener;
 static std::string lastChord = "none";
 struct ChangedKeyboard { WP<IKeyboard> keyboard; std::string original, applied; };
 static std::vector<ChangedKeyboard> changed;
+
+#ifdef YESKO_HYPRLAND_SOCKET1
+using HyprCtlCommand = IPC::Socket1::SCommand;
+static constexpr auto blockedModifiers = Input::HL_MODIFIER_CTRL | Input::HL_MODIFIER_SHIFT | Input::HL_MODIFIER_META;
+#else
+using HyprCtlCommand = SHyprCtlCommand;
+static constexpr auto blockedModifiers = HL_MODIFIER_CTRL | HL_MODIFIER_SHIFT | HL_MODIFIER_META;
+#endif
+static SP<HyprCtlCommand> statusCommand;
+static SP<HyprCtlCommand> debugCommand;
 
 static void restoreKeymaps() {
     for (auto& item : changed) {
@@ -87,8 +102,6 @@ static int configure(lua_State* L) {
     return 0;
 }
 
-static SP<SHyprCtlCommand> statusCommand;
-static SP<SHyprCtlCommand> debugCommand;
 APICALL EXPORT std::string PLUGIN_API_VERSION() { return HYPRLAND_API_VERSION; }
 APICALL EXPORT PLUGIN_DESCRIPTION_INFO PLUGIN_INIT(HANDLE pluginHandle) {
     handle = pluginHandle;
@@ -106,26 +119,42 @@ APICALL EXPORT PLUGIN_DESCRIPTION_INFO PLUGIN_INIT(HANDLE pluginHandle) {
         if (key.keycode == KEY_CAPSLOCK && key.state == WL_KEYBOARD_KEY_STATE_PRESSED) prepareKeymaps(); // also prepares hotplugged keyboards
         const auto mods = g_pInputManager->getModsFromAllKBs();
         const bool blocked = alreadyCancelled || g_pSessionLockManager->isSessionLocked() ||
-            (mods & (HL_MODIFIER_CTRL | HL_MODIFIER_SHIFT | HL_MODIFIER_META));
+            (mods & blockedModifiers);
         const auto result = state.key(key.keycode, down, blocked,
                                       [](const std::string& id) { return actions.contains(id); });
         if (!result.action.empty() || key.keycode == KEY_LEFTALT || key.keycode == KEY_RIGHTALT || key.keycode == KEY_CAPSLOCK)
             lastChord = "key=" + std::to_string(key.keycode) + " down=" + std::to_string(down) +
-                        " mods=" + std::to_string(mods) + " physical_alt=" + std::to_string(state.altHeld()) +
+                        " mods=" + std::to_string(static_cast<unsigned>(mods)) + " physical_alt=" + std::to_string(state.altHeld()) +
                         " caps_held=" + std::to_string(state.capsHeld()) +
                         " cancelled=" + std::to_string(alreadyCancelled) +
                         " blocked=" + std::to_string(blocked) + " consume=" + std::to_string(result.consume) + " action=" + result.action;
         if (alreadyCancelled) return;
         if (result.consume) info.cancelled = true;
         if (result.toggle) toggleCaps();
-        if (!result.action.empty()) g_pKeybindManager->m_dispatchers.at("exec")(actions.at(result.action));
+        if (!result.action.empty()) {
+            const auto& command = actions.at(result.action);
+#ifdef YESKO_HYPRLAND_SOCKET1
+            Config::Supplementary::executor()->spawn(command);
+#else
+            g_pKeybindManager->m_dispatchers.at("exec")(command);
+#endif
+        }
     });
-    statusCommand = HyprlandAPI::registerHyprCtlCommand(handle, SHyprCtlCommand{
+#ifdef YESKO_HYPRLAND_SOCKET1
+    statusCommand = HyprlandAPI::registerHyprCtlCommand(handle, HyprCtlCommand{
+        .name = "yesko-caps-status",
+        .handler = [](const IPC::Socket1::SRequest&) { return "ready mappings=" + std::to_string(actions.size()); }});
+    debugCommand = HyprlandAPI::registerHyprCtlCommand(handle, HyprCtlCommand{
+        .name = "yesko-caps-debug",
+        .handler = [](const IPC::Socket1::SRequest&) { return lastChord; }});
+#else
+    statusCommand = HyprlandAPI::registerHyprCtlCommand(handle, HyprCtlCommand{
         .name = "yesko-caps-status", .exact = true,
         .fn = [](eHyprCtlOutputFormat, std::string) { return "ready mappings=" + std::to_string(actions.size()); }});
-    debugCommand = HyprlandAPI::registerHyprCtlCommand(handle, SHyprCtlCommand{
+    debugCommand = HyprlandAPI::registerHyprCtlCommand(handle, HyprCtlCommand{
         .name = "yesko-caps-debug", .exact = true,
         .fn = [](eHyprCtlOutputFormat, std::string) { return lastChord; }});
+#endif
     return {"yesko-caps-text", "Caps tap lock; physical Alt/Alt+Caps chords", "YESKO", "1.0"};
 }
 APICALL EXPORT void PLUGIN_EXIT() {

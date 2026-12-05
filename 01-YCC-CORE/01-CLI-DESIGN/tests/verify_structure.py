@@ -118,11 +118,7 @@ required = (
     macro_recorder / "hypr" / "action-macros.lua",
     macro_recorder / "tests" / "test_macro.py",
     terminal_launchers / "README.md",
-    terminal_launchers / "bin" / "phone1",
-    terminal_launchers / "bin" / "phone2",
-    terminal_launchers / "bin" / "phone3",
-    terminal_launchers / "bin" / "phone4",
-    terminal_launchers / "bin" / "phone5",
+    terminal_launchers / "bin" / "phone",
     terminal_launchers / "bin" / "phone-control",
     terminal_launchers / "tests" / "test_terminal_hotkeys.sh",
     terminal_launchers / "bin" / "yesko-auto-copy-shell",
@@ -284,9 +280,12 @@ for token in ("09-MACRO-RECORDER", "yesko-macro", "action-macros.lua"):
     if token not in installer:
         raise SystemExit(f"Installer lacks action macro integration: {token}")
 
-for token in ("13-TERMINA-HOTKEYS", "phone1", "phone5", "migrate_known_launcher"):
+for token in ("13-TERMINA-HOTKEYS", "install_phone_launcher", "remove_numbered_phone_launcher"):
     if token not in installer:
         raise SystemExit(f"Installer lacks terminal launcher integration: {token}")
+
+for retired_phone_launcher in (terminal_launchers / "bin").glob("phone[1-6]"):
+    raise SystemExit(f"Unexpected numbered Phone launcher: {retired_phone_launcher}")
 
 for token in ("14-Y-EDITOR", "build-y-editor", "y-editor-control"):
     if token not in installer:

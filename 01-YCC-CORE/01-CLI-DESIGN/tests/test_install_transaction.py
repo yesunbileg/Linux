@@ -50,7 +50,7 @@ class InstallTests(unittest.TestCase):
             "09-MACRO-RECORDER/hypr/action-macros.lua",
             "11-ANIME-ENGLISH/bin/anime-learning-file-picker",
             "13-TERMINA-HOTKEYS/bin/yesko-auto-copy-shell",
-            *(f"13-TERMINA-HOTKEYS/bin/phone{n}" for n in range(1, 7)),
+            "13-TERMINA-HOTKEYS/bin/phone",
             "14-Y-EDITOR/bin/swappy", "14-Y-EDITOR/bin/y-editor-control",
             "15-INSOMNIA/bin/insomniactl",
         ):
@@ -83,6 +83,9 @@ class InstallTests(unittest.TestCase):
         self.mock(self.bin / "hyprctl", '[ "$1" != configerrors ] || echo rejected')
         unknown = self.home / ".local/bin/tpg"
         unknown.write_text("user-owned\n")
+        retired_phone = self.home / ".local/bin/phone1"
+        former_target = self.repo / "13-TERMINA-HOTKEYS/bin/phone1"
+        retired_phone.symlink_to(former_target)
         self.mock(self.bin / "systemctl", 'echo "$*" >> "$YCC_TEST_LOG"; exit 0')
         result = self.run_install()
         self.assertEqual(result.returncode, 75, (result.stdout, result.stderr))
@@ -90,6 +93,8 @@ class InstallTests(unittest.TestCase):
         self.assertEqual(os.readlink(self.launcher), "old-launcher")
         self.assertEqual(self.config.read_text(), "-- user config\n")
         self.assertEqual(unknown.read_text(), "user-owned\n")
+        self.assertEqual(Path(os.readlink(retired_phone)), former_target)
+        self.assertFalse((self.home / ".local/bin/phone").exists())
         self.assertFalse((self.home / ".local/bin/y-editor").exists())
 
     def test_success_updates_launchers_but_keeps_unowned_legacy_paths(self):
@@ -103,6 +108,8 @@ class InstallTests(unittest.TestCase):
         self.assertEqual(Path(os.readlink(self.launcher)),
                          self.repo / "01-YCC-CORE/01-CLI-DESIGN/bin/yesko")
         self.assertEqual(unknown.read_text(), "custom tap\n")
+        self.assertEqual(Path(os.readlink(self.home / ".local/bin/phone")),
+                         self.repo / "13-TERMINA-HOTKEYS/bin/phone")
         self.assertEqual(os.readlink(unrelated), "/unrelated/custom")
         self.assertIn("dofile", self.config.read_text())
 
