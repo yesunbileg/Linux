@@ -6,30 +6,130 @@ ROOT="$(cd "$(dirname "$SCRIPT_PATH")/.." && pwd)"
 CORE_ROOT="$(cd "$ROOT/.." && pwd)"
 WORKSPACE_ROOT="$(cd "$CORE_ROOT/.." && pwd)"
 
-safe_link() {
-  local target="$1"
-  local link="$2"
+# Prepare builds, config files and the operation list without touching live
+# launchers, config or user services. The rollback directory is private.
+for tool in make systemctl hyprctl meson; do
+  command -v "$tool" >/dev/null || {
+    printf 'Missing required installer tool: %s\n' "$tool" >&2
+    exit 69
+  }
+done
+systemctl --user show-environment >/dev/null
+hyprctl systeminfo >/dev/null
+transaction="$(mktemp -d)"
+declare -a destinations=() applied=()
+declare -A operation=() replacement=() originals=() migrated=()
+services_changed=false
+new_unit_touched=false
+reload_attempted=false
+legacy_touched=false
+legacy_enabled=false
+legacy_active=false
+replacement_unit=yesko-four-finger-ocr.service
+legacy_unit=touchpad-four-finger-tap.service
+new_enabled=false
+new_active=false
+pending_path=""
+pending_dir=""
 
-  if [[ -e "$link" && ! -L "$link" ]]; then
+exists() { [[ -e "$1" || -L "$1" ]]; }
+
+# Stage each replacement on its own filesystem so rename is atomic.
+replace_path() {
+  local source="$1" destination="$2"
+  pending_dir="$(mktemp -d "$(dirname "$destination")/.yesko-install.XXXXXX")" || return
+  pending_path="$pending_dir/prepared"
+  if ! cp -a -- "$source" "$pending_path" || ! mv -Tf -- "$pending_path" "$destination"; then
+    rm -f -- "$pending_path"
+    rmdir -- "$pending_dir"
+    pending_path=""; pending_dir=""
+    return 1
+  fi
+  pending_path=""
+  rmdir -- "$pending_dir" || return
+  pending_dir=""
+}
+
+cleanup() {
+  local status="$?" failure=0 i path
+  trap - EXIT
+  trap '' INT TERM HUP
+  set +e
+  [[ -z "$pending_path" ]] || rm -f -- "$pending_path"
+  [[ -z "$pending_dir" ]] || rmdir -- "$pending_dir"
+  pending_path=""; pending_dir=""
+  if (( status != 0 )); then
+    if "$new_unit_touched"; then
+      # Stop/disable newly added state while the staged unit still exists.
+      "$new_active" || systemctl --user stop "$replacement_unit" >/dev/null || failure=1
+      "$new_enabled" || systemctl --user disable "$replacement_unit" >/dev/null || failure=1
+    fi
+    for (( i=${#applied[@]}-1; i>=0; i-- )); do
+      path="${applied[i]}"
+      if [[ -v 'originals[$path]' ]]; then
+        replace_path "${originals[$path]}" "$path" || failure=1
+      else
+        rm -f -- "$path" || failure=1
+      fi
+    done
+    if "$services_changed"; then
+      systemctl --user daemon-reload || failure=1
+      if "$legacy_touched"; then
+        if "$legacy_enabled"; then
+          systemctl --user enable "$legacy_unit" >/dev/null || failure=1
+        fi
+        if "$legacy_active"; then
+          systemctl --user start "$legacy_unit" >/dev/null || failure=1
+        fi
+      fi
+    fi
+    if "$reload_attempted"; then
+      hyprctl reload >/dev/null || failure=1
+    fi
+    if (( failure != 0 )); then
+      printf 'Installer rollback incomplete; previous files retained at %s\n' "$transaction" >&2
+      exit "$status"
+    fi
+  fi
+  rm -rf -- "$transaction"
+  exit "$status"
+}
+trap cleanup EXIT
+trap 'exit 130' INT
+trap 'exit 143' TERM HUP
+
+queue() {
+  local kind="$1" path="$2" source="${3:-}"
+  [[ -v 'operation[$path]' ]] || destinations+=("$path")
+  operation["$path"]="$kind"
+  replacement["$path"]="$source"
+}
+
+safe_link() {
+  local target="$1" link="$2" staged
+  [[ -e "$target" ]] || {
+    printf 'Missing installer target: %s\n' "$target" >&2
+    exit 69
+  }
+  if [[ -e "$link" && ! -L "$link" && ! -v 'migrated[$link]' ]]; then
     printf 'Refusing to replace regular file: %s\n' "$link" >&2
     exit 73
   fi
-
-  mkdir -p "$(dirname "$link")"
-  rm -f -- "$link"
-  ln -s "$target" "$link"
+  staged="$transaction/link-${#destinations[@]}"
+  ln -s -- "$target" "$staged"
+  queue replace "$link" "$staged"
 }
 
 migrate_known_launcher() {
   local link="$1"
   shift
   [[ -e "$link" && ! -L "$link" ]] || return 0
-  local actual
-  actual="$(sha256sum "$link" | awk '{print $1}')"
-  local allowed
+  local actual allowed
+  actual="$(sha256sum -- "$link" | awk '{print $1}')"
   for allowed in "$@"; do
     if [[ "$actual" == "$allowed" ]]; then
-      rm -f -- "$link"
+      migrated["$link"]=true
+      queue remove "$link"
       return 0
     fi
   done
@@ -38,25 +138,64 @@ migrate_known_launcher() {
 }
 
 remove_retired_launcher() {
-  local link="$1"
-  local former_target="$2"
+  local link="$1" former_target="$2"
   shift 2
   if [[ -L "$link" ]]; then
-    [[ "$(readlink -f -- "$link" 2>/dev/null || true)" == "$former_target" ]] || {
-      printf 'Refusing to remove unrelated symlink: %s\n' "$link" >&2
-      exit 73
-    }
-    rm -f -- "$link"
-    return 0
+    [[ "$(readlink -m -- "$link")" == "$former_target" ]] || return 0
+    queue remove "$link"
+  elif [[ -f "$link" ]]; then
+    local actual allowed
+    actual="$(sha256sum -- "$link" | awk '{print $1}')"
+    for allowed in "$@"; do
+      if [[ "$actual" == "$allowed" ]]; then
+        queue remove "$link"
+        break
+      fi
+    done
   fi
-  migrate_known_launcher "$link" "$@"
 }
+
+remove_owned_legacy_link() {
+  local path="$1" target
+  [[ -L "$path" ]] || return 0
+  target="$(readlink -m -- "$path")"
+  local name="${path##*/}"
+  case "$target" in
+    "$WORKSPACE_ROOT/"*"/$name"|/mnt/work/PROJECTS/LINUX/TERMINAL-DASHBOARD/*"/$name")
+      queue remove "$path" ;;
+  esac
+}
+
+stage_config() {
+  local original="$1" staged="$2"
+  if [[ -L "$original" || ( -e "$original" && ! -f "$original" ) ]]; then
+    printf 'Refusing non-regular config destination: %s\n' "$original" >&2
+    exit 73
+  fi
+  if [[ -f "$original" ]]; then
+    cp -p -- "$original" "$staged"
+  else
+    touch "$staged"
+  fi
+}
+
+YESKO_RUNTIME="$CORE_ROOT/04-YESKO-RUNTIME"
+Y_EDITOR="$WORKSPACE_ROOT/14-Y-EDITOR"
+FOUR_FINGER_OCR="$WORKSPACE_ROOT/04-TOUCHPAD-GESTURES"
+"$YESKO_RUNTIME/scripts/build-hyprland-ipc"
+make -C "$WORKSPACE_ROOT/03-HOTKEY-TO-TEXT" all
+"$FOUR_FINGER_OCR/scripts/build-four-finger-ocr"
+HOME="$transaction/editor-home" XDG_CACHE_HOME="$transaction/editor-cache" "$Y_EDITOR/scripts/build-y-editor"
+editor_stage="$transaction/editor-home/.local/bin/y-editor"
+[[ -f "$editor_stage" && ! -L "$editor_stage" ]] || {
+  printf 'Y Editor build produced no staged executable.\n' >&2
+  exit 69
+}
+queue replace "$HOME/.local/bin/y-editor" "$editor_stage"
 
 safe_link "$ROOT/bin/yesko" \
   "$HOME/.local/bin/yesko"
 
-YESKO_RUNTIME="$CORE_ROOT/04-YESKO-RUNTIME"
-"$YESKO_RUNTIME/scripts/build-hyprland-ipc"
 safe_link "$YESKO_RUNTIME/bin/yesko-hypr-ipc" \
   "$HOME/.local/bin/yesko-hypr-ipc"
 safe_link "$YESKO_RUNTIME/bin/capture-hyprland-session" \
@@ -74,7 +213,6 @@ safe_link "$WORKSPACE_ROOT/03-HOTKEY-TO-TEXT/bin/cliphist-store-filter" \
 safe_link "$WORKSPACE_ROOT/02-SCREEN-TO-TEXT/bin/screen-to-text" \
   "$HOME/.local/bin/screen-to-text"
 
-make -C "$WORKSPACE_ROOT/03-HOTKEY-TO-TEXT" all
 safe_link "$WORKSPACE_ROOT/03-HOTKEY-TO-TEXT/build/caps-text.so" \
   "$HOME/.local/lib/yesko-control/caps-text.so"
 
@@ -111,8 +249,6 @@ migrate_known_launcher "$HOME/.local/bin/yesko-auto-copy-shell" \
 safe_link "$TERMINAL_HOTKEYS/bin/yesko-auto-copy-shell" \
   "$HOME/.local/bin/yesko-auto-copy-shell"
 
-Y_EDITOR="$WORKSPACE_ROOT/14-Y-EDITOR"
-"$Y_EDITOR/scripts/build-y-editor"
 migrate_known_launcher "$HOME/.local/bin/swappy" \
   052962f3ea543dc83f311317f0298d3a8aa0e565702b14c960a6eb011b375267
 safe_link "$Y_EDITOR/bin/swappy" "$HOME/.local/bin/swappy"
@@ -135,8 +271,9 @@ HOTKEY_SOURCE_LINE="dofile(\"$HOTKEY_LUA\")"
 SCREENSHOT_SOURCE_LINE="dofile(\"$SCREENSHOT_LUA\")"
 SCREEN_TO_TEXT_SOURCE_LINE="dofile(\"$SCREEN_TO_TEXT_LUA\")"
 ACTION_MACRO_SOURCE_LINE="dofile(\"$ACTION_MACRO_LUA\")"
-mkdir -p "$(dirname "$HYPR_USER_FILE")"
-touch "$HYPR_USER_FILE"
+HYPR_USER_DESTINATION="$HYPR_USER_FILE"
+HYPR_USER_FILE="$transaction/hypr-user.lua"
+stage_config "$HYPR_USER_DESTINATION" "$HYPR_USER_FILE"
 for stale_source in \
   'dofile("/mnt/work/PROJECTS/LINUX/TERMINAL-DASHBOARD/5-HOTKEY-TO-TEXT/hypr/text-hotkeys.lua")' \
   'dofile("/mnt/work/PROJECTS/LINUX/TERMINAL-DASHBOARD/DASHBOARD/hypr/screenshot-hotkeys.lua")' \
@@ -177,16 +314,17 @@ awk -v marker="$SCREENSHOT_COMMENT" -v source="$SCREENSHOT_SOURCE_LINE" \
 chmod --reference="$HYPR_USER_FILE" "$temporary_config"
 printf '\n%s\n%s\n' "$SCREENSHOT_COMMENT" "$SCREENSHOT_SOURCE_LINE" >> "$temporary_config"
 mv "$temporary_config" "$HYPR_USER_FILE"
+queue replace "$HYPR_USER_DESTINATION" "$HYPR_USER_FILE"
 
 # The Lua provider above is the canonical hotkey source. Remove only the
 # obsolete plain-Hyprland include that routes keys to legacy action IDs.
 LEGACY_HOTKEY_PARENT="$HOME/.config/hypr/hyprland/keybinds.conf"
 LEGACY_HOTKEY_SOURCE="source = $HOME/.config/hypr/hyprland/text-hotkeys.conf"
 if [[ -f "$LEGACY_HOTKEY_PARENT" ]] && grep -Fxq "$LEGACY_HOTKEY_SOURCE" "$LEGACY_HOTKEY_PARENT"; then
-  temporary_config="$(mktemp "$(dirname "$LEGACY_HOTKEY_PARENT")/.terminal-dashboard-hotkeys.XXXXXX")"
+  temporary_config="$transaction/legacy-hotkeys.conf"
+  stage_config "$LEGACY_HOTKEY_PARENT" "$temporary_config"
   awk -v source="$LEGACY_HOTKEY_SOURCE" '$0 != source' "$LEGACY_HOTKEY_PARENT" > "$temporary_config"
-  chmod --reference="$LEGACY_HOTKEY_PARENT" "$temporary_config"
-  mv "$temporary_config" "$LEGACY_HOTKEY_PARENT"
+  queue replace "$LEGACY_HOTKEY_PARENT" "$temporary_config"
 fi
 
 LEGACY_FOUR_FINGER_UNIT_TARGET="$HOME/.config/systemd/user/touchpad-four-finger-tap.service"
@@ -194,23 +332,27 @@ LEGACY_FOUR_FINGER_UNIT_TARGET="$HOME/.config/systemd/user/touchpad-four-finger-
 # that also handled three-finger actions. The replacement below observes only
 # a stationary four-finger tap and leaves every native gesture/input override
 # untouched.
-systemctl --user disable --now touchpad-four-finger-tap.service >/dev/null 2>&1 || true
-rm -f -- \
+for legacy_path in \
   "$HOME/.local/bin/tpg" \
   "$HOME/.local/bin/touchpad-action" \
   "$HOME/.local/bin/touchpad-four-finger-tap" \
   "$LEGACY_FOUR_FINGER_UNIT_TARGET" \
-  "$HOME/.config/hypr/hyprland/yesko-touchpad-gestures.conf"
+  "$HOME/.config/hypr/hyprland/yesko-touchpad-gestures.conf"; do
+  remove_owned_legacy_link "$legacy_path"
+done
 
 for gestures_config in \
   "$HOME/.config/hypr/hyprland/gestures.lua" \
   "$HOME/.config/hypr/hyprland/gestures.conf"; do
   [[ -f "$gestures_config" ]] || continue
-  temporary_config="$(mktemp "$(dirname "$gestures_config")/.yesko-touchpad-cleanup.XXXXXX")"
+  if ! grep -Eq 'YESKO-CONTROL-CENTER/04-TOUCHPAD-GESTURES|touchpad-gestures\.(lua|conf)|Project-local three-finger navigation' "$gestures_config"; then
+    continue
+  fi
+  temporary_config="$transaction/$(basename "$gestures_config")"
+  stage_config "$gestures_config" "$temporary_config"
   awk '!/YESKO-CONTROL-CENTER\/04-TOUCHPAD-GESTURES/ && !/touchpad-gestures\.(lua|conf)/ && !/Project-local three-finger navigation/' \
     "$gestures_config" > "$temporary_config"
-  chmod --reference="$gestures_config" "$temporary_config"
-  mv "$temporary_config" "$gestures_config"
+  queue replace "$gestures_config" "$temporary_config"
 done
 
 # Keep gesture ownership in Caelestia/Hyprland. The only YCC preference is a
@@ -221,7 +363,9 @@ UPSTREAM_GESTURES="$HOME/.local/state/caelestia/dots/hypr/hyprland/gestures.lua"
 ACTIVE_GESTURES="$HOME/.config/hypr/hyprland/gestures.lua"
 UPSTREAM_THREE_FINGER_UP='hl.gesture({ fingers = vars.gestureFingers, direction = "up", action = "special", workspace_name = "special" })'
 if [[ -f "$ACTIVE_GESTURES" && -f "$UPSTREAM_GESTURES" ]] && cmp -s "$ACTIVE_GESTURES" "$UPSTREAM_GESTURES"; then
-  temporary_config="$(mktemp "$(dirname "$ACTIVE_GESTURES")/.yesko-native-gesture.XXXXXX")"
+  temporary_config="$transaction/native-gestures.lua"
+  stage_config "$ACTIVE_GESTURES" "$temporary_config"
+  gesture_input="${replacement[$ACTIVE_GESTURES]:-$ACTIVE_GESTURES}"
   awk -v stock="$UPSTREAM_THREE_FINGER_UP" '
     $0 == stock {
       print "hl.gesture({"
@@ -234,19 +378,14 @@ if [[ -f "$ACTIVE_GESTURES" && -f "$UPSTREAM_GESTURES" ]] && cmp -s "$ACTIVE_GES
       next
     }
     { print }
-  ' "$ACTIVE_GESTURES" > "$temporary_config"
-  chmod --reference="$ACTIVE_GESTURES" "$temporary_config"
-  mv "$temporary_config" "$ACTIVE_GESTURES"
+  ' "$gesture_input" > "$temporary_config"
+  queue replace "$ACTIVE_GESTURES" "$temporary_config"
 fi
 
-FOUR_FINGER_OCR="$WORKSPACE_ROOT/04-TOUCHPAD-GESTURES"
-"$FOUR_FINGER_OCR/scripts/build-four-finger-ocr"
 safe_link "$FOUR_FINGER_OCR/bin/four-finger-ocr" \
   "$HOME/.local/bin/yesko-four-finger-ocr"
 safe_link "$FOUR_FINGER_OCR/systemd/yesko-four-finger-ocr.service" \
   "$HOME/.config/systemd/user/yesko-four-finger-ocr.service"
-systemctl --user daemon-reload
-systemctl --user enable --now yesko-four-finger-ocr.service
 
 safe_link "$WORKSPACE_ROOT/06-BATTERY-CONTROL/bin/bat" \
   "$HOME/.local/bin/bat"
@@ -256,7 +395,7 @@ safe_link "$CORE_ROOT/05-SYSTEM-DOCTOR/06-DNS-NETWORK-CONTROL/bin/dnsctl" \
 
 # Retired wallpaper patch launchers must not reapply custom Caelestia code.
 for retired in "$HOME/.local/bin/caelestia-reapply-wallpaper-loop" "$HOME/.local/bin/caelestia-live-wallpaper"; do
-  [[ ! -L "$retired" ]] || rm -- "$retired"
+  remove_owned_legacy_link "$retired"
 done
 
 safe_link "$CORE_ROOT/05-SYSTEM-DOCTOR/bin/doc" \
@@ -273,11 +412,8 @@ for legacy_link in \
   "$HOME/.local/bin/yesko-touchpad-action" \
   "$HOME/.local/lib/yesko/dashboard.py" \
   "$HOME/.local/lib/yesko/hotkey.py"; do
-  if [[ -L "$legacy_link" ]]; then
-    rm -f -- "$legacy_link"
-  fi
+  remove_owned_legacy_link "$legacy_link"
 done
-rmdir "$HOME/.local/lib/yesko" 2>/dev/null || true
 
 # Keep the shared session cache aware of the active Hyprland provider. This is
 # runtime metadata only; gesture definitions remain owned by Caelestia.
@@ -287,12 +423,51 @@ if hyprctl systeminfo 2>/dev/null | grep -Fq 'configProvider: lua'; then
 fi
 export YESKO_HYPRLAND_CONFIG_PROVIDER
 
+# All operations must have rollback copies before the first apply.
+for path in "${destinations[@]}"; do
+  if exists "$path"; then
+    if [[ ! -L "$path" && ! -f "$path" ]]; then
+      printf 'Refusing non-file destination: %s\n' "$path" >&2
+      exit 73
+    fi
+    originals["$path"]="$transaction/original-${#originals[@]}"
+    cp -a -- "$path" "${originals[$path]}"
+  fi
+done
+
+if systemctl --user is-enabled --quiet "$replacement_unit"; then new_enabled=true; fi
+if systemctl --user is-active --quiet "$replacement_unit"; then new_active=true; fi
+if [[ "${operation[$LEGACY_FOUR_FINGER_UNIT_TARGET]:-}" == remove ]]; then
+  if systemctl --user is-enabled --quiet "$legacy_unit"; then legacy_enabled=true; fi
+  if systemctl --user is-active --quiet "$legacy_unit"; then legacy_active=true; fi
+  legacy_touched=true
+  services_changed=true
+  if "$legacy_active" || "$legacy_enabled"; then
+    systemctl --user disable --now "$legacy_unit"
+  fi
+fi
+
+for path in "${destinations[@]}"; do
+  applied+=("$path")
+  if [[ "${operation[$path]}" == remove ]]; then
+    rm -f -- "$path"
+  else
+    mkdir -p "$(dirname "$path")"
+    replace_path "${replacement[$path]}" "$path"
+  fi
+done
+
+reload_attempted=true
 hyprctl reload
-if hyprctl configerrors | grep -q .; then
+config_errors="$(hyprctl configerrors)"
+if [[ -n "$config_errors" ]]; then
   printf 'Hyprland rejected the gesture configuration.\n' >&2
   exit 75
 fi
-
+services_changed=true
+systemctl --user daemon-reload
+new_unit_touched=true
+systemctl --user enable --now "$replacement_unit"
 "$YESKO_RUNTIME/bin/capture-hyprland-session"
 
 printf 'PASS: TERMINAL-DASHBOARD runtime links installed\n'

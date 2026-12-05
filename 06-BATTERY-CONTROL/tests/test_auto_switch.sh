@@ -36,6 +36,8 @@ case "$1" in
     [[ "$(<"$YESKO_TEST_TIMER_STATE")" == active ]]
     ;;
   enable)
+    [[ "${YESKO_TEST_TIMER_MODE:-}" != fail ]] || exit 3
+    [[ "${YESKO_TEST_TIMER_MODE:-}" != inactive ]] || exit 0
     printf 'active\n' > "$YESKO_TEST_TIMER_STATE"
     printf 'enable --now\n' >> "$YESKO_TEST_TIMER_LOG"
     ;;
@@ -97,6 +99,44 @@ run_bat on >/dev/null
 [[ "$(<"$BATTERY_DIR/charge_control_end_threshold")" == 100 ]]
 grep -Fqx 'AUTO_SWITCH=0' "$STATE_FILE"
 [[ "$(tail -n 1 "$TIMER_LOG")" == 'disable --now' ]]
+
+for mode in fail inactive; do
+  run_bat off >/dev/null
+  if YESKO_TEST_TIMER_MODE="$mode" run_bat auto >"$TMP/failed-auto" 2>&1; then
+    printf 'FAIL: auto returned success despite %s timer\n' "$mode" >&2
+    exit 1
+  fi
+  if [[ "$(<"$BATTERY_DIR/charge_control_start_threshold")" != 75 ||
+        "$(<"$BATTERY_DIR/charge_control_end_threshold")" != 80 ]] ||
+     ! grep -Fqx 'AUTO_SWITCH=0' "$STATE_FILE"; then
+    printf 'FAIL: %s timer left thresholds or auto state changed\n' "$mode" >&2
+    exit 1
+  fi
+done
+
+# Simulate a driver that accepts the end-threshold write but does not apply it.
+# The first (start-threshold) write succeeds; verify the whole operation rolls back.
+(
+  printf() {
+    if [[ "$*" == '%s\n 100' && "$(readlink "/proc/$$/fd/1")" == "$YESKO_IGNORED_THRESHOLD" ]]; then
+      builtin printf '%s\n' 80
+    else
+      builtin printf "$@"
+    fi
+  }
+  export -f printf
+  export YESKO_IGNORED_THRESHOLD="$BATTERY_DIR/charge_control_end_threshold"
+  if run_bat auto >"$TMP/readback" 2>&1; then
+    builtin printf 'FAIL: auto returned success without verifying the threshold readback\n' >&2
+    exit 1
+  fi
+)
+[[ "$(<"$BATTERY_DIR/charge_control_start_threshold")" == 75 ]]
+[[ "$(<"$BATTERY_DIR/charge_control_end_threshold")" == 80 ]]
+[[ "$(<"$TIMER_STATE")" == inactive ]]
+grep -Fqx 'AUTO_SWITCH=0' "$STATE_FILE"
+
+BATTERY_DIR="$TMP/nonexistent-battery" "$BAT" --help | grep -Fq 'usage:'
 
 ! grep -Eq 'temporary_full|timed MINUTES|cancel-timer|TEMPORARY_FULL' "$BAT"
 ! grep -Eq '(^|[[:space:]])sudo([[:space:]]|$)' "$BAT"

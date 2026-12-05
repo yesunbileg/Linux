@@ -23,12 +23,21 @@ Singleton {
 
     function close(): void {
         if (activeWindow)
-            activeWindow.destroy();
+            activeWindow.requestClose();
+    }
+
+    function closeNow(): void {
+        const window = activeWindow;
+        activeWindow = null;
+        if (window)
+            window.destroy();
     }
 
     function hideForTask(): void {
+        if (!activeWindow || backend.authVisible || backend.confirmationVisible)
+            return;
         reopenOnFinish = backend.busy;
-        close();
+        closeNow();
     }
 
     function toggle(): void {

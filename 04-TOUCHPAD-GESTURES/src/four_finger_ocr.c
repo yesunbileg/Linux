@@ -442,15 +442,25 @@ static int launch_shortcut(const char *program, int keyboard_fd, bool dry_run) {
     const int count = parse_shortcut(current.shortcut, codes, sizeof(codes) / sizeof(codes[0]));
     if (count < 2) {
         fprintf(stderr, "four-finger-ocr: invalid saved shortcut: %s\n", current.shortcut);
-        return -1;
+        return 1; // A malformed saved setting does not require replacing the keyboard.
     }
-    for (int index = 0; index < count; index++) {
-        if (emit_key(keyboard_fd, codes[index], 1) != 0) return -1;
+    int pending = 0;
+    while (pending < count) {
+        // Even a failed emission may have written EV_KEY before SYN_REPORT failed.
+        const int code = codes[pending++];
+        if (emit_key(keyboard_fd, code, 1) != 0) goto release_after_failure;
     }
-    for (int index = count - 1; index >= 0; index--) {
-        if (emit_key(keyboard_fd, codes[index], 0) != 0) return -1;
+    while (pending > 0) {
+        if (emit_key(keyboard_fd, codes[pending - 1], 0) != 0) goto release_after_failure;
+        pending--;
     }
     return 0;
+
+release_after_failure:
+    while (pending > 0) {
+        (void)emit_key(keyboard_fd, codes[--pending], 0);
+    }
+    return -1;
 }
 
 static int run(const char *program, bool dry_run, bool capture) {
@@ -492,15 +502,21 @@ static int run(const char *program, bool dry_run, bool capture) {
 
     struct pollfd poller = {.fd = fd, .events = POLLIN, .revents = 0};
     struct input_event events[64];
-    while (!stop_requested) {
+    int status = 0;
+    while (!stop_requested && status == 0) {
         const int ready = poll(&poller, 1, -1);
         if (ready < 0) {
             if (errno == EINTR) {
                 continue;
             }
             fprintf(stderr, "four-finger-ocr: poll failed: %s\n", strerror(errno));
-            close(fd);
-            return 1;
+            status = 1;
+            break;
+        }
+        if (poller.revents & (POLLERR | POLLHUP | POLLNVAL)) {
+            fprintf(stderr, "four-finger-ocr: touchpad device unavailable\n");
+            status = 1;
+            break;
         }
         if (!(poller.revents & POLLIN)) {
             continue;
@@ -511,8 +527,8 @@ static int run(const char *program, bool dry_run, bool capture) {
                 continue;
             }
             fprintf(stderr, "four-finger-ocr: touchpad device closed\n");
-            close(fd);
-            return 1;
+            status = 1;
+            break;
         }
 
         const size_t count = (size_t)bytes / sizeof(events[0]);
@@ -537,8 +553,10 @@ static int run(const char *program, bool dry_run, bool capture) {
                 close(fd);
                 return 0;
             }
-            if (!capture && result.trigger) {
-                (void)launch_shortcut(program, keyboard_fd, dry_run);
+            if (!capture && result.trigger && launch_shortcut(program, keyboard_fd, dry_run) < 0) {
+                fprintf(stderr, "four-finger-ocr: virtual keyboard write failed\n");
+                status = 1;
+                break;
             }
         }
     }
@@ -547,7 +565,7 @@ static int run(const char *program, bool dry_run, bool capture) {
         close(keyboard_fd);
     }
     close(fd);
-    return 0;
+    return status;
 }
 
 static TapResult simulate_tap(

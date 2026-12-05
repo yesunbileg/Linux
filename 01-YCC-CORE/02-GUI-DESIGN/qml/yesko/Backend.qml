@@ -38,6 +38,7 @@ Item {
     property int requestSequence: 0
     property int snapshotRequestId: 0
     property int statusRequestId: 0
+    property string queuedStatusModule: ""
     property string lastOperationModule: ""
     property string lastOperationTaskId: ""
     property string operationStartedAt: ""
@@ -102,37 +103,50 @@ Item {
 
     function parse(raw: string): var {
         try {
-            return JSON.parse(raw);
+            const value = JSON.parse(raw);
+            return value !== null && typeof value === "object" && !Array.isArray(value) ? value : null;
         } catch (error) {
-            return { ok: false, state: "error", error: "Invalid backend response", output: raw };
+            return null;
         }
     }
 
     function terminalResult(raw: string, code: int, expectedRequestId: int, allowStale = false): var {
         const result = parse(raw);
-        if (Number(result.requestId) === expectedRequestId) {
-            if (code !== 0 && result.ok === true) {
-                result.ok = false; result.state = "error";
-                result.error = "Backend exit disagreed with its response";
-            }
+        const hasId = result !== null && Number.isSafeInteger(result.requestId) && result.requestId > 0;
+        if (hasId && result.requestId !== expectedRequestId) {
+            if (allowStale)
+                return null;
+            return { ok: false, state: "error", requestId: expectedRequestId,
+                error: "Backend response request ID mismatch" };
+        }
+        const validState = result !== null && typeof result.state === "string" && result.state.length > 0;
+        if (hasId && typeof result.ok === "boolean" && validState && !(code !== 0 && result.ok)) {
+            if (!result.ok && result.state === "success")
+                return Object.assign({}, result, { state: "error" });
             return result;
         }
-        // A process can fail before the CLI writes its envelope (exec error,
-        // abrupt interpreter failure).  This request has no competing action
-        // process, so recover it as the current request instead of leaving
-        // busy=true forever.  Stale responses with another explicit id remain
-        // ignored by the caller.
-        if (result.requestId === undefined || result.requestId === null) {
-            result.requestId = expectedRequestId;
-            result.ok = false;
-            result.state = "error";
-            result.error = result.error || (code === 0 ? "Backend returned no response" : "Backend process failed (" + code + ")");
-            return result;
-        }
-        if (allowStale)
-            return null;
+        // Malformed or missing output still belongs to the owning process.
+        // Do not reflect arbitrary stdout into UI fields.
         return { ok: false, state: "error", requestId: expectedRequestId,
-            module: root.operationModule, error: "Backend response request ID mismatch" };
+            error: hasId && result.ok === true && code !== 0 ? "Backend exit disagreed with its response"
+                : code !== 0 ? "Backend process failed (" + code + ")" : "Invalid backend response" };
+    }
+
+    function dispatch(process: var, command: list<string>): void {
+        process.awaitingStart = true;
+        process.exec(command);
+    }
+
+    function failedToStart(process: var): bool {
+        if (!process.running && process.awaitingStart) {
+            process.awaitingStart = false;
+            return true;
+        }
+        return false;
+    }
+
+    function exitCode(code: int, status: int): int {
+        return status !== 0 && code === 0 ? -1 : code;
     }
 
     function params(command: list<string>, values: var): list<string> {
@@ -211,15 +225,17 @@ Item {
         if (snapshotProc.running || !begin("snapshot", "Refreshing status", "overview", false))
             return;
         snapshotRequestId = ++requestSequence;
-        snapshotProc.exec([executable, "snapshot", "--json", "--request-id", String(snapshotRequestId)]);
+        dispatch(snapshotProc, [executable, "snapshot", "--json", "--request-id", String(snapshotRequestId)]);
     }
 
     function refreshStatus(moduleName: string): void {
-        if (statusProc.running)
-            statusProc.signal(15);
+        if (statusProc.running || statusProc.awaitingStart) {
+            queuedStatusModule = moduleName;
+            return;
+        }
         statusModule = moduleName;
         statusRequestId = ++requestSequence;
-        statusProc.exec([executable, "status", moduleName, "--json", "--request-id", String(statusRequestId)]);
+        dispatch(statusProc, [executable, "status", moduleName, "--json", "--request-id", String(statusRequestId)]);
     }
 
     function runAction(moduleName: string, actionName: string, values: var): void {
@@ -232,7 +248,7 @@ Item {
         output = "";
         const command = params([executable, "action", moduleName, actionName], values ?? {});
         command.push("--json", "--request-id", String(operationRequestId));
-        actionProc.exec(command);
+        dispatch(actionProc, command);
     }
 
     function runActionWithInput(moduleName: string, actionName: string, values: var, inputText: string): void {
@@ -241,7 +257,7 @@ Item {
         output = "";
         const command = params([executable, "action", moduleName, actionName], values ?? {});
         command.push("--input-stdin", "--json", "--request-id", String(operationRequestId));
-        actionProc.exec(command);
+        dispatch(actionProc, command);
         actionProc.write(inputText + "\n");
         inputText = "";
     }
@@ -352,12 +368,12 @@ Item {
         if (pendingIsUpdate) {
             taskState = "loading";
             taskStage = "authentication";
-            taskProc.exec([executable, "update", "run", "--auth-stdin", "--json-lines", "--request-id", String(operationRequestId)]);
+            dispatch(taskProc, [executable, "update", "run", "--auth-stdin", "--json-lines", "--request-id", String(operationRequestId)]);
             taskProc.write(password + "\n");
         } else {
             const command = params([executable, "action", pendingModule, pendingAction], pendingParams);
             command.push("--auth-stdin", "--json", "--request-id", String(operationRequestId));
-            authProc.exec(command);
+            dispatch(authProc, command);
             authProc.write(password + "\n");
         }
         password = "";
@@ -375,7 +391,7 @@ Item {
         taskStage = actionName;
         const command = params([executable, "task", moduleName, actionName], values ?? {});
         command.push("--json-lines", "--request-id", String(operationRequestId));
-        taskProc.exec(command);
+        dispatch(taskProc, command);
     }
 
     function runUpdateOperation(operation: string, values): void {
@@ -386,7 +402,7 @@ Item {
         if (operation === "rollback" && values?.snapshot)
             command.push("--snapshot", String(values.snapshot));
         command.push("--json", "--request-id", String(operationRequestId));
-        actionProc.exec(command);
+        dispatch(actionProc, command);
     }
 
     function cancelTask(): void { cancelCurrent(); }
@@ -415,7 +431,11 @@ Item {
         if (!raw.trim())
             return;
         const event = parse(raw);
-        if (event.requestId === undefined || Number(event.requestId) !== operationRequestId)
+        if (event === null || event.requestId !== operationRequestId)
+            return;
+        if (event.event === "finished" && (typeof event.ok !== "boolean"
+                || typeof event.state !== "string" || !event.state.length
+                || (!event.ok && event.state === "success")))
             return;
         if (event.task_id)
             operationTaskId = String(event.task_id);
@@ -450,76 +470,99 @@ Item {
         cancelCurrent();
     }
 
+    function settleSnapshot(raw: string, code: int): void {
+        const result = terminalResult(raw, code, snapshotRequestId);
+        lastResult = result;
+        taskState = result.state;
+        // A valid snapshot can report unhealthy components (ok=false);
+        // display those diagnostics, but do not overwrite data with a protocol error.
+        if (result.modules && typeof result.modules === "object" && !Array.isArray(result.modules)) {
+            snapshotData = result;
+            statusByModule = {};
+        }
+        finish();
+    }
+
+    function settleStatus(raw: string, code: int): void {
+        const result = terminalResult(raw, code, statusRequestId, true);
+        if (result !== null) {
+            result.module = statusModule;
+            statusData = result;
+            const next = Object.assign({}, statusByModule);
+            next[statusModule] = result;
+            statusByModule = next;
+        }
+        const nextModule = queuedStatusModule;
+        queuedStatusModule = "";
+        if (nextModule)
+            Qt.callLater(() => {
+                if (!statusProc.running && !statusProc.awaitingStart)
+                    root.refreshStatus(nextModule);
+            });
+    }
+
+    function settleAction(raw: string, errorText: string, code: int): void {
+        const result = terminalResult(raw, code, operationRequestId);
+        const completedModule = operationModule;
+        lastResult = result;
+        output = typeof result.output === "string" ? result.output
+            : typeof result.error === "string" ? result.error : errorText;
+        taskState = result.state;
+        finish();
+        if (completedModule && completedModule !== "metadata")
+            refreshStatus(completedModule);
+    }
+
+    function settleTask(code: int): void {
+        lastResult = TaskProtocol.finish(lastResult, taskTerminalReceived,
+            code, operationRequestId, operationModule);
+        taskState = lastResult.state;
+        finish();
+    }
+
     Process {
         id: snapshotProc
+        property bool awaitingStart
         stdout: StdioCollector { id: snapshotOut }
-        onExited: (code, status) => {
-            const result = root.terminalResult(snapshotOut.text, code, root.snapshotRequestId);
-            if (result === null)
-                return;
-            root.lastResult = result;
-            root.snapshotData = result;
-            root.statusByModule = {};
-            root.finish();
-        }
+        onStarted: awaitingStart = false
+        onRunningChanged: if (root.failedToStart(snapshotProc)) root.settleSnapshot("", -1)
+        onExited: (code, status) => root.settleSnapshot(snapshotOut.text, root.exitCode(code, status))
     }
 
     Process {
         id: statusProc
+        property bool awaitingStart
         stdout: StdioCollector { id: statusOut }
-        onExited: (code, status) => {
-            const result = root.terminalResult(statusOut.text, code, root.statusRequestId, true);
-            if (result === null)
-                return;
-            result.module = result.module || root.statusModule;
-            root.statusData = result;
-            const next = Object.assign({}, root.statusByModule);
-            next[result.module] = result;
-            root.statusByModule = next;
-        }
+        onStarted: awaitingStart = false
+        onRunningChanged: if (root.failedToStart(statusProc)) root.settleStatus("", -1)
+        onExited: (code, status) => root.settleStatus(statusOut.text, root.exitCode(code, status))
     }
 
     Process {
         id: actionProc
+        property bool awaitingStart
         stdinEnabled: true
         stdout: StdioCollector { id: actionOut }
         stderr: StdioCollector { id: actionErr }
-        onExited: (code, status) => {
-            const result = root.terminalResult(actionOut.text, code, root.operationRequestId);
-            if (result === null)
-                return;
-            const completedModule = result.module ?? root.operationModule;
-            root.lastResult = result;
-            root.output = result.output ?? result.error ?? actionErr.text;
-            root.taskState = result.state ?? (code === 0 ? "success" : "error");
-            result.state = root.taskState;
-            root.finish();
-            if (completedModule && completedModule !== "metadata")
-                root.refreshStatus(completedModule);
-        }
+        onStarted: awaitingStart = false
+        onRunningChanged: if (root.failedToStart(actionProc)) root.settleAction("", "", -1)
+        onExited: (code, status) => root.settleAction(actionOut.text, actionErr.text, root.exitCode(code, status))
     }
 
     Process {
         id: authProc
+        property bool awaitingStart
         stdinEnabled: true
         stdout: StdioCollector { id: authOut }
         stderr: StdioCollector { id: authErr }
-        onExited: (code, status) => {
-            const result = root.terminalResult(authOut.text, code, root.operationRequestId);
-            if (result === null)
-                return;
-            root.lastResult = result;
-            root.output = result.output ?? result.error ?? authErr.text;
-            root.taskState = result.state ?? (code === 0 ? "success" : "error");
-            result.state = root.taskState;
-            root.finish();
-            if (root.statusModule)
-                root.refreshStatus(root.statusModule);
-        }
+        onStarted: awaitingStart = false
+        onRunningChanged: if (root.failedToStart(authProc)) root.settleAction("", "", -1)
+        onExited: (code, status) => root.settleAction(authOut.text, authErr.text, root.exitCode(code, status))
     }
 
     Process {
         id: taskProc
+        property bool awaitingStart
         stdinEnabled: true
         stdout: SplitParser {
             splitMarker: "\n"
@@ -532,11 +575,8 @@ Item {
                     root.appendOutput(data);
             }
         }
-        onExited: (code, status) => {
-            root.lastResult = TaskProtocol.finish(root.lastResult, root.taskTerminalReceived,
-                code, root.operationRequestId, root.operationModule);
-            root.taskState = root.lastResult.state;
-            root.finish();
-        }
+        onStarted: awaitingStart = false
+        onRunningChanged: if (root.failedToStart(taskProc)) root.settleTask(-1)
+        onExited: (code, status) => root.settleTask(root.exitCode(code, status))
     }
 }

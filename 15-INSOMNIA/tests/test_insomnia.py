@@ -3,6 +3,7 @@ import importlib.machinery
 import importlib.util
 import subprocess
 import time
+import tempfile
 import unittest
 from pathlib import Path
 from unittest.mock import patch
@@ -91,3 +92,36 @@ class InsomniaTests(unittest.TestCase):
              patch.object(backend, "state_clear") as clear:
             self.assertEqual(backend.expire("yesko-insomnia-expire-current"), 1)
         clear.assert_not_called()
+
+
+    def test_recover_stops_known_service_without_readable_session_metadata(self):
+        with tempfile.TemporaryDirectory() as directory:
+            session = Path(directory) / "session.json"
+            session.write_bytes(b"interrupted json")
+            with patch.object(backend, "STATE_FILE", session), \
+                 patch.object(backend, "unit_properties", side_effect=[
+                     {"ActiveState": "inactive"}
+                 ]), \
+                 patch.object(backend, "command_path", return_value="mock-systemctl"), \
+                 patch.object(backend, "run", return_value=subprocess.CompletedProcess([], 0, "")) as run, \
+                 patch.object(backend, "cancel_timer") as cancel, \
+                 patch.object(backend, "finish_lid_stop") as restore:
+                result = backend._end_locked()
+            run.assert_called_once_with(["mock-systemctl", "--user", "stop", backend.UNIT])
+            cancel.assert_not_called()
+            restore.assert_not_called()
+            self.assertFalse(result["active"])
+            self.assertEqual(result["state"], "warning")
+            self.assertIn("preserved", result["output"])
+            self.assertEqual(session.read_bytes(), b"interrupted json")
+
+    def test_recovery_never_claims_service_stopped_if_still_deactivating(self):
+        with patch.object(backend, "state_read", side_effect=backend.InsomniaError("bad state")), \
+             patch.object(backend, "unit_properties", side_effect=[
+                 {"ActiveState": "deactivating"}
+             ]), \
+             patch.object(backend, "command_path", return_value="mock-systemctl"), \
+             patch.object(backend, "run", return_value=subprocess.CompletedProcess([], 1, "stop failed")) as run:
+            with self.assertRaisesRegex(backend.InsomniaError, "not confirmed"):
+                backend._end_locked()
+        run.assert_called_once_with(["mock-systemctl", "--user", "stop", backend.UNIT])

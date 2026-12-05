@@ -51,7 +51,7 @@ def _median(values: list[float]) -> float:
 def _read_words(tsv_path: Path) -> list[Word]:
     words: list[Word] = []
     with tsv_path.open("r", encoding="utf-8", errors="replace", newline="") as stream:
-        reader = csv.DictReader(stream, delimiter="\t")
+        reader = csv.DictReader(stream, delimiter="\t", quoting=csv.QUOTE_NONE)
         for row in reader:
             if row.get("level") != "5":
                 continue

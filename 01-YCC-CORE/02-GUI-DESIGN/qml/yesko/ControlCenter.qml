@@ -195,6 +195,7 @@ Item {
     CloseTaskDialog {
         backend: root.backend
         visible: root.closeConfirmVisible
+        onBack: root.closeConfirmVisible = false
         onContinueTask: {
             root.closeConfirmVisible = false;
             if (!root.backend.authVisible && !root.backend.confirmationVisible)
@@ -202,9 +203,13 @@ Item {
         }
         onStopAndClose: {
             root.closeConfirmVisible = false;
-            if (root.backend.operationCancellable || root.backend.authVisible || root.backend.confirmationVisible)
+            if (root.backend.authVisible || root.backend.confirmationVisible
+                    || (root.backend.operationCancellable && !root.backend.operationCritical)) {
                 root.backend.cancelCurrent();
-            WindowFactory.close();
+                root.close();
+            } else if (!root.backend.busy) {
+                root.close();
+            }
         }
     }
 
@@ -216,10 +221,10 @@ Item {
     Behavior on blobColour { CAnim {} }
 
     function requestClose(): void {
-        if (root.backend.busy)
+        if (root.backend.busy || root.backend.authVisible || root.backend.confirmationVisible)
             root.closeConfirmVisible = true;
         else
-            WindowFactory.close();
+            root.close();
     }
 
 }

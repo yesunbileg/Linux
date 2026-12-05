@@ -8,6 +8,10 @@ test "$("$root/bin/four-finger-ocr" --show-shortcut)" = "$("$root/bin/four-finge
 
 temporary="$(mktemp -d)"
 trap 'rm -rf -- "$temporary"' EXIT
+cc -O2 -std=c11 -Wall -Wextra -Werror "$root/tests/test_event_lifecycle.c" \
+  -Wl,--wrap=open,--wrap=ioctl,--wrap=close,--wrap=poll,--wrap=write -o "$temporary/lifecycle"
+"$temporary/lifecycle" poll
+"$temporary/lifecycle" release
 cp "$root/config/four-finger-ocr.conf" "$temporary/settings.conf"
 YESKO_FOUR_FINGER_CONFIG="$temporary/settings.conf" \
   "$root/bin/four-finger-tap-control" set 'alt+t' >/dev/null

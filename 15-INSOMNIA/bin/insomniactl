@@ -55,7 +55,7 @@ def state_read() -> dict | None:
         value = json.loads(STATE_FILE.read_text(encoding="utf-8"))
     except FileNotFoundError:
         return None
-    except (OSError, json.JSONDecodeError):
+    except (OSError, UnicodeError, json.JSONDecodeError):
         raise InsomniaError("Insomnia session state could not be read")
     if not isinstance(value, dict):
         raise InsomniaError("Insomnia session state is invalid")
@@ -852,8 +852,14 @@ def end() -> dict:
 
 
 def _end_locked() -> dict:
-    session = state_read()
-    before = unit_properties()
+    state_error = None
+    try:
+        session = state_read()
+    except InsomniaError as error:
+        session = None
+        state_error = error
+    # A broken timer record is not a prerequisite to stopping the known unit.
+    before = unit_properties() if state_error is None else {}
     had_session = bool(session) or before.get("ActiveState") == "active"
     timer_error = None
     if session:
@@ -861,10 +867,17 @@ def _end_locked() -> dict:
             cancel_timer(str(session.get("timer_unit", "")))
         except InsomniaError as error:
             timer_error = error
-    run([command_path("systemctl"), "--user", "stop", UNIT])
+    stop = run([command_path("systemctl"), "--user", "stop", UNIT])
     props = unit_properties()
-    if props.get("ActiveState") == "active":
-        raise InsomniaError("Awake inhibitor is still active")
+    active_state = props.get("ActiveState")
+    if active_state not in {"inactive", "failed"} and props.get("LoadState") != "not-found":
+        detail = stop.stdout.strip()
+        raise InsomniaError("Awake inhibitor stop was not confirmed" + (f": {detail}" if detail else ""))
+    if state_error is not None:
+        return {"ok": True, "module": "insomnia", "action": "end", "state": "warning",
+                "active": False, "restoration_pending": bool(LID_STATE_FILE.exists()),
+                "output": "Awake inhibitor stopped. Unreadable session metadata was preserved; "
+                          "unknown timer and recovery data were not changed."}
     finish_lid_stop()
     if lid_state_read() is not None:
         message = "Session ended, but display or audio restoration is still pending"
@@ -929,6 +942,8 @@ def main() -> int:
         if args.command == "expire":
             return expire(args.timer_unit)
         result = status() if args.command == "status" else start(args.seconds) if args.command == "start" else extend(args.seconds) if args.command == "extend" else end()
+        if args.command == "recover":
+            result["action"] = "recover"
         print(json.dumps(result, ensure_ascii=False, separators=(",", ":")))
         return 0
     except InsomniaError as error:

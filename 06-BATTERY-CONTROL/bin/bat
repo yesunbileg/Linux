@@ -96,34 +96,32 @@ set_thresholds() {
   old_start="$(current_start)"
   old_end="$(current_end)"
 
+  [[ "$old_start" =~ ^[0-9]+$ && "$old_end" =~ ^[0-9]+$ ]] || return 1
   if (( target_start > old_end )); then
-    write_threshold "$target_end" "$END_FILE"
-    write_threshold "$target_start" "$START_FILE"
-  elif (( target_end < old_start )); then
-    write_threshold "$target_start" "$START_FILE"
-    write_threshold "$target_end" "$END_FILE"
+    write_threshold "$target_end" "$END_FILE" || return
+    write_threshold "$target_start" "$START_FILE" || return
   else
-    write_threshold "$target_start" "$START_FILE"
-    write_threshold "$target_end" "$END_FILE"
+    write_threshold "$target_start" "$START_FILE" || return
+    write_threshold "$target_end" "$END_FILE" || return
   fi
+  [[ "$(current_start)" == "$target_start" && "$(current_end)" == "$target_end" ]]
 }
 
-save_safe_state() {
-  local safe_start="$1"
-  local safe_end="$2"
-  local auto_switch="${3:-$(state_value AUTO_SWITCH || true)}"
+save_safe_state() (
+  local safe_start="$1" safe_end="$2" auto_switch temporary
+  auto_switch="${3:-$(state_value AUTO_SWITCH || true)}"
   [[ "$auto_switch" == "1" ]] || auto_switch="0"
-  mkdir -p "$STATE_DIR"
-  {
-    printf 'SAFE_START=%s\n' "$safe_start"
-    printf 'SAFE_END=%s\n' "$safe_end"
-    printf 'AUTO_SWITCH=%s\n' "$auto_switch"
-  } > "$STATE_FILE"
-  chmod 600 "$STATE_FILE"
+  mkdir -p "$STATE_DIR" || return
+  temporary="$(mktemp "$STATE_DIR/.charge-100.XXXXXX")" || return
+  trap 'rm -f -- "$temporary"' EXIT
+  printf 'SAFE_START=%s\nSAFE_END=%s\nAUTO_SWITCH=%s\n' \
+    "$safe_start" "$safe_end" "$auto_switch" > "$temporary" || return
   if [[ "$(id -u)" == "0" && "$real_user" != "root" ]]; then
-    chown "$real_user:$real_user" "$STATE_DIR" "$STATE_FILE" 2>/dev/null || true
+    chown "$real_uid" "$temporary" || return
+    chown "$real_uid" "$STATE_DIR" 2>/dev/null || true
   fi
-}
+  mv -fT -- "$temporary" "$STATE_FILE"
+)
 
 active_state_file() {
   if [[ -f "$STATE_FILE" ]]; then
@@ -196,10 +194,48 @@ auto_switch_timer_status() {
 
 enable_auto_switch_timer() {
   if ! systemctl cat "$AUTO_SWITCH_TIMER" >/dev/null 2>&1; then
+    [[ "$(id -u)" == "0" ]] || {
+      printf 'error: install the timer first with bat install-auto-switch\n' >&2
+      return 1
+    }
     install_auto_switch
     return
   fi
   systemctl enable --now "$AUTO_SWITCH_TIMER"
+}
+
+arm_auto_switch() {
+  local old_start old_end timer_was_active=0
+  old_start="$(current_start)"
+  old_end="$(current_end)"
+  [[ "$old_start" =~ ^[0-9]+$ && "$old_end" =~ ^[0-9]+$ ]] || die "could not read charge thresholds"
+  if systemctl is-active --quiet "$AUTO_SWITCH_TIMER"; then
+    timer_was_active=1
+  fi
+  # Never increase the charge limit until the timer is confirmed running.
+  if ! enable_auto_switch_timer || ! systemctl is-active --quiet "$AUTO_SWITCH_TIMER"; then
+    if (( ! timer_was_active )); then
+      disable_auto_switch_timer || printf 'warning: could not stop the auto-switch timer\n' >&2
+    fi
+    die "auto-switch timer could not be activated; thresholds unchanged"
+  fi
+
+  if (( old_end < FULL_END )); then
+    SAFE_START="$old_start"
+    SAFE_END="$old_end"
+  else
+    load_safe_state
+  fi
+  if ! set_thresholds "$FULL_START" "$FULL_END" ||
+     ! save_safe_state "$SAFE_START" "$SAFE_END" 1; then
+    if ! set_thresholds "$old_start" "$old_end"; then
+      printf 'error: could not verify charge-threshold rollback; inspect thresholds and run bat off\n' >&2
+    fi
+    if (( ! timer_was_active )); then
+      disable_auto_switch_timer || printf 'warning: could not stop the auto-switch timer\n' >&2
+    fi
+    die "could not arm automatic charging"
+  fi
 }
 
 disable_auto_switch_timer() {
@@ -254,18 +290,20 @@ install_auto_switch() {
     die "graphical authorization is required to install the auto-switch timer"
   fi
 
-  generated_service="$(mktemp)"
-  sed \
+  generated_service="$(mktemp)" || return
+  if ! sed \
     -e "s|@YESKO_BATTERY_USER@|$real_user|g" \
     -e "s|@YESKO_BATTERY_UID@|$real_uid|g" \
     -e "s|@YESKO_BATTERY_STATE_FILE@|$STATE_FILE|g" \
-    "$service_template" > "$generated_service"
-
-  install -Dm755 "$helper_source" /usr/local/libexec/yesko-battery-auto-switch
-  install -Dm644 "$generated_service" "/etc/systemd/system/$AUTO_SWITCH_SERVICE"
-  install -Dm644 "$timer_source" "/etc/systemd/system/$AUTO_SWITCH_TIMER"
-  systemctl daemon-reload
-  systemctl enable --now "$AUTO_SWITCH_TIMER"
+    "$service_template" > "$generated_service" ||
+     ! install -Dm755 "$helper_source" /usr/local/libexec/yesko-battery-auto-switch ||
+     ! install -Dm644 "$generated_service" "/etc/systemd/system/$AUTO_SWITCH_SERVICE" ||
+     ! install -Dm644 "$timer_source" "/etc/systemd/system/$AUTO_SWITCH_TIMER" ||
+     ! systemctl daemon-reload; then
+    rm -f "$generated_service"
+    return 1
+  fi
+  systemctl enable --now "$AUTO_SWITCH_TIMER" || { rm -f "$generated_service"; return 1; }
   rm -f "$generated_service"
   printf 'PASS: auto-switch timer installed and enabled\n'
 }
@@ -288,6 +326,9 @@ EOF
 }
 
 main() {
+  case "${1:-status}" in
+    help|--help|-h) usage; return ;;
+  esac
   need_battery_support
   case "${1:-status}" in
     on)
@@ -300,10 +341,7 @@ main() {
       ;;
     auto)
       require_write_access "$@"
-      save_current_safe_state_if_needed
-      set_thresholds "$FULL_START" "$FULL_END"
-      set_auto_switch_state 1
-      enable_auto_switch_timer
+      arm_auto_switch
       show_status
       ;;
     off)
@@ -319,9 +357,6 @@ main() {
       ;;
     install-auto-switch)
       install_auto_switch
-      ;;
-    help|--help|-h)
-      usage
       ;;
     *)
       usage >&2

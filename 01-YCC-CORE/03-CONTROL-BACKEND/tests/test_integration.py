@@ -261,7 +261,7 @@ class IntegrationTests(unittest.TestCase):
         backend = (GUI_ROOT / "qml/yesko/Backend.qml").read_text(encoding="utf-8")
         close_dialog = (GUI_ROOT / "qml/yesko/components/CloseTaskDialog.qml").read_text(encoding="utf-8")
         self.assertIn("terminalResult", backend)
-        self.assertIn("requestId = expectedRequestId", backend)
+        self.assertIn("requestId: expectedRequestId", backend)
         self.assertIn('runUpdateOperation("rollback"', backend)
         rollback_function = backend[backend.index("function runUpdateOperation"):backend.index("function cancelTask")]
         self.assertIn('begin("update", "Update · " + operation, "updates", false, operation === "rollback")', rollback_function)

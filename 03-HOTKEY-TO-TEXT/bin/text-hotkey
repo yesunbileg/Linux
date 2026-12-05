@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
 set -eu
+umask 077
 
 SCRIPT_PATH="$(readlink -f -- "${BASH_SOURCE[0]}")"
 PROJECT_ROOT="$(cd "$(dirname "${SCRIPT_PATH}")/.." && pwd)"
@@ -12,6 +13,8 @@ readonly PID_FILE="${TRANSACTION_DIR}/pid"
 readonly HISTORY_FILE="${TRANSACTION_DIR}/history"
 readonly EVENTS_FILE="${TRANSACTION_DIR}/history-events"
 readonly TRANSFER_LOG="${TRANSACTION_DIR}/clipboard-transfer.log"
+readonly OFFER_FILE="${TRANSACTION_DIR}/offered"
+readonly CHECK_FILE="${TRANSACTION_DIR}/selection-check"
 readonly SESSION_HELPER="${PROJECT_ROOT}/../01-YCC-CORE/04-YESKO-RUNTIME/lib/hyprland-session.sh"
 readonly IPC_HELPER="${YESKO_HYPR_IPC_HELPER:-${PROJECT_ROOT}/../01-YCC-CORE/04-YESKO-RUNTIME/bin/yesko-hypr-ipc}"
 
@@ -24,7 +27,7 @@ source "$SESSION_HELPER"
 
 key_id="${1:-}"
 if [[ "${key_id}" == "--self-test" ]]; then
-    for dependency in cliphist file hyprctl jq pgrep wl-copy wl-paste; do
+    for dependency in cliphist cmp file hyprctl jq pgrep timeout wl-copy wl-paste; do
         command -v "${dependency}" >/dev/null 2>&1 || {
             printf 'text-hotkey: required command not found: %s\n' "${dependency}" >&2
             exit 1
@@ -90,7 +93,7 @@ if [[ -d "${TRANSACTION_DIR}" ]]; then
     if [[ "${owner}" =~ ^[0-9]+$ ]] && kill -0 "${owner}" 2>/dev/null; then
         exit 75
     fi
-    rm -f "${PREVIOUS_FILE}" "${PREVIOUS_TYPE_FILE}" "${PID_FILE}" "${HISTORY_FILE}" "${EVENTS_FILE}" "${TRANSFER_LOG}"
+    rm -f "${PREVIOUS_FILE}" "${PREVIOUS_TYPE_FILE}" "${PID_FILE}" "${HISTORY_FILE}" "${EVENTS_FILE}" "${TRANSFER_LOG}" "${OFFER_FILE}" "${CHECK_FILE}"
     rmdir "${TRANSACTION_DIR}" 2>/dev/null || exit 75
 fi
 
@@ -103,6 +106,7 @@ snippet_active=0
 cleaned=0
 expected_history_events=0
 copy_pid=""
+offer_type=""
 transfer_baseline=0
 
 transfer_count() {
@@ -138,15 +142,39 @@ wait_for_offer_quiet() {
 }
 
 start_clipboard_offer() {
-    local source="$1" mime_type="${2:-}"
+    local source="$1"
+    offer_type="$2"
+    cp -- "${source}" "${OFFER_FILE}" || return 1
     : > "${TRANSFER_LOG}"
-    if [[ -n "${mime_type}" ]]; then
-        WAYLAND_DEBUG=1 wl-copy --foreground --type "${mime_type}" < "${source}" 2> "${TRANSFER_LOG}" &
-    else
-        WAYLAND_DEBUG=1 wl-copy --foreground < "${source}" 2> "${TRANSFER_LOG}" &
-    fi
+    # wl-copy can change the selection before registration/quiet confirmation.
+    snippet_active=1
+    WAYLAND_DEBUG=1 wl-copy --foreground --type "${offer_type}" < "${OFFER_FILE}" 2> "${TRANSFER_LOG}" &
     copy_pid=$!
     wait_for_offer_quiet
+}
+
+is_plain_mime() {
+    case "$1" in
+        text/plain|text/plain\;charset=[Uu][Tt][Ff]-8|UTF8_STRING|TEXT|STRING) return 0 ;;
+        *) return 1 ;;
+    esac
+}
+
+clipboard_is_offered_payload() {
+    local types type found=0
+    types="$(timeout 1s wl-paste --list-types 2>/dev/null)" || return 1
+    while IFS= read -r type; do
+        [[ -n "${type}" ]] || continue
+        if [[ "${type}" == "${offer_type}" ]]; then
+            found=1
+        elif ! { is_plain_mime "${type}" && is_plain_mime "${offer_type}"; }; then
+            # New representations also indicate a different clipboard offer,
+            # even if its plain-text representation happens to match ours.
+            return 1
+        fi
+    done <<<"${types}"
+    (( found )) && timeout 1s wl-paste --no-newline --type "${offer_type}" > "${CHECK_FILE}" 2>/dev/null \
+        && cmp -s -- "${OFFER_FILE}" "${CHECK_FILE}"
 }
 
 wait_for_paste_transfer() {
@@ -166,11 +194,14 @@ wait_for_paste_transfer() {
 }
 
 restore_previous() {
+    # Preserve a newer selection. wl-clipboard has no atomic compare-and-set,
+    # so this check and replacement cannot be made one compositor transaction.
+    clipboard_is_offered_payload || return 0
     if (( had_previous )); then
-        wl-copy --type "$(<"${PREVIOUS_TYPE_FILE}")" < "${PREVIOUS_FILE}"
+        wl-copy --type "$(<"${PREVIOUS_TYPE_FILE}")" < "${PREVIOUS_FILE}" || return 1
         expected_history_events=$((expected_history_events + 1))
     else
-        wl-copy --clear
+        wl-copy --clear || return 1
     fi
     stop_copy_owner
 }
@@ -202,25 +233,45 @@ cleanup() {
     fi
 
     stop_copy_owner
-    rm -f "${PREVIOUS_FILE}" "${PREVIOUS_TYPE_FILE}" "${PID_FILE}" "${HISTORY_FILE}" "${EVENTS_FILE}" "${TRANSFER_LOG}"
+    rm -f "${PREVIOUS_FILE}" "${PREVIOUS_TYPE_FILE}" "${PID_FILE}" "${HISTORY_FILE}" "${EVENTS_FILE}" "${TRANSFER_LOG}" "${OFFER_FILE}" "${CHECK_FILE}"
     rmdir "${TRANSACTION_DIR}" 2>/dev/null || true
 }
-trap cleanup EXIT HUP INT TERM
+trap cleanup EXIT
+trap 'exit 129' HUP
+trap 'exit 130' INT
+trap 'exit 143' TERM
 
-previous_type="$(wl-paste --list-types 2>/dev/null | awk '
+previous_types_status=0
+previous_types="$(LC_ALL=C timeout 1s wl-paste --list-types 2>"${CHECK_FILE}")" || previous_types_status=$?
+if (( previous_types_status != 0 )); then
+    # wl-clipboard reports an absent selection with this exact stderr and status.
+    if [[ "${previous_types_status}" != 1 || -n "${previous_types}" || "$(<"${CHECK_FILE}")" != "Nothing is copied" ]]; then
+        printf 'text-hotkey: could not inspect the current clipboard.\n' >&2
+        exit 67
+    fi
+fi
+previous_type="$(awk '
     NF && first == "" { first = $0 }
-    $0 == "text/plain;charset=utf-8" { preferred = $0 }
-    $0 == "text/plain" { fallback = $0 }
-    $0 == "image/png" { image = $0 }
+    /^text\/plain(;charset=[Uu][Tt][Ff]-8)?$/ || /^(UTF8_STRING|TEXT|STRING)$/ {
+        plain = 1
+        if ($0 == "text/plain;charset=utf-8") preferred = $0
+        if ($0 == "text/plain") fallback = $0
+        next
+    }
+    NF { nonplain[$0] = 1 }
     END {
+        if (length(nonplain) > 1 || (plain && length(nonplain))) exit 1
         if (preferred != "") print preferred
         else if (fallback != "") print fallback
-        else if (image != "") print image
         else if (first != "") print first
     }
-')"
+' <<<"${previous_types}")" || {
+    printf 'text-hotkey: current clipboard has multiple formats that cannot be restored together.\n' >&2
+    exit 67
+}
+
 if [[ -n "${previous_type}" ]] \
-    && wl-paste --no-newline --type "${previous_type}" > "${PREVIOUS_FILE}" 2>/dev/null; then
+    && timeout 1s wl-paste --no-newline --type "${previous_type}" > "${PREVIOUS_FILE}" 2>/dev/null; then
     had_previous=1
     printf '%s\n' "${previous_type}" > "${PREVIOUS_TYPE_FILE}"
 elif [[ -n "${previous_type}" ]]; then
@@ -246,8 +297,10 @@ if [[ -n "${history_slot}" ]]; then
         # Send the application's image-paste key, bypassing terminal text paste.
         paste_action="paste-image"
     fi
-    # wl-copy infers whether the decoded payload is text or an image.
-    if ! start_clipboard_offer "${HISTORY_FILE}"; then
+    if [[ "${selected_mime}" == text/* ]]; then
+        selected_mime='text/plain;charset=utf-8'
+    fi
+    if ! start_clipboard_offer "${HISTORY_FILE}" "${selected_mime}"; then
         printf 'text-hotkey: clipboard offer could not be established.\n' >&2
         exit 68
     fi
@@ -257,7 +310,6 @@ else
         exit 68
     fi
 fi
-snippet_active=1
 expected_history_events=$((expected_history_events + 1))
 
 if ! paste_active_window; then

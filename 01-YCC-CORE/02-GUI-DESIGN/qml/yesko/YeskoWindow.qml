@@ -19,9 +19,21 @@ FloatingWindow {
     contentItem.Tokens.screen: screen.name
     title: "YESKO Control Center — " + PageRegistry.pages[control.nState.currentPageIdx].label
 
+    function requestClose(): void {
+        control.requestClose();
+    }
+
     onVisibleChanged: {
-        if (!visible)
-            destroy();
+        if (visible || WindowFactory.activeWindow !== win)
+            return;
+        requestClose();
+        // Quickshell may already have hidden the window after an external close.
+        // Keep the explicit close prompt accessible while a request is outstanding.
+        if (WindowFactory.activeWindow === win)
+            Qt.callLater(() => {
+                if (WindowFactory.activeWindow === win)
+                    win.visible = true;
+            });
     }
 
     ControlCenter {
@@ -30,7 +42,7 @@ FloatingWindow {
         backend: win.backend
         nState.screen: win.screen
         nState.isWindow: true
-        onClose: win.destroy()
+        onClose: WindowFactory.closeNow()
     }
 
     Component.onDestruction: WindowFactory.windowClosed(win)
