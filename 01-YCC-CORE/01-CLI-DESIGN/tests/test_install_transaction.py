@@ -33,8 +33,6 @@ class InstallTests(unittest.TestCase):
             self.mock(self.repo / relative, "exit 0")
         self.mock(self.repo / "04-TOUCHPAD-GESTURES/scripts/build-four-finger-ocr",
                   'case "$1" in --output) printf new-gesture > "$2"; chmod 755 "$2";; --verify-live) echo verified >> "$YCC_TEST_LOG";; *) exit 64;; esac')
-        self.mock(self.repo / "10-Y-EDITOR/scripts/build-y-editor",
-                  'mkdir -p "$HOME/.local/bin"; printf new-editor > "$HOME/.local/bin/y-editor"')
         for rel in (
             "01-YCC-CORE/01-CLI-DESIGN/bin/yesko",
             "01-YCC-CORE/01-CLI-DESIGN/hypr/screenshot-hotkeys.lua",
@@ -53,7 +51,6 @@ class InstallTests(unittest.TestCase):
             "08-ANIME-ENGLISH/bin/anime-learning-file-picker",
             "09-TERMINAL-HOTKEYS/bin/yesko-auto-copy-shell",
             "09-TERMINAL-HOTKEYS/bin/phone",
-            "10-Y-EDITOR/bin/swappy", "10-Y-EDITOR/bin/y-editor-control",
         ):
             self.mock(self.repo / rel, "exit 0")
         self.config = self.home / ".config/caelestia/hypr-user.lua"
@@ -78,7 +75,6 @@ class InstallTests(unittest.TestCase):
         self.assertEqual(result.returncode, 19, (result.stdout, result.stderr))
         self.assertEqual(os.readlink(self.launcher), "old-launcher")
         self.assertEqual(self.config.read_text(), "-- user config\n")
-        self.assertFalse((self.home / ".local/bin/y-editor").exists())
 
     def test_reload_failure_restores_config_and_launcher_keeps_unknown_regular_files(self):
         self.mock(self.bin / "hyprctl", '[ "$1" != configerrors ] || echo rejected')
@@ -96,7 +92,6 @@ class InstallTests(unittest.TestCase):
         self.assertEqual(unknown.read_text(), "user-owned\n")
         self.assertEqual(Path(os.readlink(retired_phone)), former_target)
         self.assertFalse((self.home / ".local/bin/phone").exists())
-        self.assertFalse((self.home / ".local/bin/y-editor").exists())
 
     def test_success_updates_launchers_but_keeps_unowned_legacy_paths(self):
         unknown = self.home / ".local/bin/tpg"

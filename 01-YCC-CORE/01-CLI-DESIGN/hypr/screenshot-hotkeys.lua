@@ -1,5 +1,5 @@
 -- Screenshot shortcuts owned by the YESKO dashboard integration.
--- S copies a selected region with Caelestia's native picker; E opens its editor.
+-- S copies a selected region with Caelestia's native picker; E opens Satty.
 
 local source = debug.getinfo(1, "S").source:sub(2)
 local feature_dir = source:gsub("/hypr/screenshot%-hotkeys%.lua$", "")
@@ -20,5 +20,5 @@ hl.bind(
 
 hl.bind(
     "SUPER + SHIFT + E",
-    hl.dsp.exec_cmd("caelestia screenshot -r -f")
+    hl.dsp.exec_cmd('grim -g "$(slurp)" - | satty -f - --copy-command wl-copy --output-filename "$HOME/Pictures/Screenshots/satty-$(date +%Y%m%d-%H%M%S).png"')
 )

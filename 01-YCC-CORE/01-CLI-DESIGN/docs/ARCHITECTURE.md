@@ -28,6 +28,5 @@ Independent root features own their own runtime and tests:
 - `07-MACRO-RECORDER`: on-demand AI-authored code combos
 - `08-ANIME-ENGLISH`: learning JSON/SRT timeline overlay backend, data, config and tests
 - `09-TERMINAL-HOTKEYS`: terminal helpers and the custom Phone settings and backend
-- `10-Y-EDITOR`: modified Swappy source, selector backend and build integration
 
 No feature source is duplicated in the CLI design folder.

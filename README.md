@@ -20,7 +20,6 @@ YESKO-CONTROL-CENTER/
 ├── 07-MACRO-RECORDER/         timed keyboard, click, and touchpad-action macros
 ├── 08-ANIME-ENGLISH/          timeline-aware anime English learning overlay
 ├── 09-TERMINAL-HOTKEYS/        terminal helpers, phone launchers and sudo password mode
-└── 10-Y-EDITOR/               YESKO Swappy-derived screenshot editor
 ```
 
 `01-YCC-CORE` contains only the shell shared by the whole application. A root

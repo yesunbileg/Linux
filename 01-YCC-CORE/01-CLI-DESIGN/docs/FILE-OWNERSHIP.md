@@ -15,6 +15,5 @@
 | `07-MACRO-RECORDER/` | Macro source, tests and local macro format |
 | `08-ANIME-ENGLISH/` | Learning JSON/SRT timeline data, backend and tests |
 | `09-TERMINAL-HOTKEYS/` | Terminal helpers and the custom Phone settings and backend |
-| `10-Y-EDITOR/` | Modified Swappy/Y Editor source and selector control |
 
 Generated caches, runtime links and archives are not source ownership units.

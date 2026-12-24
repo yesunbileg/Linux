@@ -22,7 +22,6 @@ required_feature_children = (
     "06-CALCULATOR",
     "07-MACRO-RECORDER",
     "09-TERMINAL-HOTKEYS",
-    "10-Y-EDITOR",
 )
 
 for name in required_core_children:
@@ -73,7 +72,6 @@ yesko_runtime = CORE_ROOT / "04-YESKO-RUNTIME"
 calculator = WORKSPACE_ROOT / "06-CALCULATOR"
 macro_recorder = WORKSPACE_ROOT / "07-MACRO-RECORDER"
 terminal_launchers = WORKSPACE_ROOT / "09-TERMINAL-HOTKEYS"
-y_editor = WORKSPACE_ROOT / "10-Y-EDITOR"
 hotkey_snippets = terminal_hotkeys / "config" / "runtime" / "snippets"
 
 required = (
@@ -123,14 +121,6 @@ required = (
     terminal_launchers / "tests" / "test_terminal_hotkeys.sh",
     terminal_launchers / "bin" / "yesko-auto-copy-shell",
     terminal_launchers / "lib" / "yesko-auto-copy-shell.py",
-    y_editor / "README.md",
-    y_editor / "bin" / "swappy",
-    y_editor / "bin" / "y-editor-control",
-    y_editor / "scripts" / "build-y-editor",
-    y_editor / "tests" / "test_y_editor.sh",
-    y_editor / "upstream" / "LICENSE",
-    y_editor / "upstream" / "meson.build",
-    y_editor / "upstream" / "src" / "application.c",
     WORKSPACE_ROOT / "05-BATTERY-CONTROL" / "bin" / "bat",
     CORE_ROOT / "05-SYSTEM-DOCTOR" / "bin" / "doc",
     CORE_ROOT / "05-SYSTEM-DOCTOR" / "06-DNS-NETWORK-CONTROL" / "bin" / "dnsctl",
@@ -287,7 +277,7 @@ for token in ("09-TERMINAL-HOTKEYS", "install_phone_launcher", "remove_numbered_
 for retired_phone_launcher in (terminal_launchers / "bin").glob("phone[1-6]"):
     raise SystemExit(f"Unexpected numbered Phone launcher: {retired_phone_launcher}")
 
-for token in ("10-Y-EDITOR", "build-y-editor", "y-editor-control"):
+for token in ():
     if token not in installer:
         raise SystemExit(f"Installer lacks Y Editor integration: {token}")
 

@@ -24,7 +24,6 @@ YESKO-CONTROL-CENTER/
 ├── 07-MACRO-RECORDER/
 ├── 08-ANIME-ENGLISH/
 ├── 09-TERMINAL-HOTKEYS/
-└── 10-Y-EDITOR/
 ```
 
 The CLI routes to Hotkeys, Battery, DNS, and the Caelestia checklist. It creates no

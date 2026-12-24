@@ -261,7 +261,6 @@ done
 systemctl --user show-environment >/dev/null
 hyprctl systeminfo >/dev/null
 YESKO_RUNTIME="$CORE_ROOT/04-YESKO-RUNTIME"
-Y_EDITOR="$WORKSPACE_ROOT/10-Y-EDITOR"
 FOUR_FINGER_OCR="$WORKSPACE_ROOT/04-TOUCHPAD-GESTURES"
 "$YESKO_RUNTIME/scripts/build-hyprland-ipc"
 make -C "$WORKSPACE_ROOT/03-HOTKEY-TO-TEXT" all
@@ -269,13 +268,6 @@ gesture_stage="$transaction/four-finger-ocr"
 "$FOUR_FINGER_OCR/scripts/build-four-finger-ocr" --output "$gesture_stage"
 [[ -f "$gesture_stage" && ! -L "$gesture_stage" && -x "$gesture_stage" ]] || exit 69
 queue replace "$FOUR_FINGER_OCR/bin/four-finger-ocr" "$gesture_stage"
-HOME="$transaction/editor-home" XDG_CACHE_HOME="$transaction/editor-cache" "$Y_EDITOR/scripts/build-y-editor"
-editor_stage="$transaction/editor-home/.local/bin/y-editor"
-[[ -f "$editor_stage" && ! -L "$editor_stage" ]] || {
-  printf 'Y Editor build produced no staged executable.\n' >&2
-  exit 69
-}
-queue replace "$HOME/.local/bin/y-editor" "$editor_stage"
 
 safe_link "$ROOT/bin/yesko" \
   "$HOME/.local/bin/yesko"
@@ -324,7 +316,6 @@ safe_link "$(readlink -f -- "$TERMINAL_HOTKEYS/bin/yesko-auto-copy-shell")" \
 migrate_known_launcher "$HOME/.local/bin/swappy" \
   052962f3ea543dc83f311317f0298d3a8aa0e565702b14c960a6eb011b375267
 safe_link "$Y_EDITOR/bin/swappy" "$HOME/.local/bin/swappy"
-safe_link "$Y_EDITOR/bin/y-editor-control" "$HOME/.local/bin/y-editor-control"
 
 safe_link "$WORKSPACE_ROOT/03-HOTKEY-TO-TEXT/config/runtime/snippets" \
   "$HOME/.config/text-hotkeys/snippets"
