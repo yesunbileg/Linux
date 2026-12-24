@@ -109,7 +109,7 @@ PageBase {
         }
 
         SectionHeader {
-            text: "Alt + E"
+            text: "Ctrl + Alt + E"
         }
 
         ConnectedRect {
@@ -151,7 +151,7 @@ PageBase {
 
                     StyledText {
                         Layout.fillWidth: true
-                        text: "Alt + E"
+                        text: "Ctrl + Alt + E"
                         font: Tokens.font.body.small
                     }
 
@@ -307,7 +307,7 @@ PageBase {
             id: learningPromptView
 
             path: Quickshell.env("HOME")
-                + "/YESKO-CONTROL-CENTER/11-ANIME-ENGLISH/config/ready-to-view-json-prompt.txt"
+                + "/YESKO-CONTROL-CENTER/08-ANIME-ENGLISH/config/ready-to-view-json-prompt.txt"
         }
 
         Timer {

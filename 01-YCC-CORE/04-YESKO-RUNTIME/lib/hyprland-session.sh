@@ -129,18 +129,3 @@ yesko_load_hyprland_environment() {
   yesko_write_hyprland_cache || true
 }
 
-yesko_hyprland_probe() {
-  local component="${1:-yesko}" active_window window_class
-
-  yesko_load_hyprland_environment "$component" || return 1
-  active_window="$(hyprctl activewindow -j 2>/dev/null)" || {
-    printf '%s: could not inspect the active window.\n' "$component" >&2
-    return 1
-  }
-  window_class="$(jq -r '.class // .initialClass // empty' <<< "$active_window")"
-  if [[ -z "$window_class" || "$window_class" == "null" ]]; then
-    printf '%s: active window class is unavailable.\n' "$component" >&2
-    return 1
-  fi
-  printf 'PASS: Hyprland session bridge ready · active class: %s\n' "$window_class"
-}

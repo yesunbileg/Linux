@@ -11,7 +11,7 @@ data and adds a separate visible `Subtitle file (.srt)` row. Choosing a file fro
 row makes that source active while preserving the other saved path. Enriched JSON keeps
 the existing two-popup experience; plain SRT uses the same MPRIS timeline but shows
 subtitle text in the translation-style popup and hides the empty study table. The Anime
-English On/Off control, `Alt+E` overlay toggle, and pause-with-overlay setting apply to
+English On/Off control, `Ctrl+Alt+E` overlay toggle, and pause-with-overlay setting apply to
 both source types.
 
 Each enriched cue may contain:

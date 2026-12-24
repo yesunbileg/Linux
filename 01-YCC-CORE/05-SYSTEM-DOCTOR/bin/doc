@@ -27,7 +27,7 @@ CORE_ROOT = PROJECT_ROOT.parent
 WORKSPACE_ROOT = CORE_ROOT.parent
 DASHBOARD_PROJECT = CORE_ROOT / "01-CLI-DESIGN"
 TERMINAL_HOTKEYS_PROJECT = WORKSPACE_ROOT / "03-HOTKEY-TO-TEXT"
-BATTERY_PROJECT = WORKSPACE_ROOT / "06-BATTERY-CONTROL"
+BATTERY_PROJECT = WORKSPACE_ROOT / "05-BATTERY-CONTROL"
 DNS_NETWORK_PROJECT = PROJECT_ROOT / "06-DNS-NETWORK-CONTROL"
 YESKO_RUNTIME_PROJECT = CORE_ROOT / "04-YESKO-RUNTIME"
 HYPRLAND_SESSION_HELPER = YESKO_RUNTIME_PROJECT / "lib" / "hyprland-session.sh"
@@ -690,7 +690,7 @@ def upstream_input_checks() -> list[Check]:
     except OSError as error:
         return [Check(section, "FAIL", "Upstream gesture config", str(error))]
 
-    custom_markers = ("YESKO-CONTROL-CENTER/06-TOUCHPAD", "touchpad-gestures.lua", "four-finger-tap")
+    custom_markers = ("YESKO-CONTROL-CENTER/04-TOUCHPAD-GESTURES", "YESKO-CONTROL-CENTER/06-TOUCHPAD", "touchpad-gestures.lua", "four-finger-tap")
     if any(marker in active_text for marker in custom_markers):
         gesture = Check(section, "FAIL", "Upstream gesture config", "removed YCC touchpad layer is still referenced")
     else:

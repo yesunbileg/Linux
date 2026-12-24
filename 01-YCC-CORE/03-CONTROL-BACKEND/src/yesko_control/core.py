@@ -233,7 +233,7 @@ def touchpad_status() -> dict[str, Any]:
         gestures_text = gestures.read_text(encoding="utf-8")
     except OSError:
         gestures_text = ""
-    custom_markers = ("YESKO-CONTROL-CENTER/06-TOUCHPAD", "touchpad-gestures.lua", "four-finger-tap")
+    custom_markers = ("YESKO-CONTROL-CENTER/04-TOUCHPAD-GESTURES", "YESKO-CONTROL-CENTER/06-TOUCHPAD", "touchpad-gestures.lua", "four-finger-tap")
     custom_layer_present = any(marker in gestures_text for marker in custom_markers)
     last_special_reopen = 'hl.exec_cmd("caelestia shell hypr cycleSpecialWorkspace previous")' in gestures_text
     payload = {

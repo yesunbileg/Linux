@@ -153,7 +153,7 @@ class QmlContractTests(unittest.TestCase):
         ).read_text(encoding="utf-8")
 
         self.assertIn(
-            '"/11-ANIME-ENGLISH/data/starred/index.json"',
+            '"/08-ANIME-ENGLISH/data/starred/index.json"',
             state,
         )
         self.assertIn("property var starredIndex", state)
@@ -275,7 +275,7 @@ class QmlContractTests(unittest.TestCase):
             ROOT / "01-YCC-CORE" / "02-GUI-DESIGN" / "qml"
             / "yesko" / "pages" / "AnimeEnglishPage.qml"
         ).read_text(encoding="utf-8")
-        picker = (ROOT / "11-ANIME-ENGLISH" / "bin" / "anime-learning-file-picker").read_text(encoding="utf-8")
+        picker = (ROOT / "08-ANIME-ENGLISH" / "bin" / "anime-learning-file-picker").read_text(encoding="utf-8")
 
         self.assertIn("plainSrtMode", state)
         self.assertIn("function parseSrtData", state)
@@ -287,7 +287,7 @@ class QmlContractTests(unittest.TestCase):
         self.assertIn("AnimeEnglish.hotkeyPressed()", (QML.parent / "YeskoIntegration.qml").read_text(encoding="utf-8"))
         self.assertIn("AnimeEnglish.setPauseWithOverlay(value)", page)
         self.assertIn('text: "Anime English"', page)
-        self.assertIn('text: "Alt + E"', page)
+        self.assertIn('text: "Ctrl + Alt + E"', page)
         self.assertIn('text: "Pause video with overlay"', page)
         self.assertIn('label: "Learning file"', page)
         self.assertIn('label: "Subtitle file (.srt)"', page)

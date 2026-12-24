@@ -14,7 +14,7 @@ Singleton {
         || (Quickshell.env("HOME") + "/YESKO-CONTROL-CENTER")
 
     property string learningFile:
-        projectRoot + "/11-ANIME-ENGLISH/data/example.learning.json"
+        projectRoot + "/08-ANIME-ENGLISH/data/example.learning.json"
     property string subtitleFile: ""
     property string sourceMode: "learning"
 
@@ -28,7 +28,7 @@ Singleton {
         + "/.local/state/quickshell/caelestia/yesko-anime-english.json"
 
     readonly property string starredIndexFile:
-        projectRoot + "/11-ANIME-ENGLISH/data/starred/index.json"
+        projectRoot + "/08-ANIME-ENGLISH/data/starred/index.json"
 
     property var starredIndex: ({ schema: 1, by_key: ({}) })
 
@@ -38,7 +38,7 @@ Singleton {
     property bool studyVisible: true
     property string format: "format1"
 
-    // Alt+E behaviour.
+    // Ctrl+Alt+E behaviour.
     property bool pauseWithOverlay: false
 
     // Playback ownership is transient and never persisted.
@@ -876,7 +876,7 @@ Singleton {
                 // Migrate the first SRT implementation, which reused learningFile.
                 subtitleFile = learningFile;
                 learningFile = projectRoot
-                    + "/11-ANIME-ENGLISH/data/example.learning.json";
+                    + "/08-ANIME-ENGLISH/data/example.learning.json";
                 sourceMode = "srt";
             }
 

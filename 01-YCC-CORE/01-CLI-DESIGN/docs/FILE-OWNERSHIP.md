@@ -10,11 +10,11 @@
 | `02-SCREEN-TO-TEXT/` | One-off selected-region OCR capture |
 | `03-HOTKEY-TO-TEXT/` | Text hotkeys and clipboard history |
 | `04-TOUCHPAD-GESTURES/` | Isolated gesture extensions |
-| `06-BATTERY-CONTROL/` | Charging policies and auto-switch timer |
-| `08-CALCULATOR/` | Native calculator source and key integration |
-| `09-MACRO-RECORDER/` | Macro source, tests and local macro format |
-| `11-ANIME-ENGLISH/` | Learning JSON/SRT timeline data, backend and tests |
-| `13-TERMINA-HOTKEYS/` | Terminal helpers and the custom Phone settings and backend |
-| `14-Y-EDITOR/` | Modified Swappy/Y Editor source and selector control |
+| `05-BATTERY-CONTROL/` | Charging policies and auto-switch timer |
+| `06-CALCULATOR/` | Native calculator source and key integration |
+| `07-MACRO-RECORDER/` | Macro source, tests and local macro format |
+| `08-ANIME-ENGLISH/` | Learning JSON/SRT timeline data, backend and tests |
+| `09-TERMINAL-HOTKEYS/` | Terminal helpers and the custom Phone settings and backend |
+| `10-Y-EDITOR/` | Modified Swappy/Y Editor source and selector control |
 
 Generated caches, runtime links and archives are not source ownership units.

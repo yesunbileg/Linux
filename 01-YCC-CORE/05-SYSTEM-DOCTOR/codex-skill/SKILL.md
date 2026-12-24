@@ -1,12 +1,12 @@
 ---
 name: yesko-system-doctor
-description: Use only when the user explicitly requests a System Doctor audit, or reports a runtime, update/reapply, or cross-feature failure whose resolved source is inside `/mnt/work/PROJECTS/LINUX/YESKO-CONTROL-CENTER/`. Do not invoke for standalone feature work, general Caelestia/Hyprland desktop tasks, or ordinary edits outside that repository.
+description: Use only when the user explicitly requests a System Doctor audit, or reports a runtime, update/reapply, or cross-feature failure whose resolved source is inside `/mnt/work/Code/Linux/YCC/`. Do not invoke for standalone feature work, general Caelestia/Hyprland desktop tasks, or ordinary edits outside that repository.
 ---
 
 # YESKO System Doctor
 
 Use this skill for a health audit, runtime failure, update/reapply failure, or
-cross-feature diagnosis in `/mnt/work/PROJECTS/LINUX/YESKO-CONTROL-CENTER`.
+cross-feature diagnosis in `/mnt/work/Code/Linux/YCC`.
 System Doctor is an AI maintenance interface; it is not a user-facing YCC page.
 
 ## Evidence-first workflow

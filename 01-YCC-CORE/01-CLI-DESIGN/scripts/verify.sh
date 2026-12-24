@@ -34,7 +34,7 @@ bash -n \
   "$WORKSPACE_ROOT/03-HOTKEY-TO-TEXT/bin/thk" \
   "$WORKSPACE_ROOT/03-HOTKEY-TO-TEXT/bin/text-hotkey" \
   "$WORKSPACE_ROOT/03-HOTKEY-TO-TEXT/bin/cliphist-store-filter" \
-  "$WORKSPACE_ROOT/06-BATTERY-CONTROL/bin/bat" \
+  "$WORKSPACE_ROOT/05-BATTERY-CONTROL/bin/bat" \
   "$CORE_ROOT/05-SYSTEM-DOCTOR/06-DNS-NETWORK-CONTROL/bin/dnsctl"
 
 "$ROOT/bin/yesko" --self-test
@@ -44,6 +44,6 @@ bash -n \
 "$CORE_ROOT/05-SYSTEM-DOCTOR/bin/doc" --self-test
 "$CORE_ROOT/05-SYSTEM-DOCTOR/06-DNS-NETWORK-CONTROL/bin/dnsctl" --self-test
 YESKO_STANDALONE_CHILD=1 "$CORE_ROOT/05-SYSTEM-DOCTOR/bin/doc"
-"$WORKSPACE_ROOT/06-BATTERY-CONTROL/bin/bat" status >/dev/null
+"$WORKSPACE_ROOT/05-BATTERY-CONTROL/bin/bat" status >/dev/null
 
 printf 'PASS: TERMINAL-DASHBOARD project-local functional tests\n'

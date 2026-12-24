@@ -754,64 +754,6 @@ class Dashboard:
             raise DashboardError(f"Unknown Dashboard route: {route}") from error
         handler()
 
-    def confirm_action(
-        self,
-        title: str,
-        message: str,
-        *,
-        pose: str = "question",
-    ) -> bool:
-        selected = 0
-        options = [
-            MenuItem(
-                "ҮГҮЙ",
-                "Юу ч өөрчлөхгүйгээр өмнөх дэлгэц рүү буцна",
-            ),
-            MenuItem(
-                "ТИЙМ",
-                "Сонгосон өөрчлөлтийг одоо ажиллуулна",
-            ),
-        ]
-
-        while True:
-            _height, width = self.terminal.size()
-            detail_lines = menu_detail_lines(options, selected, width)
-            lines = branded_page(
-                page_header(
-                    title,
-                    path=(
-                        "Нүүр",
-                        "Caelestia",
-                        "Баталгаажуулах",
-                    ),
-                    helper=message,
-                    width=width,
-                )
-                + menu_lines(options, selected, width)
-                + [*detail_lines, nav_footer(action="Батлах")]
-            )
-            self.terminal.draw(
-                lines,
-                pet_path=PET_POSES[pose],
-                above_divider_lines=len(detail_lines),
-            )
-            event, value = self.terminal.read_event()
-
-            if event == "up":
-                selected = (selected - 1) % len(options)
-            elif event == "down":
-                selected = (selected + 1) % len(options)
-            elif event == "text" and value.lower() == "n":
-                return False
-            elif event == "text" and value.lower() == "y":
-                return True
-            elif event == "text" and value in {"1", "2"}:
-                return value == "2"
-            elif event in {"enter", "right"}:
-                return selected == 1
-            elif event == "left":
-                return False
-
     def caelestia_menu(self) -> None:
         self.other_menu()
 

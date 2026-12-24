@@ -5,7 +5,7 @@ SCRIPT_PATH="$(readlink -f -- "${BASH_SOURCE[0]}")"
 ROOT="$(cd "$(dirname "$SCRIPT_PATH")/.." && pwd)"
 CORE_ROOT="$(cd "$ROOT/.." && pwd)"
 WORKSPACE_ROOT="$(cd "$CORE_ROOT/.." && pwd)"
-TERMINAL_HOTKEYS="$WORKSPACE_ROOT/13-TERMINA-HOTKEYS"
+TERMINAL_HOTKEYS="$WORKSPACE_ROOT/09-TERMINAL-HOTKEYS"
 
 # Prepare builds, config files and the operation list without touching live
 # launchers, config or user services. The rollback directory is private.
@@ -261,7 +261,7 @@ done
 systemctl --user show-environment >/dev/null
 hyprctl systeminfo >/dev/null
 YESKO_RUNTIME="$CORE_ROOT/04-YESKO-RUNTIME"
-Y_EDITOR="$WORKSPACE_ROOT/14-Y-EDITOR"
+Y_EDITOR="$WORKSPACE_ROOT/10-Y-EDITOR"
 FOUR_FINGER_OCR="$WORKSPACE_ROOT/04-TOUCHPAD-GESTURES"
 "$YESKO_RUNTIME/scripts/build-hyprland-ipc"
 make -C "$WORKSPACE_ROOT/03-HOTKEY-TO-TEXT" all
@@ -300,12 +300,12 @@ safe_link "$WORKSPACE_ROOT/02-SCREEN-TO-TEXT/bin/screen-to-text" \
 safe_link "$WORKSPACE_ROOT/03-HOTKEY-TO-TEXT/build/caps-text.so" \
   "$HOME/.local/lib/yesko-control/caps-text.so"
 
-safe_link "$WORKSPACE_ROOT/09-MACRO-RECORDER/bin/yesko-macro" \
+safe_link "$WORKSPACE_ROOT/07-MACRO-RECORDER/bin/yesko-macro" \
   "$HOME/.local/bin/yesko-macro"
 
 remove_retired_launcher "$HOME/.local/bin/insomniactl" "$WORKSPACE_ROOT/15-INSOMNIA/bin/insomniactl"
 
-ANIME_FILE_PICKER="$WORKSPACE_ROOT/11-ANIME-ENGLISH/bin/anime-learning-file-picker"
+ANIME_FILE_PICKER="$WORKSPACE_ROOT/08-ANIME-ENGLISH/bin/anime-learning-file-picker"
 migrate_known_launcher "$HOME/.local/libexec/yesko-control/anime-learning-file-picker" \
   6950a1325c3a7a89593279c38406bb6a7158adcd2dcb09ccc22be087946f0c02
 safe_link "$ANIME_FILE_PICKER" \
@@ -334,7 +334,7 @@ HYPR_USER_FILE="$HOME/.config/caelestia/hypr-user.lua"
 SESSION_LUA="$YESKO_RUNTIME/hypr/session-environment.lua"
 SCREENSHOT_LUA="$ROOT/hypr/screenshot-hotkeys.lua"
 SCREEN_TO_TEXT_LUA="$WORKSPACE_ROOT/02-SCREEN-TO-TEXT/hypr/screen-to-text.lua"
-ACTION_MACRO_LUA="$WORKSPACE_ROOT/09-MACRO-RECORDER/hypr/action-macros.lua"
+ACTION_MACRO_LUA="$WORKSPACE_ROOT/07-MACRO-RECORDER/hypr/action-macros.lua"
 SCREENSHOT_COMMENT='-- YESKO DASHBOARD: screenshot hotkeys.'
 SCREEN_TO_TEXT_COMMENT='-- YESKO SCREEN-TO-TEXT: project-local OCR binding.'
 ACTION_MACRO_COMMENT='-- YESKO ACTION MACROS: six timed local macro slots.'
@@ -459,7 +459,7 @@ safe_link "$FOUR_FINGER_OCR/bin/four-finger-ocr" \
 safe_link "$FOUR_FINGER_OCR/systemd/yesko-four-finger-ocr.service" \
   "$HOME/.config/systemd/user/yesko-four-finger-ocr.service"
 
-safe_link "$WORKSPACE_ROOT/06-BATTERY-CONTROL/bin/bat" \
+safe_link "$WORKSPACE_ROOT/05-BATTERY-CONTROL/bin/bat" \
   "$HOME/.local/bin/bat"
 
 safe_link "$CORE_ROOT/05-SYSTEM-DOCTOR/06-DNS-NETWORK-CONTROL/bin/dnsctl" \

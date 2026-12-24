@@ -15,12 +15,12 @@ YESKO-CONTROL-CENTER/
 ├── 02-SCREEN-TO-TEXT/         OCR capture backend
 ├── 03-HOTKEY-TO-TEXT/         text hotkey backend and generated bindings
 ├── 04-TOUCHPAD-GESTURES/      configurable stationary four-finger tap
-├── 06-BATTERY-CONTROL/        battery limit and auto-switch backend
-├── 08-CALCULATOR/             native keyboard Calculator app and source
-├── 09-MACRO-RECORDER/         timed keyboard, click, and touchpad-action macros
-├── 11-ANIME-ENGLISH/          timeline-aware anime English learning overlay
-├── 13-TERMINA-HOTKEYS/        terminal helpers, phone launchers and sudo password mode
-└── 14-Y-EDITOR/               YESKO Swappy-derived screenshot editor
+├── 05-BATTERY-CONTROL/        battery limit and auto-switch backend
+├── 06-CALCULATOR/             native keyboard Calculator app and source
+├── 07-MACRO-RECORDER/         timed keyboard, click, and touchpad-action macros
+├── 08-ANIME-ENGLISH/          timeline-aware anime English learning overlay
+├── 09-TERMINAL-HOTKEYS/        terminal helpers, phone launchers and sudo password mode
+└── 10-Y-EDITOR/               YESKO Swappy-derived screenshot editor
 ```
 
 `01-YCC-CORE` contains only the shell shared by the whole application. A root

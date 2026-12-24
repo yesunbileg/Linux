@@ -18,11 +18,11 @@ required_feature_children = (
     "02-SCREEN-TO-TEXT",
     "03-HOTKEY-TO-TEXT",
     "04-TOUCHPAD-GESTURES",
-    "06-BATTERY-CONTROL",
-    "08-CALCULATOR",
-    "09-MACRO-RECORDER",
-    "13-TERMINA-HOTKEYS",
-    "14-Y-EDITOR",
+    "05-BATTERY-CONTROL",
+    "06-CALCULATOR",
+    "07-MACRO-RECORDER",
+    "09-TERMINAL-HOTKEYS",
+    "10-Y-EDITOR",
 )
 
 for name in required_core_children:
@@ -70,10 +70,10 @@ terminal_hotkeys = WORKSPACE_ROOT / "03-HOTKEY-TO-TEXT"
 screen_to_text = WORKSPACE_ROOT / "02-SCREEN-TO-TEXT"
 touchpad_gestures = WORKSPACE_ROOT / "04-TOUCHPAD-GESTURES"
 yesko_runtime = CORE_ROOT / "04-YESKO-RUNTIME"
-calculator = WORKSPACE_ROOT / "08-CALCULATOR"
-macro_recorder = WORKSPACE_ROOT / "09-MACRO-RECORDER"
-terminal_launchers = WORKSPACE_ROOT / "13-TERMINA-HOTKEYS"
-y_editor = WORKSPACE_ROOT / "14-Y-EDITOR"
+calculator = WORKSPACE_ROOT / "06-CALCULATOR"
+macro_recorder = WORKSPACE_ROOT / "07-MACRO-RECORDER"
+terminal_launchers = WORKSPACE_ROOT / "09-TERMINAL-HOTKEYS"
+y_editor = WORKSPACE_ROOT / "10-Y-EDITOR"
 hotkey_snippets = terminal_hotkeys / "config" / "runtime" / "snippets"
 
 required = (
@@ -131,7 +131,7 @@ required = (
     y_editor / "upstream" / "LICENSE",
     y_editor / "upstream" / "meson.build",
     y_editor / "upstream" / "src" / "application.c",
-    WORKSPACE_ROOT / "06-BATTERY-CONTROL" / "bin" / "bat",
+    WORKSPACE_ROOT / "05-BATTERY-CONTROL" / "bin" / "bat",
     CORE_ROOT / "05-SYSTEM-DOCTOR" / "bin" / "doc",
     CORE_ROOT / "05-SYSTEM-DOCTOR" / "06-DNS-NETWORK-CONTROL" / "bin" / "dnsctl",
     CORE_ROOT / "05-SYSTEM-DOCTOR" / "06-DNS-NETWORK-CONTROL" / "systemd" / "70-nextdns-primary.conf",
@@ -276,18 +276,18 @@ for token in (
     if token not in installer:
         raise SystemExit(f"Installer lacks configurable four-finger tap integration: {token}")
 
-for token in ("09-MACRO-RECORDER", "yesko-macro", "action-macros.lua"):
+for token in ("07-MACRO-RECORDER", "yesko-macro", "action-macros.lua"):
     if token not in installer:
         raise SystemExit(f"Installer lacks action macro integration: {token}")
 
-for token in ("13-TERMINA-HOTKEYS", "install_phone_launcher", "remove_numbered_phone_launcher"):
+for token in ("09-TERMINAL-HOTKEYS", "install_phone_launcher", "remove_numbered_phone_launcher"):
     if token not in installer:
         raise SystemExit(f"Installer lacks terminal launcher integration: {token}")
 
 for retired_phone_launcher in (terminal_launchers / "bin").glob("phone[1-6]"):
     raise SystemExit(f"Unexpected numbered Phone launcher: {retired_phone_launcher}")
 
-for token in ("14-Y-EDITOR", "build-y-editor", "y-editor-control"):
+for token in ("10-Y-EDITOR", "build-y-editor", "y-editor-control"):
     if token not in installer:
         raise SystemExit(f"Installer lacks Y Editor integration: {token}")
 
@@ -309,7 +309,7 @@ tool_registry_source = (ROOT / "config" / "tools.json").read_text(encoding="utf-
 
 if path_config["projects"]["yesko_runtime"] != "01-YCC-CORE/04-YESKO-RUNTIME":
     raise SystemExit("YESKO-RUNTIME is missing from the central path config")
-if path_config["projects"]["calculator"] != "08-CALCULATOR":
+if path_config["projects"]["calculator"] != "06-CALCULATOR":
     raise SystemExit("CALCULATOR is missing from the central path config")
 expected_routes = [
     "terminal_hotkeys",
@@ -428,11 +428,11 @@ active_backup_roots = [
     / "yesko",
 
     WORKSPACE_ROOT
-    / "11-ANIME-ENGLISH"
+    / "08-ANIME-ENGLISH"
     / "config",
 
     WORKSPACE_ROOT
-    / "11-ANIME-ENGLISH"
+    / "08-ANIME-ENGLISH"
     / "hypr",
 ]
 

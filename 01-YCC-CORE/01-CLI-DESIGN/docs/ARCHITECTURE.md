@@ -23,11 +23,11 @@ Independent root features own their own runtime and tests:
 - `02-SCREEN-TO-TEXT`: OCR
 - `03-HOTKEY-TO-TEXT`: Alt text hotkeys and clipboard history
 - `04-TOUCHPAD-GESTURES`: isolated gesture additions
-- `06-BATTERY-CONTROL`: charging modes and optional auto-switch timer
-- `08-CALCULATOR`: native calculator
-- `09-MACRO-RECORDER`: on-demand AI-authored code combos
-- `11-ANIME-ENGLISH`: learning JSON/SRT timeline overlay backend, data, config and tests
-- `13-TERMINA-HOTKEYS`: terminal helpers and the custom Phone settings and backend
-- `14-Y-EDITOR`: modified Swappy source, selector backend and build integration
+- `05-BATTERY-CONTROL`: charging modes and optional auto-switch timer
+- `06-CALCULATOR`: native calculator
+- `07-MACRO-RECORDER`: on-demand AI-authored code combos
+- `08-ANIME-ENGLISH`: learning JSON/SRT timeline overlay backend, data, config and tests
+- `09-TERMINAL-HOTKEYS`: terminal helpers and the custom Phone settings and backend
+- `10-Y-EDITOR`: modified Swappy source, selector backend and build integration
 
 No feature source is duplicated in the CLI design folder.

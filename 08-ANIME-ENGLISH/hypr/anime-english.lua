@@ -1,6 +1,6 @@
 -- Anime English overlay toggle.
--- One Alt+E press toggles Show/Hide.
+-- One Ctrl+Alt+E press toggles Show/Hide.
 hl.bind(
-    "ALT + E",
+    "CTRL + ALT + E",
     hl.dsp.global("caelestia:animeEnglish")
 )

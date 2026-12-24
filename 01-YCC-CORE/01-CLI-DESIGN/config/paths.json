@@ -1,15 +1,15 @@
 {
   "projects": {
     "terminal_hotkeys": "03-HOTKEY-TO-TEXT",
-    "battery_control": "06-BATTERY-CONTROL",
+    "battery_control": "05-BATTERY-CONTROL",
     "system_doctor": "01-YCC-CORE/05-SYSTEM-DOCTOR",
     "dns_network_control": "01-YCC-CORE/05-SYSTEM-DOCTOR/06-DNS-NETWORK-CONTROL",
-    "calculator": "08-CALCULATOR",
+    "calculator": "06-CALCULATOR",
     "yesko_runtime": "01-YCC-CORE/04-YESKO-RUNTIME"
   },
   "tools": {
     "hotkey_module": "03-HOTKEY-TO-TEXT/lib/yesko/hotkey.py",
-    "battery": "06-BATTERY-CONTROL/bin/bat",
+    "battery": "05-BATTERY-CONTROL/bin/bat",
     "system_doctor": "01-YCC-CORE/05-SYSTEM-DOCTOR/bin/doc",
     "dns": "01-YCC-CORE/05-SYSTEM-DOCTOR/06-DNS-NETWORK-CONTROL/bin/dnsctl"
   },

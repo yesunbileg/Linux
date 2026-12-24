@@ -33,7 +33,7 @@ class InstallTests(unittest.TestCase):
             self.mock(self.repo / relative, "exit 0")
         self.mock(self.repo / "04-TOUCHPAD-GESTURES/scripts/build-four-finger-ocr",
                   'case "$1" in --output) printf new-gesture > "$2"; chmod 755 "$2";; --verify-live) echo verified >> "$YCC_TEST_LOG";; *) exit 64;; esac')
-        self.mock(self.repo / "14-Y-EDITOR/scripts/build-y-editor",
+        self.mock(self.repo / "10-Y-EDITOR/scripts/build-y-editor",
                   'mkdir -p "$HOME/.local/bin"; printf new-editor > "$HOME/.local/bin/y-editor"')
         for rel in (
             "01-YCC-CORE/01-CLI-DESIGN/bin/yesko",
@@ -48,12 +48,12 @@ class InstallTests(unittest.TestCase):
             "03-HOTKEY-TO-TEXT/config/runtime/snippets/file", "03-HOTKEY-TO-TEXT/hypr/text-hotkeys.lua",
             "04-TOUCHPAD-GESTURES/bin/four-finger-ocr",
             "04-TOUCHPAD-GESTURES/systemd/yesko-four-finger-ocr.service",
-            "06-BATTERY-CONTROL/bin/bat", "09-MACRO-RECORDER/bin/yesko-macro",
-            "09-MACRO-RECORDER/hypr/action-macros.lua",
-            "11-ANIME-ENGLISH/bin/anime-learning-file-picker",
-            "13-TERMINA-HOTKEYS/bin/yesko-auto-copy-shell",
-            "13-TERMINA-HOTKEYS/bin/phone",
-            "14-Y-EDITOR/bin/swappy", "14-Y-EDITOR/bin/y-editor-control",
+            "05-BATTERY-CONTROL/bin/bat", "07-MACRO-RECORDER/bin/yesko-macro",
+            "07-MACRO-RECORDER/hypr/action-macros.lua",
+            "08-ANIME-ENGLISH/bin/anime-learning-file-picker",
+            "09-TERMINAL-HOTKEYS/bin/yesko-auto-copy-shell",
+            "09-TERMINAL-HOTKEYS/bin/phone",
+            "10-Y-EDITOR/bin/swappy", "10-Y-EDITOR/bin/y-editor-control",
         ):
             self.mock(self.repo / rel, "exit 0")
         self.config = self.home / ".config/caelestia/hypr-user.lua"
@@ -85,7 +85,7 @@ class InstallTests(unittest.TestCase):
         unknown = self.home / ".local/bin/tpg"
         unknown.write_text("user-owned\n")
         retired_phone = self.home / ".local/bin/phone1"
-        former_target = self.repo / "13-TERMINA-HOTKEYS/bin/phone1"
+        former_target = self.repo / "09-TERMINAL-HOTKEYS/bin/phone1"
         retired_phone.symlink_to(former_target)
         self.mock(self.bin / "systemctl", 'echo "$*" >> "$YCC_TEST_LOG"; exit 0')
         result = self.run_install()
@@ -110,7 +110,7 @@ class InstallTests(unittest.TestCase):
                          self.repo / "01-YCC-CORE/01-CLI-DESIGN/bin/yesko")
         self.assertEqual(unknown.read_text(), "custom tap\n")
         self.assertEqual(Path(os.readlink(self.home / ".local/bin/phone")),
-                         self.repo / "13-TERMINA-HOTKEYS/bin/phone")
+                         self.repo / "09-TERMINAL-HOTKEYS/bin/phone")
         self.assertEqual(os.readlink(unrelated), "/unrelated/custom")
         self.assertIn("dofile", self.config.read_text())
 

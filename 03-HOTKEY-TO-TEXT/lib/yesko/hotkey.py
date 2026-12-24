@@ -364,25 +364,6 @@ class Backend:
         except OSError as error:
             raise HotkeyError(f"Could not run {args[0]}: {error}") from error
 
-    def _live_binds(self) -> list[dict[str, object]]:
-        """Read bindings across current and legacy hyprctl JSON flag orders."""
-        errors: list[str] = []
-        for command in (("hyprctl", "-j", "binds"), ("hyprctl", "binds", "-j")):
-            result = self._run(*command)
-            if result.returncode:
-                errors.append(result.stdout.strip())
-                continue
-            try:
-                parsed = json.loads(result.stdout)
-            except json.JSONDecodeError:
-                errors.append("invalid JSON")
-                continue
-            if isinstance(parsed, list) and all(isinstance(item, dict) for item in parsed):
-                return parsed
-            errors.append("unexpected bind data")
-        detail = next((error for error in errors if error), "unknown error")
-        raise HotkeyError(f"Could not inspect Hyprland binds: {detail}")
-
     @staticmethod
     def _snapshot(paths: set[Path]) -> dict[Path, bytes | None]:
         return {path: path.read_bytes() if path.exists() else None for path in paths}

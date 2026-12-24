@@ -17,7 +17,7 @@ source, GitHub нь backup + version history.
 - Repo source нь canonical. `~/.config`/`~/.local` бол зөвхөн generated/reapplied
   runtime layer, source copy биш. Folder rename хийхдээ registry, manifest,
   docs, tests, installer бүх reference-ийг нэг өөрчлөлтөөр шинэчилнэ.
-- Macro logic зөвхөн `09-MACRO-RECORDER/` дотор байна. Root `OTHER` folder байхгүй; `Others` бол
+- Macro logic зөвхөн `07-MACRO-RECORDER/` дотор байна. Root `OTHER` folder байхгүй; `Others` бол
   зөвхөн GUI tab.
 
 ## Architecture ба UI
@@ -40,17 +40,17 @@ source, GitHub нь backup + version history.
   ашиглана. Swipe ownership Caelestia/Hyprland-д үлдэнэ: 3-up last-special,
   3-down default. `04-TOUCHPAD-GESTURES` зөвхөн stationary 4-finger tap;
   ажиллуулах shortcut-ийг хэрэглэгч GUI-ээс record хийгээд atomic хадгална.
-- `11-ANIME-ENGLISH`: `.learning.json`/`.json` source нь translation + study гэсэн
+- `08-ANIME-ENGLISH`: `.learning.json`/`.json` source нь translation + study гэсэн
   хоёр popup-ыг ашиглана; plain `.srt` source нь subtitle text-ээ translation-style
-  ганц popup дээр харуулна. On/Off, Alt+E overlay toggle, pause-with-overlay нь
+  ганц popup дээр харуулна. On/Off, Ctrl+Alt+E overlay toggle, pause-with-overlay нь
   source type-оос үл хамааран ижил үйлчилнэ.
 - `02-SCREEN-TO-TEXT`: зөвхөн silent one-off `Super+Shift+T → slurp → grim →
   padding → 1.5x → Tesseract eng+mon → normalize → wl-copy → copied
   notification`; saved area болон `Super+R` байхгүй.
-- `14-Y-EDITOR` нь modified Swappy source, build, selector backend-ийг бүхэлд
+- `10-Y-EDITOR` нь modified Swappy source, build, selector backend-ийг бүхэлд
   нь эзэмшинэ. Runtime `y-editor` binary generated; `swappy` launcher нь GUI
   toggle-ийн atomic state-аар Y Editor эсвэл system Swappy-г сонгоно.
-- `09-MACRO-RECORDER` owns AI-authored `combos/0.py` through `9.py`.
+- `07-MACRO-RECORDER` owns AI-authored `combos/0.py` through `9.py`.
   Alt+Caps+number runs code on demand; Alt+number pastes clipboard history.
   Top-row/keypad numbers are equivalent independently of Num Lock. No input
   recorder or UI code editor. Status must not execute combo code. Old recording

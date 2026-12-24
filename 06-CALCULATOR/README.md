@@ -1,4 +1,4 @@
-# 08-CALCULATOR — YESKO Windows Calculator
+# 06-CALCULATOR — YESKO Windows Calculator
 
 This folder owns the native Qt 6/QML Standard Calculator that opens from
 `Super` plus the keyboard's dedicated `KEY_CALC` / `XF86Calculator` button. It is the calculator

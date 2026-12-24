@@ -3,7 +3,7 @@ set -euo pipefail
 
 cli_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd -P)"
 repo_root="$(cd "$cli_root/../.." && pwd -P)"
-phone_bin="$repo_root/13-TERMINA-HOTKEYS/bin"
+phone_bin="$repo_root/09-TERMINAL-HOTKEYS/bin"
 test_home="$(mktemp -d)"
 trap 'rm -rf -- "$test_home"' EXIT
 bin="$test_home/.local/bin"

@@ -24,7 +24,7 @@ Updated: 2026-10-29
 
 ## Implemented
 
-- Native CMake/Ninja Qt 6 project owned by `08-CALCULATOR/`.
+- Native CMake/Ninja Qt 6 project owned by `06-CALCULATOR/`.
 - Native C++ engine using GMP rational arithmetic and MPFR square-root conversion.
 - Immediate Standard-mode evaluation, repeated equals, editing, unary operations,
   percentage, errors, and memory operations.

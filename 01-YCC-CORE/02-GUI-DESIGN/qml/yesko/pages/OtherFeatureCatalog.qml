@@ -15,7 +15,7 @@ QtObject {
             icon: "calculate",
             title: "Calculator",
             summary: "Super+Calculator opens the native Standard Calculator",
-            folder: "08-CALCULATOR",
+            folder: "06-CALCULATOR",
             details: "This feature is documented here for visibility. Press Super plus the dedicated keyboard Calculator key to open it; the key alone opens YCC. This card has no GUI launch button or execution control."
         },
         {
@@ -39,7 +39,7 @@ QtObject {
             icon: "edit_square",
             title: "Y Editor",
             summary: "Choose the YESKO screenshot editor or standard Swappy",
-            folder: "14-Y-EDITOR",
+            folder: "10-Y-EDITOR",
             details: "When enabled, programs that open swappy are routed to the locally modified Y Editor. When disabled, the system /usr/bin/swappy opens instead. Existing screenshot hotkeys do not change."
         },
         {
@@ -47,7 +47,7 @@ QtObject {
             icon: "battery_charging_full",
             title: "Power",
             summary: "Choose the battery charging policy",
-            folder: "06-BATTERY-CONTROL",
+            folder: "05-BATTERY-CONTROL",
             details: "Choose Safe 80%, Full 100%, or Auto 100 to 80. The selected charging policy is applied through the battery backend."
         },
         {

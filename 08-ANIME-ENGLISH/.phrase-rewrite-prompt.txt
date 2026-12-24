@@ -1,6 +1,6 @@
 You are editing ONE data file only:
 
-11-ANIME-ENGLISH/data/Chainsaw.Man.S01E10.learning.json
+08-ANIME-ENGLISH/data/Chainsaw.Man.S01E10.learning.json
 
 GOAL
 Rewrite the learning data for the entire episode so the study popup
