@@ -1,0 +1,49 @@
+#!/usr/bin/env bash
+set -Eeuo pipefail
+umask 077
+
+tmp_dir="$(mktemp -d "${XDG_RUNTIME_DIR:-/tmp}/satty-capture.XXXXXX")"
+img="$tmp_dir/capture.png"
+cleanup() { rm -rf -- "$tmp_dir"; }
+trap cleanup EXIT
+
+qs -c caelestia ipc call picker openFreezeOcr "$img" >/dev/null 2>&1 || exit 1
+
+python3 - "$img" <<'PY' || exit 0
+import json, subprocess, sys, time
+from pathlib import Path
+
+target = Path(sys.argv[1])
+def picker_open() -> bool:
+    try:
+        out = subprocess.check_output(["hyprctl", "layers", "-j"], text=True, timeout=3)
+        data = json.loads(out)
+        for mon in data.values():
+            for level in mon.get("levels", {}).values():
+                for layer in level:
+                    if "area-picker" in str(layer.get("namespace", "")) or "caelestia-picker" in str(layer.get("namespace", "")):
+                        return True
+    except Exception:
+        pass
+    return False
+
+deadline = time.monotonic() + 60.0
+seen_open = False
+while time.monotonic() < deadline:
+    if target.is_file() and target.stat().st_size > 0:
+        sys.exit(0)
+    is_open = picker_open()
+    if is_open:
+        seen_open = True
+    elif seen_open:
+        time.sleep(0.15)
+        sys.exit(0 if (target.is_file() and target.stat().st_size > 0) else 1)
+    time.sleep(0.05)
+sys.exit(1)
+PY
+
+[[ -s "$img" ]] || exit 0
+
+mkdir -p "$HOME/Pictures/Screenshots"
+out_file="$HOME/Pictures/Screenshots/satty-$(date +%Y%m%d-%H%M%S).png"
+satty -f "$img" --copy-command wl-copy --output-filename "$out_file"
