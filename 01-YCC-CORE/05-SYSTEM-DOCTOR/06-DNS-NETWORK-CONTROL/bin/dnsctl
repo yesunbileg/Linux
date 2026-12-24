@@ -114,7 +114,7 @@ check_dot_endpoint() {
   local server_name="$3"
   local output
 
-  if output="$(timeout 8 openssl s_client -connect "${address}:853" -servername "$server_name" -brief </dev/null 2>&1)" && \
+  if output="$(timeout 8 openssl s_client -connect "${address}:853" -servername "$server_name" -verify_hostname "$server_name" -verify_return_error -brief </dev/null 2>&1)" && \
     grep -Fq 'Verification: OK' <<<"$output"; then
     printf 'PASS: %s DoT TLS verified\n' "$label"
     return
@@ -143,6 +143,14 @@ check_readiness() {
   fi
 
   check_dot_endpoint 'NextDNS' '45.90.28.0' '2d4d39.dns1.nextdns.io' || result=1
+  # An endpoint TLS handshake alone does not prove that the active system
+  # resolver can answer DNS queries. This is an explicit, bounded probe.
+  if timeout 8 resolvectl --cache=no --protocol=dns --type=A query example.com >/dev/null 2>&1; then
+    printf 'PASS: system resolver answered an uncached DNS query\n'
+  else
+    printf 'FAIL: system resolver could not answer an uncached DNS query\n' >&2
+    result=1
+  fi
   if [[ "$result" -eq 0 ]]; then
     printf '%s\n' 'PASS: private NextDNS is reachable.'
   fi
@@ -331,7 +339,7 @@ Usage: dnsctl [status|on|off|check|rollback|fallback-on|fallback-off|fallback-pr
   status       Show systemd-resolved and current private NextDNS policy state.
   on           Enable the managed DoT policy. Uses graphical authentication and records rollback state.
   off          Remove the managed drop-in. Uses graphical authentication and records rollback state.
-  check        Read-only TLS readiness check for private NextDNS on port 853.
+  check        Read-only hostname-verified TLS and uncached system DNS query.
   rollback     Restore the state from the last dnsctl on/off action. Uses graphical authentication.
   fallback-on  Enable the dedicated one-shot automatic fallback timer. Uses graphical authentication.
   fallback-off Disable the fallback timer. Uses graphical authentication.

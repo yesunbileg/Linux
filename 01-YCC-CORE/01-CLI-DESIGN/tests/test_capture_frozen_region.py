@@ -1,4 +1,6 @@
 import json
+import importlib.machinery
+import importlib.util
 import os
 import signal
 from pathlib import Path
@@ -35,7 +37,10 @@ def layers():
     return {"DP-1": {"levels": {"2": ([{"namespace": "caelestia-area-picker"}] if visible else [])}}}
 if name == "hyprctl":
     if args[:2] == ["monitors", "-j"]:
-        print(json.dumps([{"name": "DP-1", "scale": 1.5}]))
+        print(json.dumps([{"id": 0, "name": "DP-1", "scale": 1.5, "activeWorkspace": {"address":"1"}}]))
+    elif args[:2] == ["clients", "-j"]:
+        event("geometry-snapshot")
+        print(json.dumps([{"mapped": True, "monitor": 0, "workspace": {"address":"1"}, "at":[12,24], "size":[640,480]}]))
     else:
         print(json.dumps(layers()))
 elif name == "grim":
@@ -57,6 +62,7 @@ elif name == "qs":
     if args[-2] == "openFrozenFrameClip":
         event("picker-snapshot", (directory / "DP-1.png").read_bytes().decode("ascii"),
               oct(directory.stat().st_mode & 0o777))
+        event("picker-geometry", json.loads((directory / "windows.json").read_text()))
     raise SystemExit(7 if os.environ.get("TEST_IPC_FAIL") == "1" else 0)
 ''')
         fake.chmod(0o755)
@@ -86,7 +92,9 @@ elif name == "qs":
         self.assertEqual(result.returncode, 0, result.stderr)
         events = self.events()
         tags = [event[0] for event in events]
+        self.assertLess(tags.index("geometry-snapshot"), tags.index("grim"))
         self.assertLess(tags.index("grim"), tags.index("backdrop-start"))
+        self.assertIn(["picker-geometry", {"DP-1": [{"at": [12,24], "size": [640,480]}]}], events)
         self.assertLess(tags.index("backdrop-start"), tags.index("picker-ipc"))
         self.assertEqual(tags[-1], "backdrop-stop")
         picker = next(event for event in events if event[0] == "picker-ipc")
@@ -132,6 +140,30 @@ elif name == "qs":
         self.assertIn("backdrop-stop", tags)
         self.assertNotIn("clipboard-write", tags)
 
+
+
+class WindowGeometryTests(unittest.TestCase):
+    def test_address_visibility_and_priority(self):
+        loader = importlib.machinery.SourceFileLoader("capture_frozen", str(SCRIPT))
+        spec = importlib.util.spec_from_loader(loader.name, loader)
+        capture = importlib.util.module_from_spec(spec)
+        loader.exec_module(capture)
+        mons = [{"id":0,"name":"A","activeWorkspace":{"address":"2"},"specialWorkspace":{"address":"special:chatgpt"}},
+                {"id":1,"name":"B","activeWorkspace":{"address":"name:work"}}]
+        def win(ws, xy, **kw):
+            return {"mapped":True,"hidden":False,"monitor":0,"workspace":{"address":ws},"at":xy,"size":[100,80]} | kw
+        clients = [
+            win("2",[0,0]), win("special:chatgpt",[1,1]),
+            win("special:chatgpt",[2,2],floating=True),
+            win("2",[3,3],pinned=True),
+            win("special:chatgpt",[4,4],hidden=True),
+            win("special:chatgpt",[5,5],mapped=False),
+            win("name:work",[6,6],monitor=1),
+            win("special:chatgpt",[7,7],size=[0,5]),
+        ]
+        got = capture.window_rects(mons, clients)
+        self.assertEqual(got, {"A":[{"at":[3,3],"size":[100,80]},{"at":[2,2],"size":[100,80]},{"at":[1,1],"size":[100,80]}],
+                               "B":[{"at":[6,6],"size":[100,80]}]})
 
 if __name__ == "__main__":
     unittest.main()

@@ -51,7 +51,6 @@ def _status_human_summary(payload: Mapping[str, Any]) -> str:
             "hotkeys": "Text shortcuts could not be checked.",
             "macros": "Action macros could not be checked.",
             "phone": "Phone launcher availability could not be checked.",
-            "insomnia": "Insomnia awake-session status could not be checked.",
             "touchpad": "Touchpad settings could not be checked.",
             "battery": "Battery status could not be read.",
             "network": "Network and security status could not be checked.",
@@ -68,16 +67,16 @@ def _status_human_summary(payload: Mapping[str, Any]) -> str:
     if module == "phone":
         tools = payload.get("tools", {}) if isinstance(payload.get("tools"), dict) else {}
         return f"{sum(bool(value) for value in tools.values())} of 3 phone tools available."
-    if module == "insomnia":
-        if payload.get("active") is True:
-            return f"Awake session · {int(payload.get('remaining_seconds', 0))} seconds left."
-        return "No awake session is running."
     if module == "touchpad":
         tap = payload.get("four_finger_tap", {}) if isinstance(payload.get("four_finger_tap"), dict) else {}
         shortcut = str(tap.get("shortcut", ""))
         return f"Input settings ready · four-finger tap: {shortcut}." if shortcut else "Caelestia/Hyprland input settings are ready."
     if module == "battery":
         capacity = payload.get("capacity")
+        if payload.get("charging_above_limit"):
+            return f"Battery is charging at {capacity}% above the {payload['end_threshold']}% limit."
+        if payload.get("custom_policy_inactive"):
+            return "Custom charge limit is inactive in firmware."
         mode = "Safe 80%" if payload.get("end_threshold") == 80 else "Full 100%" if payload.get("end_threshold") == 100 else "Battery mode ready"
         return f"Battery {capacity}% · {mode}." if isinstance(capacity, int) else f"{mode}."
     if module == "network":
@@ -118,9 +117,6 @@ def _action_human_summary(payload: Mapping[str, Any]) -> str:
             ("macros", "configure"): "Macro shortcut saved.",
             ("macros", "delete"): "Macro deleted.",
             ("macros", "play"): "Macro playback started.",
-            ("insomnia", "start"): "Timed awake session started.",
-            ("insomnia", "extend"): "Awake session extended.",
-            ("insomnia", "end"): "Awake session ended.",
             ("tools", "screen_to_text"): "Screen to Text capture started.",
             ("updates", "backup"): "Safety backup created.",
             ("updates", "rollback"): "Selected backup restored.",
@@ -273,6 +269,11 @@ def touchpad_status() -> dict[str, Any]:
         payload["state"] = "error"
         payload["health"] = "fail"
         payload["error"] = shortcut_result.output or "Four-finger tap shortcut could not be read."
+    runtime = run_command([_command("four_finger_runtime"), "--verify-live"], timeout=5)
+    payload["four_finger_tap"]["runtime_matches"] = runtime.ok
+    if not runtime.ok:
+        payload.update(ok=False, state="error", health="fail")
+        payload["error"] = runtime.output or "Four-finger runtime verification failed."
     if custom_layer_present:
         payload["error"] = "A removed YCC touchpad layer is still referenced by Hyprland gestures."
     return payload
@@ -346,20 +347,37 @@ def battery_status() -> dict[str, Any]:
     match = re.search(r"battery:\s*([0-9?]+)%?,\s*(.+)", payload["output"], re.I)
     thresholds = re.search(r"thresholds:\s*start\s*(\d+)%?,\s*stop\s*(\d+)%?", payload["output"], re.I)
     capacity = int(match.group(1)) if match and match.group(1).isdigit() else None
+    charging_state = match.group(2) if match else "unknown"
     start_threshold = int(thresholds.group(1)) if thresholds else None
     end_threshold = int(thresholds.group(2)) if thresholds else None
+    current = re.search(r"^battery current: (-?\d+) uA$", payload["output"], re.M)
+    current_ua = int(current.group(1)) if current else None
+    firmware_mode = re.search(r"^firmware charging mode: (.+)$", payload["output"], re.M)
+    custom_policy_inactive = bool(firmware_mode and firmware_mode.group(1) != "Custom")
     normalized_output = payload["output"].lower()
-    full_mode = "100 mode: on" in normalized_output
-    auto_mode = "armed" in normalized_output
+    full_mode = not custom_policy_inactive and "100 mode: on" in normalized_output
+    auto_mode = not custom_policy_inactive and "armed" in normalized_output
     mode = "auto" if auto_mode else "full" if full_mode else "safe" if end_threshold is not None and end_threshold <= 85 else "unknown"
+    charging_above_limit = (
+        capacity is not None and end_threshold is not None
+        and capacity > end_threshold and charging_state.casefold() == "charging"
+        # The Dell controller can briefly report Charging at its 1 mA idle reading.
+        and (current_ua is None or current_ua > 1_000)
+    )
+    if custom_policy_inactive or charging_above_limit:
+        mode = "unknown"
+        payload.update(state="warning", health="warn")
     payload.update(
         capacity=capacity,
-        charging_state=match.group(2) if match else "unknown",
+        charging_state=charging_state,
+        current_ua=current_ua,
         start_threshold=start_threshold,
         end_threshold=end_threshold,
         full_mode=full_mode,
         auto_mode=auto_mode,
         mode=mode,
+        custom_policy_inactive=custom_policy_inactive,
+        charging_above_limit=charging_above_limit,
         protection_active=mode == "safe",
     )
     return payload
@@ -600,7 +618,6 @@ def tools_status() -> dict[str, Any]:
         y_editor = {}
     tools = {"doctor": Path(_command("doctor")).exists()}
     tools.update(
-        syncthing=shutil.which("syncthing") is not None,
         screen_to_text=Path(screen_to_text_command).is_file() and os.access(screen_to_text_command, os.X_OK),
         screen_to_text_languages=installed_ocr_languages,
         y_editor=y_editor.get("available") is True,
@@ -629,7 +646,7 @@ def _diagnostic_module(label: str) -> str | None:
         "power": ("power", "battery", "charge", "charging"),
         "network": ("network", "dns", "resolver", "internet"),
         "maintenance": ("maintenance", "update", "updates", "overlay", "integration", "caelestia", "quickshell", "backup", "rollback"),
-        "tools": ("tools", "tool", "syncthing", "codex", "claude", "gemini"),
+        "tools": ("tools", "tool", "codex", "claude", "gemini"),
         "core": ("core", "overall", "system", "yesko"),
     }
     for module, terms in groups.items():
@@ -734,23 +751,6 @@ def phone_status() -> dict[str, Any]:
     if not isinstance(payload, dict) or payload.get("ok") is not True or not isinstance(payload.get("tools"), dict):
         raise ControlError("phone controller returned an invalid response")
     payload.setdefault("updated_at", utc_now())
-    return payload
-
-
-def insomnia_status() -> dict[str, Any]:
-    result = run_command([_command("insomnia_control"), "status"], timeout=8)
-    try:
-        payload = json.loads(result.stdout)
-    except json.JSONDecodeError:
-        return command_payload(result, module="insomnia", action="status")
-    if not isinstance(payload, dict) or payload.get("module") != "insomnia":
-        return command_payload(result, module="insomnia", action="status")
-    payload.setdefault("updated_at", utc_now())
-    if payload.get("ok") is True and isinstance(payload.get("active"), bool):
-        payload["health"] = "warn" if payload.get("deadline_elapsed") or payload.get("restoration_pending") else "pass"
-        payload["enabled"] = payload["active"]
-    else:
-        payload["health"] = "fail"
     return payload
 
 
@@ -1046,13 +1046,6 @@ def _tools_action(name: str, params: Mapping[str, str]) -> dict[str, Any]:
     module = "tools"
     if name == "frame_list":
         return frame_list(params.get("source", ""))
-    elif name == "syncthing":
-        service = run_command(["systemctl", "--user", "start", "syncthing.service"], timeout=15)
-        if not service.ok:
-            return command_payload(service, module=module, action=name)
-        subprocess.Popen(["xdg-open", "http://127.0.0.1:8384"], stdin=subprocess.DEVNULL,
-                         stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
-        return {"ok": True, "module": module, "action": name, "state": "success", "output": "Syncthing Web UI opened", "updated_at": utc_now()}
     elif name == "screen_to_text":
         command_path = _command("screen_to_text")
         if not os.access(command_path, os.X_OK):
@@ -1115,29 +1108,6 @@ def _phone_action(name: str, params: Mapping[str, str], input_text: str | None =
     return normalized
 
 
-def _insomnia_action(name: str, params: Mapping[str, str]) -> dict[str, Any]:
-    if name not in {"start", "extend", "end", "recover"}:
-        raise ControlError(f"unsupported action: insomnia/{name}")
-    command = [_command("insomnia_control"), name]
-    if name in {"start", "extend"}:
-        raw_seconds = str(params.get("seconds", ""))
-        if not re.fullmatch(r"[0-9]{1,7}", raw_seconds):
-            raise ControlError("session seconds must be an integer from 60 to 604800")
-        seconds = int(raw_seconds)
-        if seconds < 60 or seconds > 604800:
-            raise ControlError("session seconds must be from 60 to 604800")
-        command.extend(("--seconds", str(seconds)))
-    result = run_command(command, timeout=12)
-    try:
-        payload = json.loads(result.stdout)
-    except json.JSONDecodeError:
-        return command_payload(result, module="insomnia", action=name)
-    if not isinstance(payload, dict) or payload.get("module") != "insomnia":
-        return command_payload(result, module="insomnia", action=name)
-    payload.setdefault("updated_at", utc_now())
-    return payload
-
-
 def _action_raw(module: str, name: str, params: Mapping[str, str], *, auth_stdin: bool = False,
                 input_text: str | None = None) -> dict[str, Any]:
     if (module, name) in PRIVILEGED_ACTIONS:
@@ -1153,7 +1123,6 @@ def _action_raw(module: str, name: str, params: Mapping[str, str], *, auth_stdin
         "hotkeys": _hotkeys_action,
         "anime": _anime_action,
         "macros": _macro_action,
-        "insomnia": _insomnia_action,
         "touchpad": _touchpad_action,
         "tools": _tools_action,
     }

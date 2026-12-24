@@ -149,7 +149,7 @@ with tempfile.TemporaryDirectory(prefix="yesko-ipc-lua.") as directory:
     assert result.returncode == 0, result.stdout
     assert server.requests == [
         "/activewindow",
-        '/dispatch hl.dsp.send_shortcut({ mods = "CTRL SHIFT", key = "C" })',
+        '/dispatch hl.dsp.send_shortcut({ mods = "CTRL SHIFT", key = "code:54" })',
     ]
 
 with tempfile.TemporaryDirectory(prefix="yesko-ipc-plain.") as directory:
@@ -173,7 +173,7 @@ with tempfile.TemporaryDirectory(prefix="yesko-ipc-dispatch-timeout.") as direct
     assert result.returncode == 0, result.stdout
     assert server.requests == [
         "/activewindow",
-        '/dispatch hl.dsp.send_shortcut({ mods = "CTRL SHIFT", key = "V" })',
+        '/dispatch hl.dsp.send_shortcut({ mods = "CTRL SHIFT", key = "code:55" })',
     ]
 
 with tempfile.TemporaryDirectory(prefix="yesko-ipc-retry.") as directory:
@@ -190,8 +190,21 @@ with tempfile.TemporaryDirectory(prefix="yesko-ipc-retry.") as directory:
     assert server.requests == [
         "/activewindow",
         "/activewindow",
-        '/dispatch hl.dsp.send_shortcut({ mods = "CTRL SHIFT", key = "V" })',
+        '/dispatch hl.dsp.send_shortcut({ mods = "CTRL SHIFT", key = "code:55" })',
     ]
     assert elapsed < 1.0
+
+with tempfile.TemporaryDirectory(prefix="yesko-ipc-target.") as directory:
+    runtime = Path(directory)
+    socket_path = runtime / "hypr/current/.socket.sock"
+    with MockHyprland(socket_path, ["Window abcd -> fixture\n\tclass: kitty\n", "ok"]) as server:
+        result = run_client(runtime, "action", "paste", extra_env={
+            "YESKO_HOTKEY_TARGET": "0xabcd",
+        })
+    assert result.returncode == 0, result.stdout
+    assert server.requests == [
+        "/activewindow",
+        '/dispatch hl.dsp.send_shortcut({ mods = "CTRL SHIFT", key = "code:55", window = "address:0xabcd" })',
+    ]
 
 print("PASS: native Hyprland IPC retries only before dispatch and never double-sends")

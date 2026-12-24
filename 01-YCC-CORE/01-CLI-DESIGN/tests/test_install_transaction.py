@@ -31,6 +31,8 @@ class InstallTests(unittest.TestCase):
                          "04-TOUCHPAD-GESTURES/scripts/build-four-finger-ocr",
                          "01-YCC-CORE/04-YESKO-RUNTIME/bin/capture-hyprland-session"):
             self.mock(self.repo / relative, "exit 0")
+        self.mock(self.repo / "04-TOUCHPAD-GESTURES/scripts/build-four-finger-ocr",
+                  'case "$1" in --output) printf new-gesture > "$2"; chmod 755 "$2";; --verify-live) echo verified >> "$YCC_TEST_LOG";; *) exit 64;; esac')
         self.mock(self.repo / "14-Y-EDITOR/scripts/build-y-editor",
                   'mkdir -p "$HOME/.local/bin"; printf new-editor > "$HOME/.local/bin/y-editor"')
         for rel in (
@@ -52,7 +54,6 @@ class InstallTests(unittest.TestCase):
             "13-TERMINA-HOTKEYS/bin/yesko-auto-copy-shell",
             "13-TERMINA-HOTKEYS/bin/phone",
             "14-Y-EDITOR/bin/swappy", "14-Y-EDITOR/bin/y-editor-control",
-            "15-INSOMNIA/bin/insomniactl",
         ):
             self.mock(self.repo / rel, "exit 0")
         self.config = self.home / ".config/caelestia/hypr-user.lua"
@@ -112,6 +113,26 @@ class InstallTests(unittest.TestCase):
                          self.repo / "13-TERMINA-HOTKEYS/bin/phone")
         self.assertEqual(os.readlink(unrelated), "/unrelated/custom")
         self.assertIn("dofile", self.config.read_text())
+
+    def test_active_gesture_service_is_restarted_and_verified(self):
+        self.mock(self.bin / "systemctl", 'echo "$*" >> "$YCC_TEST_LOG"; exit 0')
+        result = self.run_install()
+        self.assertEqual(result.returncode, 0, (result.stdout, result.stderr))
+        log = Path(self.env["YCC_TEST_LOG"]).read_text()
+        self.assertIn("--user restart yesko-four-finger-ocr.service", log)
+        self.assertIn("verified", log)
+        self.assertEqual((self.repo / "04-TOUCHPAD-GESTURES/bin/four-finger-ocr").read_text(), "new-gesture")
+
+    def test_live_verification_failure_restores_binary_and_restarts_previous_service(self):
+        binary = self.repo / "04-TOUCHPAD-GESTURES/bin/four-finger-ocr"
+        original = binary.read_bytes()
+        self.mock(self.bin / "systemctl", 'echo "$*" >> "$YCC_TEST_LOG"; exit 0')
+        self.mock(self.repo / "04-TOUCHPAD-GESTURES/scripts/build-four-finger-ocr",
+                  'case "$1" in --output) printf new-gesture > "$2"; chmod 755 "$2";; --verify-live) exit 23;; esac')
+        result = self.run_install()
+        self.assertEqual(result.returncode, 23, (result.stdout, result.stderr))
+        self.assertEqual(binary.read_bytes(), original)
+        self.assertEqual(Path(self.env["YCC_TEST_LOG"]).read_text().count("--user restart yesko-four-finger-ocr.service"), 2)
 
     def test_late_session_failure_undoes_new_unit_and_restores_owned_legacy_unit(self):
         unit_dir = self.home / ".config/systemd/user"

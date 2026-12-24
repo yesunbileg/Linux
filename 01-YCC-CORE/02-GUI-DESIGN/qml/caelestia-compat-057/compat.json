@@ -1,0 +1,105 @@
+{
+  "upstream": "https://github.com/caelestia-dots/shell/commit/40bb89f2fd489929ecfbdbcb31abcda6295ead14",
+  "base_package": "2.5.0-1",
+  "files": {
+    "modules/IdleMonitors.qml": {
+      "accepted_sha256": [
+        "6a80dc23e6e4faf9924d445a609060b141ea07fbb237a365ae763763413b52af",
+        "b5ffbddd64ee178df41065e8154dd7727fb2e33d2e16d9dd47b0508456030151"
+      ],
+      "output_sha256": "b5ffbddd64ee178df41065e8154dd7727fb2e33d2e16d9dd47b0508456030151"
+    },
+    "modules/areapicker/AreaPicker.qml": {
+      "accepted_sha256": [
+        "149dcc4647623b9a3c91cd74f73624da71dfde42fe24bb2337f513b51c2c2ffd",
+        "ca086c67278d3675ac8150785ecadd1a7771f8260880386fcef5a2eb73c63648"
+      ],
+      "output_sha256": "149dcc4647623b9a3c91cd74f73624da71dfde42fe24bb2337f513b51c2c2ffd"
+    },
+    "modules/areapicker/Picker.qml": {
+      "accepted_sha256": [
+        "449bfda1144be998784d0b9d265be6a740d89c0cb1d5e15c6ead4cc6013902b4",
+        "59af6c9fc1b357a47c33e17665c71c11b0a44e8e137f4eeeb82e2d6b680bce17",
+        "8046726beed0acb571d6377c434c9d788866bcb722fc3575f719ef66392a3b1b"
+      ],
+      "output_sha256": "449bfda1144be998784d0b9d265be6a740d89c0cb1d5e15c6ead4cc6013902b4"
+    },
+    "modules/bar/Bar.qml": {
+      "accepted_sha256": [
+        "54679f1e5aa5c6a51ffbeffdd9fc21bfc7c06c6346b5926cbf8b213b23e770a5",
+        "7223977acf4279d694414843885d07a1ca49d7ae00793a94e6b96c3de0024a15"
+      ],
+      "output_sha256": "54679f1e5aa5c6a51ffbeffdd9fc21bfc7c06c6346b5926cbf8b213b23e770a5"
+    },
+    "modules/bar/components/workspaces/GapMarkers.qml": {
+      "accepted_sha256": [
+        "162c380f7087417c0aea3a6936edb512d7140e8ff1184bee9061ec9dff2b7132",
+        "7bc61bf3708dbf0f049087dc15b71811fb18cd1f2b9ae0bc7193659aef9ed6e2"
+      ],
+      "output_sha256": "162c380f7087417c0aea3a6936edb512d7140e8ff1184bee9061ec9dff2b7132"
+    },
+    "modules/bar/components/workspaces/SpecialWorkspaces.qml": {
+      "accepted_sha256": [
+        "16b08befa5cc52885fb59466f159295a6fb5439f13e7a558b1e74b9d85f6e175",
+        "4364b79095678a3fe5388150b94b54667f85419bcdbd3ebbfbe4036f4436a086"
+      ],
+      "output_sha256": "4364b79095678a3fe5388150b94b54667f85419bcdbd3ebbfbe4036f4436a086"
+    },
+    "modules/bar/components/workspaces/Workspace.qml": {
+      "accepted_sha256": [
+        "0b4b95da71e69d3c3e5f2646b119894a510561af26d6a4cd71316dba32aec699",
+        "ef040ff72929a13791ccb484dfb39f19a4818c3fb9197ba8ea36d951bd3f9e50"
+      ],
+      "output_sha256": "0b4b95da71e69d3c3e5f2646b119894a510561af26d6a4cd71316dba32aec699"
+    },
+    "modules/bar/components/workspaces/Workspaces.qml": {
+      "accepted_sha256": [
+        "43c38ad002d84360ede360f216d8ed4d94dac00b426fc5b1b7ccf0f2449ac25a",
+        "6ba4feb941c6e14277b9375c23134d25c55879077433a8734e39a53f73b7baf4"
+      ],
+      "output_sha256": "43c38ad002d84360ede360f216d8ed4d94dac00b426fc5b1b7ccf0f2449ac25a"
+    },
+    "modules/drawers/ContentWindow.qml": {
+      "accepted_sha256": [
+        "318a37430862326572b0e7f3822e6546e40c6c38c41de07c4ebf1cbe8f5942ac",
+        "404deaf9df20cd8b46ea82a144ac45eafe5e4dc065062f576f604cc4f8f5a12a"
+      ],
+      "output_sha256": "318a37430862326572b0e7f3822e6546e40c6c38c41de07c4ebf1cbe8f5942ac"
+    },
+    "modules/windowinfo/Buttons.qml": {
+      "accepted_sha256": [
+        "168ad1de6bc586bb2face32c4e3ed4a18c931e7ffe0d30a569eb9b752082d909",
+        "e8cf997915bd587d3e6abf460ba6c25a9c66e6352f6405ffae1a1ff00fd893ed"
+      ],
+      "output_sha256": "168ad1de6bc586bb2face32c4e3ed4a18c931e7ffe0d30a569eb9b752082d909"
+    },
+    "modules/windowinfo/Details.qml": {
+      "accepted_sha256": [
+        "7358245004a28604cbb7df9fd216e046cd50bcd2f2c9941cc0fc1d40c2bfcc62",
+        "ea000fdbafc61bab927d84372d240f02e40061be656c5db0f64bdb560238e409"
+      ],
+      "output_sha256": "7358245004a28604cbb7df9fd216e046cd50bcd2f2c9941cc0fc1d40c2bfcc62"
+    },
+    "services/Colours.qml": {
+      "accepted_sha256": [
+        "c984e0afa48ec02212f17e0c2b2971fefb335b8904a708e7ad0dfea18408f79d",
+        "cf9b718cc8a36c9785761736792b0db83b904496aca0e6f3d176e9dbfeb9caba"
+      ],
+      "output_sha256": "cf9b718cc8a36c9785761736792b0db83b904496aca0e6f3d176e9dbfeb9caba"
+    },
+    "services/Hypr.qml": {
+      "accepted_sha256": [
+        "51589f5877342b1a35c78b45985a2cc54ff3fc5109fd3a4c484b63ac296ba92d",
+        "ef7e53b86a15d196c5bc401115b0c806ba7cbf232a502ae1f430b494b6a1d715"
+      ],
+      "output_sha256": "ef7e53b86a15d196c5bc401115b0c806ba7cbf232a502ae1f430b494b6a1d715"
+    },
+    "services/NotifData.qml": {
+      "accepted_sha256": [
+        "92f89f953417b34f3df93d7311206101ddc409530864863d6ce2b26af57063b7",
+        "a187822ce56dd095a1ffb3e69785cfa58626140f6fd4f89144a91ba0a74feb66"
+      ],
+      "output_sha256": "a187822ce56dd095a1ffb3e69785cfa58626140f6fd4f89144a91ba0a74feb66"
+    }
+  }
+}

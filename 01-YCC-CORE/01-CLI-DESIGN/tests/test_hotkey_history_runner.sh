@@ -52,7 +52,7 @@ case "${1:-}" in
     IFS= read -r entry
     case "${entry%%$'\t'*}" in
       101) printf 'YESKO' ;;
-      102) printf '\211PNG\r\n\032\nIMG' ;;
+      102) printf '%s' 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+j3uoAAAAASUVORK5CYII=' | base64 -d ;;
       103) printf 'line one\nline two\n' ;;
       *) exit 67 ;;
     esac
@@ -75,13 +75,31 @@ while (( $# )); do
     *) exit 64 ;;
   esac
 done
+count="$(<"$TEST_COPY_COUNT")"
+if (( count > 0 )) && [[ -f "$TEST_COPY_DIR/$count.type" ]]; then
+  offered="$(<"$TEST_COPY_DIR/$count.type")"
+  if [[ "$offered" == clear ]]; then
+    printf 'Nothing is copied\n' >&2
+    exit 1
+  fi
+  if (( list_types )); then
+    printf '%s\n' "$offered"
+  elif [[ "$mime_type" == "$offered" ]]; then
+    cat "$TEST_COPY_DIR/$count.data"
+  else
+    exit 1
+  fi
+  exit 0
+fi
+if [[ "${TEST_EMPTY_CLIPBOARD:-0}" == 1 ]]; then
+  printf 'Nothing is copied\n' >&2
+  exit 1
+fi
 if (( list_types )); then
-  [[ "${TEST_EMPTY_CLIPBOARD:-0}" == "1" ]] && exit 0
   printf 'text/plain;charset=utf-8\ntext/plain\n'
   exit 0
 fi
 if [[ -n "$mime_type" ]]; then
-  [[ "${TEST_EMPTY_CLIPBOARD:-0}" == "1" ]] && exit 1
   printf 'ORIGINAL'
   exit 0
 fi
@@ -135,7 +153,8 @@ case "${1:-}" in
     printf 'PASS: native Hyprland IPC ready · active class: kitty\n'
     ;;
   action)
-    [[ "${2:-}" == "paste" ]] || exit 64
+    [[ "${2:-}" == "paste" || "${2:-}" == "paste-image" ]] || exit 64
+    printf '%s\n' "$2" > "$TEST_LOG.action"
     printf 'native-attempt\n' >> "$TEST_LOG"
     if [[ "${YESKO_FORCE_NATIVE_PASTE_FAIL:-}" == "1" ]]; then
       printf 'native paste failure\n' >&2
@@ -187,10 +206,11 @@ cmp "$TEST_COPY_DIR/1.data" "$ROOT/../../03-HOTKEY-TO-TEXT/config/runtime/snippe
 mkdir -p "$XDG_RUNTIME_DIR/text-hotkey-clipboard-transaction"
 printf '%s\n' "$$" > "$XDG_RUNTIME_DIR/text-hotkey-clipboard-transaction/pid"
 : > "$XDG_RUNTIME_DIR/text-hotkey-clipboard-transaction/history-events"
+printf '\211PNG\r\n\032\nIMG' > "$XDG_RUNTIME_DIR/text-hotkey-clipboard-transaction/offered"
 printf '\211PNG\r\n\032\nIMG' | "$FILTER"
 grep -Fx 'ignored' "$XDG_RUNTIME_DIR/text-hotkey-clipboard-transaction/history-events"
 rm -f "$XDG_RUNTIME_DIR/text-hotkey-clipboard-transaction/pid" \
-  "$XDG_RUNTIME_DIR/text-hotkey-clipboard-transaction/history-events"
+  "$XDG_RUNTIME_DIR/text-hotkey-clipboard-transaction/history-events" "$XDG_RUNTIME_DIR/text-hotkey-clipboard-transaction/offered"
 rmdir "$XDG_RUNTIME_DIR/text-hotkey-clipboard-transaction"
 
 reset_test
@@ -202,7 +222,7 @@ if [[ "$(cat "$TEST_LOG")" != $'native-attempt\nnative-dispatch' ]]; then
 fi
 expect_bytes "$TEST_COPY_DIR/1.data" printf 'YESKO'
 expect_bytes "$TEST_COPY_DIR/2.data" printf 'ORIGINAL'
-[[ "$(<"$TEST_COPY_DIR/1.type")" == "infer" ]]
+[[ "$(<"$TEST_COPY_DIR/1.type")" == "text/plain;charset=utf-8" ]]
 [[ "$(<"$TEST_COPY_DIR/2.type")" == "text/plain;charset=utf-8" ]]
 [[ ! -e "$XDG_RUNTIME_DIR/text-hotkey-clipboard-transaction" ]]
 
@@ -231,7 +251,9 @@ if [[ "$(cat "$TEST_LOG")" != $'native-attempt\nnative-dispatch' ]]; then
   cat "$TEST_LOG" >&2
   exit 1
 fi
-expect_bytes "$TEST_COPY_DIR/1.data" printf '\211PNG\r\n\032\nIMG'
+printf '%s' 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+j3uoAAAAASUVORK5CYII=' | base64 -d > "$temporary_root/expected.png"
+cmp "$TEST_COPY_DIR/1.data" "$temporary_root/expected.png"
+[[ "$(<"$TEST_LOG.action")" == "paste-image" ]]
 expect_bytes "$TEST_COPY_DIR/2.data" printf 'ORIGINAL'
 
 reset_test
@@ -245,4 +267,4 @@ if [[ -e "$XDG_RUNTIME_DIR/text-hotkey-clipboard-transaction" ]]; then
   exit 1
 fi
 
-printf 'PASS: empty-clipboard Alt+Q and Alt+1-4 use one exact native dispatch\n'
+printf 'PASS: empty-clipboard Alt+Q and Alt+1-3 use one exact native dispatch\n'

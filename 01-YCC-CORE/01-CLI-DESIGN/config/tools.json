@@ -34,14 +34,5 @@
     "emoji": "🖼️",
     "section": "tool",
     "route": "caelestia"
-  },
-  {
-    "shortcut": "W",
-    "title": "SYNCTHING",
-    "command": "web",
-    "description": "Syncthing Web GUI нээнэ",
-    "emoji": "🔄",
-    "section": "portal",
-    "route": "syncthing"
   }
 ]

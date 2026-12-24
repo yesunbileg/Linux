@@ -16,8 +16,5 @@
   "dashboard": {
     "other_checklist": "config/runtime/other-checklist.json",
     "audio": "assets/audio/session.m4a"
-  },
-  "external": {
-    "syncthing_web_gui": "http://127.0.0.1:8384"
   }
 }

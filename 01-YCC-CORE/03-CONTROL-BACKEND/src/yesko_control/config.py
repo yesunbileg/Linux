@@ -19,7 +19,7 @@ STOCK_WALLPAPER_FILES = (
 )
 
 MANIFEST_SCHEMA = 1
-STATUS_MODULES = ("hotkeys", "macros", "phone", "insomnia", "touchpad", "battery", "network", "updates", "tools", "health")
+STATUS_MODULES = ("hotkeys", "macros", "phone", "touchpad", "battery", "network", "updates", "tools", "health")
 REQUIRED_COMMANDS = (
     "hotkeys",
     "hotkey_module",
@@ -29,7 +29,6 @@ REQUIRED_COMMANDS = (
     "screen_to_text",
     "macro_recorder",
     "phone_control",
-    "insomnia_control",
     "y_editor_control",
 )
 REQUIRED_INTEGRATION_PATHS = (

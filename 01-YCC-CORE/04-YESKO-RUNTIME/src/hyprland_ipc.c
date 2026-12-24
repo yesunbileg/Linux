@@ -462,6 +462,7 @@ static int detect_provider(
 
 static int active_window_class(
     YeskoHyprSession *session,
+    const char *expected_window,
     char *window_class,
     size_t window_class_size,
     char *error,
@@ -477,6 +478,20 @@ static int active_window_class(
             error_size
         ) != 0) {
         return -1;
+    }
+    if (expected_window && *expected_window) {
+        const char *address = response;
+        if (strncmp(address, "Window ", 7) != 0) {
+            set_error(error, error_size, "Target window is no longer active"); return -1;
+        }
+        address += 7;
+        if (strncmp(address, "0x", 2) == 0) address += 2;
+        size_t length = strspn(address, "0123456789abcdefABCDEF");
+        if (strlen(expected_window + 2) != length ||
+            strncasecmp(address, expected_window + 2, length) != 0 ||
+            !isspace((unsigned char)address[length])) {
+            set_error(error, error_size, "Target window is no longer active"); return -1;
+        }
     }
     char *save = NULL;
     for (char *line = strtok_r(response, "\n", &save); line != NULL;
@@ -571,24 +586,21 @@ static int dispatch_action_once(
         return -1;
     }
     const char *mods = mapping.mods;
+    const char *target = dry_run ? NULL : getenv("YESKO_HOTKEY_TARGET");
+    if (target && !*target) target = NULL;
+    if (target && (strncmp(target, "0x", 2) || strlen(target) < 3 || strlen(target) > 18 ||
+        strspn(target + 2, "0123456789abcdefABCDEF") != strlen(target + 2) ||
+        strcmp(target, "0x0") == 0)) {
+        set_error(error, error_size, "Invalid target window"); return -1;
+    }
     char discovered_class[256] = {0};
+    if (target || (mapping.terminal_aware && (!active_class_override || !*active_class_override))) {
+        if (active_window_class(session, target, discovered_class,
+                sizeof(discovered_class), error, error_size) != 0) return -1;
+    }
     if (mapping.terminal_aware) {
-        const char *window_class = active_class_override;
-        if (window_class == NULL || window_class[0] == '\0') {
-            if (active_window_class(
-                    session,
-                    discovered_class,
-                    sizeof(discovered_class),
-                    error,
-                    error_size
-                ) != 0) {
-                return -1;
-            }
-            window_class = discovered_class;
-        }
-        if (terminal_class(window_class)) {
-            mods = "CTRL SHIFT";
-        }
+        const char *window_class = discovered_class[0] ? discovered_class : active_class_override;
+        if (terminal_class(window_class)) mods = "CTRL SHIFT";
     }
     if (dry_run) {
         if (dry_run_output == NULL || dry_run_output_size == 0 ||
@@ -604,21 +616,27 @@ static int dispatch_action_once(
     }
 
     char request[512];
-    const int written = session->provider == YESKO_HYPR_PROVIDER_LUA
-        ? snprintf(
-            request,
-            sizeof(request),
-            "/dispatch hl.dsp.send_shortcut({ mods = \"%s\", key = \"%s\" })",
-            mods,
-            mapping.key
-        )
-        : snprintf(
-            request,
-            sizeof(request),
-            "/dispatch sendshortcut %s, %s, activewindow",
-            mods,
-            mapping.key
-        );
+    // XKB physical C/V codes bypass the active-layout keysym resolver.
+    const char *key = mapping.key;
+    if (session->provider == YESKO_HYPR_PROVIDER_LUA) {
+        if (strcmp(key, "C") == 0) key = "code:54";
+        if (strcmp(key, "V") == 0) key = "code:55";
+    }
+    int written;
+    if (session->provider == YESKO_HYPR_PROVIDER_LUA) {
+        if (target) {
+            written = snprintf(request, sizeof(request),
+                "/dispatch hl.dsp.send_shortcut({ mods = \"%s\", key = \"%s\", window = \"address:%s\" })",
+                mods, key, target);
+        } else {
+            written = snprintf(request, sizeof(request),
+                "/dispatch hl.dsp.send_shortcut({ mods = \"%s\", key = \"%s\" })", mods, key);
+        }
+    } else if (target) {
+        written = snprintf(request, sizeof(request), "/dispatch sendshortcut %s, %s, address:%s", mods, key, target);
+    } else {
+        written = snprintf(request, sizeof(request), "/dispatch sendshortcut %s, %s, activewindow", mods, key);
+    }
     if (written < 0 || written >= (int)sizeof(request)) {
         set_error(error, error_size, "Hyprland dispatch request is too long");
         return -1;
@@ -715,7 +733,7 @@ int yesko_hypr_probe(
 ) {
     if (yesko_hypr_session_resolve(session, false, error, error_size) != 0 ||
         detect_provider(session, error, error_size) != 0 ||
-        active_window_class(session, window_class, window_class_size, error, error_size) != 0) {
+        active_window_class(session, NULL, window_class, window_class_size, error, error_size) != 0) {
         return -1;
     }
     return 0;

@@ -148,11 +148,35 @@ class BackendContractTests(unittest.TestCase):
                 self.assertIn("state", payload)
                 self.assertIn("ok", payload)
 
+    def test_battery_status_distinguishes_existing_charge_from_charging_above_limit(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            battery = Path(directory)
+            (battery / "charge_control_start_threshold").write_text("75\n")
+            (battery / "charge_control_end_threshold").write_text("80\n")
+            (battery / "charge_types").write_text("Trickle Fast Standard Adaptive [Custom]\n")
+            (battery / "capacity").write_text("93\n")
+            for status, current, over_limit in (
+                ("Not charging", 1_000, False),
+                ("Charging", 1_000, False),
+                ("Charging", 2_000_000, True),
+            ):
+                with self.subTest(status=status, current=current):
+                    (battery / "status").write_text(f"{status}\n")
+                    (battery / "current_now").write_text(f"{current}\n")
+                    result = self.run_cli("status", "battery", "--json", env={"BATTERY_DIR": directory})
+                    self.assertEqual(result.returncode, 0)
+                    payload = json.loads(result.stdout)
+                    self.assertIs(payload["data"]["charging_above_limit"], over_limit)
+                    self.assertIs(payload["data"]["protection_active"], not over_limit)
+                    if over_limit:
+                        self.assertEqual(payload["state"], "warning")
+                        self.assertIn("charging at 93% above the 80% limit", payload["humanSummary"])
+
     def test_snapshot_is_one_shot_json(self) -> None:
         result = self.run_cli("snapshot", "--json")
         payload = json.loads(result.stdout)
         self.assertEqual(payload["contract"], 1)
-        self.assertEqual(set(payload["modules"]), {"hotkeys", "macros", "phone", "insomnia", "touchpad", "battery", "network", "updates", "tools", "health"})
+        self.assertEqual(set(payload["modules"]), {"hotkeys", "macros", "phone", "touchpad", "battery", "network", "updates", "tools", "health"})
         self.assertIsNone(payload["overview"]["running_task"])
 
     def test_macro_status_exposes_ten_code_slots(self):

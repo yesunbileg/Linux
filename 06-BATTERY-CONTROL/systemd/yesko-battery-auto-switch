@@ -6,6 +6,7 @@ set -Eeuo pipefail
 BATTERY_DIR="${YESKO_BATTERY_DIR:-/sys/class/power_supply/BAT0}"
 START_FILE="$BATTERY_DIR/charge_control_start_threshold"
 END_FILE="$BATTERY_DIR/charge_control_end_threshold"
+CHARGE_TYPES_FILE="$BATTERY_DIR/charge_types"
 CAPACITY_FILE="$BATTERY_DIR/capacity"
 NOTIFY_USER="${YESKO_BATTERY_USER:-home}"
 NOTIFY_UID="${YESKO_BATTERY_UID:-1000}"
@@ -23,11 +24,19 @@ end_threshold="$(read_number "$END_FILE")"
 capacity="$(read_number "$CAPACITY_FILE")"
 [[ "$end_threshold" =~ ^[0-9]+$ && "$capacity" =~ ^[0-9]+$ ]] || exit 0
 
-# Only the separate 100-to-80 auto mode writes AUTO_SWITCH=1. Manual 100% is untouched.
-(( end_threshold >= 100 && capacity >= 100 )) || exit 0
+# If a previous attempt set the 80% threshold but could not activate it, retry.
+(( (end_threshold >= 100 && capacity >= 100) || end_threshold == 80 )) || exit 0
 
 printf '75\n' > "$START_FILE"
 printf '80\n' > "$END_FILE"
+if [[ -f "$CHARGE_TYPES_FILE" ]] && ! grep -Fq '[Custom]' "$CHARGE_TYPES_FILE"; then
+  printf 'Custom\n' > "$CHARGE_TYPES_FILE"
+fi
+if [[ "$(read_number "$START_FILE")" != 75 || "$(read_number "$END_FILE")" != 80 ]] ||
+   { [[ -f "$CHARGE_TYPES_FILE" ]] && ! grep -Fq '[Custom]' "$CHARGE_TYPES_FILE"; }; then
+  printf 'error: could not verify 75%%/80%% protection in Custom charging mode\n' >&2
+  exit 1
+fi
 
 state_tmp="$(mktemp "${STATE_FILE}.tmp.XXXXXX")"
 awk -F= '

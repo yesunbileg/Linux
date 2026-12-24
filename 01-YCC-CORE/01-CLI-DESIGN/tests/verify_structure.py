@@ -23,7 +23,6 @@ required_feature_children = (
     "09-MACRO-RECORDER",
     "13-TERMINA-HOTKEYS",
     "14-Y-EDITOR",
-    "15-INSOMNIA",
 )
 
 for name in required_core_children:
@@ -48,6 +47,7 @@ for removed_name in (
     "05-SYSTEM-DOCTOR",
     "06-DNS-NETWORK-CONTROL",
     "13-CAELESTIA-CONTROL",
+    "12-THUNAR",
 ):
     if (WORKSPACE_ROOT / removed_name).exists():
         raise SystemExit(f"Removed workspace project remains: {WORKSPACE_ROOT / removed_name}")
@@ -316,7 +316,6 @@ expected_routes = [
     "battery_control",
     "dns_network_control",
     "caelestia",
-    "syncthing",
 ]
 if [entry["route"] for entry in tool_registry] != expected_routes:
     raise SystemExit("Dashboard tool registry route order changed")
@@ -330,8 +329,6 @@ for token in (
     "caelestia_menu",
     "OTHER",
     "OTHER_CHECKLIST_PATH",
-    "PORTAL",
-    "SYNCTHING_WEB_GUI",
     "table_section",
 ):
     if token not in dashboard:
@@ -341,7 +338,6 @@ for token in (
     '"thk"',
     '"bat"',
     '"dnsctl"',
-    '"web"',
 ):
     if token not in tool_registry_source:
         raise SystemExit(f"Missing central Dashboard tool entry: {token}")
@@ -459,6 +455,6 @@ print("PASS: YESKO Control Center core + independent feature structure")
 print("PASS: legacy workspace folders absent")
 print("PASS: native gestures plus isolated configurable four-finger tap")
 print("PASS: canonical Dashboard names and CLI commands")
-print("PASS: Syncthing is an external Web GUI portal")
+assert all(entry["section"] == "tool" for entry in tool_registry)
+print("PASS: dashboard has only owned tool routes")
 print("PASS: event-driven Kitty PNG pet assets")
-print("PASS: external Syncthing is the only Dashboard portal")

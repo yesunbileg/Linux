@@ -18,9 +18,7 @@ YESKO-CONTROL-CENTER/
 ├── 06-BATTERY-CONTROL/        battery limit and auto-switch backend
 ├── 08-CALCULATOR/             native keyboard Calculator app and source
 ├── 09-MACRO-RECORDER/         timed keyboard, click, and touchpad-action macros
-├── 10-YESKO-BROWSER/          browser userscripts for copy, download, and export
 ├── 11-ANIME-ENGLISH/          timeline-aware anime English learning overlay
-├── 12-THUNAR/                 Thunar custom actions and file-manager enhancements
 ├── 13-TERMINA-HOTKEYS/        terminal helpers, phone launchers and sudo password mode
 └── 14-Y-EDITOR/               YESKO Swappy-derived screenshot editor
 ```
@@ -31,7 +29,9 @@ in-app Git/Commits feature are intentionally absent.
 
 Install terminal/runtime links from `01-YCC-CORE/01-CLI-DESIGN/scripts/install.sh`;
 reapply the GUI and Python adapter with
-`01-YCC-CORE/03-CONTROL-BACKEND/bin/yesko-control`.
+`01-YCC-CORE/03-CONTROL-BACKEND/bin/yesko-control` (update reapply --json).
+A source-only Git checkout is not a deployment: both steps must finish,
+then verify status updates --json and status touchpad --json.
 
 System Doctor is AI-only and on-demand:
 `01-YCC-CORE/05-SYSTEM-DOCTOR/bin/doc --agent-report` emits compact,

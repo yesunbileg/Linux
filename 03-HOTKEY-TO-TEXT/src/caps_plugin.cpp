@@ -13,6 +13,9 @@
 #include <unordered_map>
 #include <stdexcept>
 #include "caps_state.hpp"
+#include "caps_keymap_state.hpp"
+#include <string_view>
+#include <algorithm>
 
 static HANDLE handle;
 static CapsState state;
@@ -32,35 +35,78 @@ static constexpr auto blockedModifiers = HL_MODIFIER_CTRL | HL_MODIFIER_SHIFT | 
 static SP<HyprCtlCommand> statusCommand;
 static SP<HyprCtlCommand> debugCommand;
 
+// Only rebuild a keymap when its effective options really change. Preserve
+// physical down-key accounting, not just the serialized depressed mask.
+static void replaceKeymap(const SP<IKeyboard>& keyboard,
+                          const IKeyboard::SStringRuleNames& rules,
+                          bool preparing) {
+    const auto mods = keyboard->m_modifiersState;
+    keyboard->setKeymap(rules);
+    if (!keyboard->m_xkbState) return;
+    const auto depressed = restoreHeldDepressed(
+        keyboard->m_xkbState, mods.depressed, [&](unsigned code) {
+            // During the Caps press callback Hyprland has already recorded
+            // this press, but has not yet sent it to the new XKB state.
+            // The prepared keymap deliberately has no native Caps action.
+            return !(preparing && code == KEY_CAPSLOCK) && keyboard->getPressed(code);
+        });
+    keyboard->updateModifiers(depressed, mods.latched, mods.locked, mods.group);
+}
+
+static bool hasCapsNone(std::string_view options) {
+    while (!options.empty()) {
+        const auto end = options.find(',');
+        if (options.substr(0, end) == "caps:none") return true;
+        if (end == std::string_view::npos) break;
+        options.remove_prefix(end + 1);
+    }
+    return false;
+}
+
+static void syncModifiers(const SP<IKeyboard>& active) {
+    // updateModifiers may not emit when the serialized mask happens to
+    // match the old state. Recompute the merged mask and notify the seat.
+    if (active && active->m_enabled && active->m_xkbState)
+        g_pInputManager->onKeyboardMod(active);
+}
+
 static void restoreKeymaps() {
+    const auto active = g_pSeatManager->m_keyboard.lock();
+    bool replaced = false;
     for (auto& item : changed) {
         auto keyboard = item.keyboard.lock();
-        if (!keyboard || keyboard->m_currentRules.options != item.applied) continue;
-        const auto mods = keyboard->m_modifiersState;
+        if (!keyboard || keyboard->isVirtual() || keyboard->m_keymapOverridden ||
+            keyboard->m_currentRules.options != item.applied) continue;
         auto rules = keyboard->m_currentRules;
         rules.options = item.original;
-        keyboard->setKeymap(rules);
-        keyboard->updateModifiers(mods.depressed, mods.latched, mods.locked, mods.group);
+        replaceKeymap(keyboard, rules, false);
+        replaced = true;
     }
     changed.clear();
+    if (replaced) syncModifiers(active);
 }
 
 static void prepareKeymaps() {
     if (actions.empty()) return;
+    const auto active = g_pSeatManager->m_keyboard.lock();
+    bool replaced = false;
+    // A config reload can independently reapply a device's own keymap.
+    // Drop obsolete ownership records rather than accumulating them.
+    std::erase_if(changed, [](const ChangedKeyboard& item) {
+        auto keyboard = item.keyboard.lock();
+        return !keyboard || keyboard->m_currentRules.options != item.applied;
+    });
     for (const auto& keyboard : g_pInputManager->m_keyboards) {
         if (keyboard->isVirtual() || keyboard->m_keymapOverridden) continue;
-        bool prepared = false;
-        for (const auto& item : changed)
-            if (item.keyboard.lock() == keyboard && keyboard->m_currentRules.options == item.applied) prepared = true;
-        if (prepared) continue;
-        const auto mods = keyboard->m_modifiersState;
+        if (hasCapsNone(keyboard->m_currentRules.options)) continue;
         auto rules = keyboard->m_currentRules;
         const auto original = rules.options;
         rules.options += (rules.options.empty() ? "" : ",") + std::string("caps:none");
         changed.push_back({keyboard, original, rules.options});
-        keyboard->setKeymap(rules);
-        keyboard->updateModifiers(mods.depressed, mods.latched, mods.locked, mods.group);
+        replaceKeymap(keyboard, rules, true);
+        replaced = true;
     }
+    if (replaced) syncModifiers(active);
 }
 
 static void toggleCaps() {
@@ -95,9 +141,9 @@ static int configure(lua_State* L) {
         next.emplace(id, lua_tostring(L, -1));
         lua_pop(L, 1);
     }
-    restoreKeymaps();
+    // Mapping-only reloads must not rebuild keymaps or forget the release
+    // paired with an already-consumed physical key press.
     actions = std::move(next);
-    state = {};
     prepareKeymaps();
     return 0;
 }

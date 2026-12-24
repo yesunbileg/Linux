@@ -22,3 +22,9 @@ bin/four-finger-ocr --self-test
 atomic `shortcut=` update in `config/four-finger-ocr.conf`. During recording it
 briefly grabs readable keyboard devices so an existing global binding is not
 also fired; cancellation keeps the previous shortcut.
+
+The build embeds a SHA-256 fingerprint of the source and build recipe.
+The installer stages the executable, restarts an already-running service,
+and verifies the live process against the deployed binary. On failure it
+restores the previous executable and service state.
+Run scripts/build-four-finger-ocr --verify-live for a read-only drift check.

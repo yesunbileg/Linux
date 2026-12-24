@@ -62,5 +62,26 @@ with tempfile.TemporaryDirectory() as temporary_directory:
 
     assert "restored" in run("rollback", env)
     assert dropin.read_text(encoding="utf-8") == TEMPLATE.read_text(encoding="utf-8")
+    fake_bin = temporary_root / "bin"
+    fake_bin.mkdir()
+    for name, code in {
+        "openssl": '#!/bin/sh\nprintf "%s\\n" "$*" > "$DNS_TEST_TLS_ARGS"\nprintf "Verification: OK\\n"\n',
+        "resolvectl": '#!/bin/sh\ncase "$*" in *query*) printf "%s\\n" "$*" > "$DNS_TEST_QUERY_ARGS"; exit "${DNS_TEST_QUERY_RC:-0}";; *) exit 0;; esac\n',
+        "systemctl": '#!/bin/sh\necho active\n',
+    }.items():
+        path = fake_bin / name
+        path.write_text(code)
+        path.chmod(0o755)
+    env.update(PATH=f"{fake_bin}:{os.environ['PATH']}",
+               DNS_TEST_TLS_ARGS=str(temporary_root / "tls-args"),
+               DNS_TEST_QUERY_ARGS=str(temporary_root / "query-args"))
+    assert "PASS: system resolver" in run("check", env)
+    assert "-verify_hostname" in (temporary_root / "tls-args").read_text()
+    assert "-verify_return_error" in (temporary_root / "tls-args").read_text()
+    assert "--cache=no" in (temporary_root / "query-args").read_text()
+    failed = subprocess.run([str(TOOL), "check"], env={**env, "DNS_TEST_QUERY_RC": "1"}, capture_output=True, text=True)
+    assert failed.returncode != 0, failed.stdout
+    assert "FAIL: system resolver" in failed.stderr
+
 
 print("PASS: dnsctl isolated on/off/rollback behavior")

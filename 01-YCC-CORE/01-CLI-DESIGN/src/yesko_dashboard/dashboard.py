@@ -35,7 +35,6 @@ try:
         HOTKEY_MODULE,
         OTHER_CHECKLIST_PATH,
         PROJECT_ROOT,
-        SYNCTHING_WEB_GUI,
         YESKO_AUDIO,
     )
     from .registry import ROOT_MENU
@@ -71,7 +70,6 @@ except ImportError:
         HOTKEY_MODULE,
         OTHER_CHECKLIST_PATH,
         PROJECT_ROOT,
-        SYNCTHING_WEB_GUI,
         YESKO_AUDIO,
     )
     from registry import ROOT_MENU  # type: ignore[no-redef]
@@ -665,20 +663,8 @@ class Dashboard:
             for entry in ROOT_MENU
             if entry.section == "tool"
         ]
-        portal_options = [
-            TableItem(
-                entry.shortcut,
-                entry.title,
-                entry.command,
-                entry.description,
-                entry.emoji,
-            )
-            for entry in ROOT_MENU
-            if entry.section == "portal"
-        ]
-        options = [*tool_options, *portal_options]
+        options = tool_options
         option_numbers = {item.number: index for index, item in enumerate(options)}
-        option_numbers["w"] = option_numbers["W"]
 
         while True:
             height, width = self.terminal.size()
@@ -691,14 +677,6 @@ class Dashboard:
                 *table_section(
                     "OWN TOOLS",
                     tool_options,
-                    selected_number,
-                    width,
-                    headers=not compact_root,
-                    compact=compact_root,
-                ),
-                *table_section(
-                    "PORTAL",
-                    portal_options,
                     selected_number,
                     width,
                     headers=not compact_root,
@@ -742,8 +720,8 @@ class Dashboard:
                 self.show_help(
                     "TERMINAL-DASHBOARD",
                     [
-                        ("↑ / ↓", "Tool эсвэл portal сонгоно"),
-                        ("1, 4–6 / W", "Дугаараар шууд нээнэ (W = Syncthing)"),
+                        ("↑ / ↓", "Tool сонгоно"),
+                        ("1, 4–6", "Дугаараар шууд нээнэ"),
                         ("Enter / →", "Сонгосныг нээнэ"),
                         ("M", "Хөгжмийг pause/resume хийнэ"),
                         ("Esc", "YESKO-оос гарна"),
@@ -769,7 +747,6 @@ class Dashboard:
             "battery_control": self.battery_menu,
             "dns_network_control": self.dns_menu,
             "caelestia": self.caelestia_menu,
-            "syncthing": self.open_syncthing_web_gui,
         }
         try:
             handler = routes[route]
@@ -837,17 +814,6 @@ class Dashboard:
 
     def caelestia_menu(self) -> None:
         self.other_menu()
-
-    def open_syncthing_web_gui(self) -> None:
-        try:
-            subprocess.Popen(
-                ["xdg-open", SYNCTHING_WEB_GUI],
-                stdout=subprocess.DEVNULL,
-                stderr=subprocess.DEVNULL,
-                start_new_session=True,
-            )
-        except OSError as error:
-            raise DashboardError(f"Syncthing Web GUI нээж чадсангүй: {error}") from error
 
     def battery_menu(self) -> None:
         selected = 0
@@ -1085,9 +1051,6 @@ direct terminal commands:
   thk    HOTKEY-TO-TEXT
   bat    BATTERY-CONTROL
   dnsctl DNS-NETWORK-CONTROL
-
-Portal routes (no wrapper commands are created):
-  Syncthing Web GUI
 """
     )
 
@@ -1111,7 +1074,6 @@ def self_test() -> int:
     assert BATTERY_TOOL.name == "bat"
     assert DNS_TOOL.name == "dnsctl"
     assert OTHER_CHECKLIST_PATH.name == "other-checklist.json"
-    assert SYNCTHING_WEB_GUI == "http://127.0.0.1:8384"
     assert YESKO_AUDIO.suffix == ".m4a"
     assert YESKO_AUDIO.is_file()
     assert tool_env()["TERMINAL_DASHBOARD"] == "1"

@@ -11,7 +11,6 @@ from .process import atomic_write_text, resource_lock
 
 DATASETS = {
     "features": ("other-features.json", "features", {"title", "summary", "folder", "details"}),
-    "scripts": ("browser-scripts.json", "scripts", {"title", "trigger", "summary", "details"}),
     "notes": ("hotkey-notes.json", "notes", {"shortcut", "note"}),
 }
 

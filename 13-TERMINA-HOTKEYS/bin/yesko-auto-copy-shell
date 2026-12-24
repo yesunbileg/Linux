@@ -1,6 +1,1 @@
-#!/usr/bin/env bash
-set -euo pipefail
-
-root="$(cd "$(dirname "$(readlink -f -- "${BASH_SOURCE[0]}")")/.." && pwd)"
-exec </dev/tty >/dev/tty 2>/dev/tty
-exec python3 "$root/lib/yesko-auto-copy-shell.py"
+../../../Tools/yesko-auto-copy-shell/bin/yesko-auto-copy-shell

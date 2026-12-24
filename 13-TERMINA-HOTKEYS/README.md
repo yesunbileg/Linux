@@ -1,6 +1,6 @@
 # Terminal hotkeys and Phone
 
-This folder owns the `phone` and `yesko-auto-copy-shell` commands.
+This folder owns the `phone` command and provides compatibility links for `yesko-auto-copy-shell`, whose canonical Linux source is now `../../Terminal/yesko-auto-copy-shell` (relative to the YCC repository root).
 YCC installs their symlinks under `~/.local/bin`.
 
 ## Phone

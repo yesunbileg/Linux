@@ -19,20 +19,27 @@ no extra daemon, polling, timer or input-device reader. It temporarily disables
 XKB Caps locking and implements the lone-tap toggle; disabling text hotkeys
 unloads it and restores native Caps handling.
 
-The one-shot `bin/text-hotkey` runner saves the clipboard, offers the selected
-text or image, checks its current MIME type and exact bytes, then sends the
-application's paste shortcut and allows a grace period for readers. A Wayland
-transfer does not identify the requesting application or prove text insertion.
-It restores the clipboard only if the current MIME type and bytes still match
-its temporary offer. It does not deliberately replace a newer selection or
-guess when ownership cannot be checked. These checks are best effort:
-`wl-clipboard` cannot compare and restore atomically or recreate distinct rich
-formats. If the current clipboard contains formats that cannot be saved
-together (for example, plain text plus HTML), the runner leaves it unchanged
-and does not paste. It never evaluates snippet content as code. Overlapping
-clipboard transactions are rejected with a non-blocking `flock` (util-linux).
+The one-shot runner uses the native Wayland ext-data-control transaction
+when available. It snapshots all distinct MIME representations from one
+selection (maximum 64 types / 128 MiB total, bounded read time), offers the
+selected text or image, sends the application's paste shortcut once, and
+restores the saved data while its temporary source is still owned. If a new
+copy cancels the temporary source, that newer selection is not deliberately
+replaced. The clipboard protocol has no atomic compare-and-set; a narrow
+race remains. A transfer event is not proof of application insertion.
 
-Build with `make -C 03-HOTKEY-TO-TEXT`. Matching Hyprland headers are required;
+The restored selection has an on-demand owner process, as with wl-copy;
+it exits when replaced or disconnected. Private runtime recovery files are
+removed on success and retained only when restoration fails after mutation.
+Recovery can be explicitly restored with build/clipboard-transaction
+--restore DIRECTORY. If ext-data-control is unavailable, the old safe
+single-format wl-clipboard fallback still refuses lossy rich selections.
+The runner waits at most four seconds for the clipboard lock (not strict
+FIFO), validates the target window before dispatch, and logs failed exits.
+History suppression compares transaction payload hashes rather than ignoring
+every concurrent copy. Lua C/V dispatch uses XKB physical codes 54/55.
+
+Build with `make -C 03-HOTKEY-TO-TEXT`. Matching Hyprland headers are required; the optional native clipboard build uses wayland-client, wayland-protocols and libcrypto;
 rebuild after a Hyprland upgrade. Save/Rebuild builds automatically.
 `thk --probe` reads mapping count, runner and session readiness without pasting.
 Generated Lua loads from `~/.config/caelestia/hypr-user.lua`. Source and mutable

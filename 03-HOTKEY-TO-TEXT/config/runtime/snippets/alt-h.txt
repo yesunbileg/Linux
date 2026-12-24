@@ -1,7 +1,19 @@
-If you were rewriting this project from scratch, how would you build it to achieve the best possible result?
+Limit is almost out. No code edits, tests, or investigation.
 
-Focus on **clean code, consistent code style, system design, scalable architecture, stability, and polished UI/UX**.
+IMPORTANT ORDER — free plan limit runs out fast, so do it in this exact
+sequence and stop after each step:
 
-Analyze part by part the existing code, research proven solutions, eliminate technical debt, and follow production-grade best practices.
+1. FIRST: Zip all project files immediately.
+   - Exclude: .git/, target/, node_modules/, .env, credentials, *.pem, *.key
+   - Do NOT wait for HANDOFF.md. Zip first.
+   - Send me the zip.
 
-**Goal:** Simple, scalable, maintainable, reliable, and production-ready. Avoid overengineering.
+2. SECOND (only after the zip is sent): Write HANDOFF.md as a SEPARATE file
+   (not inside the zip).
+   - If a plan checklist already exists: copy it into HANDOFF.md, mark each
+     item DONE / IN PROGRESS / TODO, and add where you stopped + next action.
+   - If none exists: short HANDOFF.md with current state, test results,
+     next steps checklist.
+   - Send me HANDOFF.md separately.
+
+3. Then stop.

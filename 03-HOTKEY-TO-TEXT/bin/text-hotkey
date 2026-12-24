@@ -15,6 +15,8 @@ readonly HISTORY_FILE="${TRANSACTION_DIR}/history"
 readonly EVENTS_FILE="${TRANSACTION_DIR}/history-events"
 readonly TRANSFER_LOG="${TRANSACTION_DIR}/clipboard-transfer.log"
 readonly OFFER_FILE="${TRANSACTION_DIR}/offered"
+readonly IGNORE_FILE="${TRANSACTION_DIR}/native-ignore.sha256"
+readonly NATIVE_CLIPBOARD_HELPER="${YESKO_CLIPBOARD_TRANSACTION_HELPER:-${PROJECT_ROOT}/build/clipboard-transaction}"
 readonly CHECK_FILE="${TRANSACTION_DIR}/selection-check"
 readonly SESSION_HELPER="${PROJECT_ROOT}/../01-YCC-CORE/04-YESKO-RUNTIME/lib/hyprland-session.sh"
 readonly IPC_HELPER="${YESKO_HYPR_IPC_HELPER:-${PROJECT_ROOT}/../01-YCC-CORE/04-YESKO-RUNTIME/bin/yesko-hypr-ipc}"
@@ -63,11 +65,39 @@ elif [[ ! "${key_id}" =~ ^alt-(caps-)?[a-z]$ ]]; then
 fi
 readonly snippet="${SNIPPET_DIR}/${key_id}.txt"
 
+# Capture the target before waiting for the clipboard lock.
+target_window=""
+if [[ -z "${YESKO_HYPR_IPC_HELPER:-}" || "${YESKO_HOTKEY_CHECK_FOCUS:-}" == 1 ]]; then
+    target_window="$(hyprctl -j activewindow | jq -er '.address | select(type == "string" and test("^0x[0-9a-fA-F]+$") and . != "0x0")')" || {
+        yesko_runtime_error_log "text-hotkey" "$key_id: no valid target window"
+        exit 69
+    }
+fi
+
+check_focus() {
+    [[ -z "$target_window" ]] && return 0
+    local current
+    current="$(hyprctl -j activewindow | jq -er '.address')" && [[ "$current" == "$target_window" ]]
+}
+
+log_exit() {
+    local status=$?
+    if (( status != 0 )); then
+        yesko_runtime_error_log "text-hotkey" "$key_id: exit=$status"
+    fi
+    return "$status"
+}
+trap log_exit EXIT
+
 paste_action="paste"
 
 paste_active_window() {
     local dispatch_result
-    if dispatch_result="$("$IPC_HELPER" action "${paste_action}" 2>&1)"; then
+    if ! check_focus; then
+        yesko_runtime_error_log "text-hotkey" "$key_id: focus changed before paste"
+        return 1
+    fi
+    if dispatch_result="$(YESKO_HOTKEY_TARGET="$target_window" "$IPC_HELPER" action "${paste_action}" 2>&1)"; then
         return 0
     fi
 
@@ -92,12 +122,30 @@ if ! command -v flock >/dev/null 2>&1 || ! { exec {lock_fd}<>"${LOCK_FILE}"; }; 
     printf 'text-hotkey: could not open the clipboard transaction lock.\n' >&2
     exit 73
 fi
-lock_status=0
-flock -n -E 75 "${lock_fd}" || lock_status=$?
+# A bounded burst may outlive one transaction. Check focus between waits
+# rather than queuing stale paste requests indefinitely.
+lock_status=75
+for _ in {1..16}; do
+    if ! check_focus; then
+        yesko_runtime_error_log "text-hotkey" "$key_id: focus changed while waiting for clipboard"
+        exit 70
+    fi
+    lock_status=0
+    flock -w 0.5 -E 75 "${lock_fd}" || lock_status=$?
+    if (( lock_status != 75 )); then break; fi
+done
 if (( lock_status != 0 )); then
-    if (( lock_status == 75 )); then exit 75; fi
+    if (( lock_status == 75 )); then
+        yesko_runtime_error_log "text-hotkey" "$key_id: clipboard queue wait exceeded 8 seconds"
+        exit 75
+    fi
     printf 'text-hotkey: could not lock the clipboard transaction.\n' >&2
     exit 73
+fi
+
+if ! check_focus; then
+    yesko_runtime_error_log "text-hotkey" "$key_id: focus changed while waiting for clipboard"
+    exit 70
 fi
 
 if [[ -d "${TRANSACTION_DIR}" ]]; then
@@ -108,7 +156,7 @@ if [[ -d "${TRANSACTION_DIR}" ]]; then
     if [[ "${owner}" =~ ^[0-9]+$ ]] && kill -0 "${owner}" 2>/dev/null; then
         exit 75
     fi
-    rm -f "${PREVIOUS_FILE}" "${PREVIOUS_TYPE_FILE}" "${PID_FILE}" "${HISTORY_FILE}" "${EVENTS_FILE}" "${TRANSFER_LOG}" "${OFFER_FILE}" "${CHECK_FILE}"
+    rm -f "${PREVIOUS_FILE}" "${PREVIOUS_TYPE_FILE}" "${PID_FILE}" "${HISTORY_FILE}" "${EVENTS_FILE}" "${TRANSFER_LOG}" "${OFFER_FILE}" "${CHECK_FILE}" "${IGNORE_FILE}"
     rmdir "${TRANSACTION_DIR}" 2>/dev/null || exit 75
 fi
 
@@ -260,13 +308,73 @@ cleanup() {
     fi
 
     stop_copy_owner
-    rm -f "${PREVIOUS_FILE}" "${PREVIOUS_TYPE_FILE}" "${PID_FILE}" "${HISTORY_FILE}" "${EVENTS_FILE}" "${TRANSFER_LOG}" "${OFFER_FILE}" "${CHECK_FILE}"
+    rm -f "${PREVIOUS_FILE}" "${PREVIOUS_TYPE_FILE}" "${PID_FILE}" "${HISTORY_FILE}" "${EVENTS_FILE}" "${TRANSFER_LOG}" "${OFFER_FILE}" "${CHECK_FILE}" "${IGNORE_FILE}"
     rmdir "${TRANSACTION_DIR}" 2>/dev/null || true
 }
-trap cleanup EXIT
+on_exit() {
+    local status=$?
+    cleanup || true
+    if (( status != 0 )); then
+        yesko_runtime_error_log "text-hotkey" "$key_id: exit=$status"
+    fi
+    return "$status"
+}
+trap on_exit EXIT
 trap 'exit 129' HUP
 trap 'exit 130' INT
 trap 'exit 143' TERM
+
+if [[ -n "${history_slot}" ]]; then
+    selected_line="$(history_line "${history_slot}")"
+    if [[ -z "${selected_line}" ]]; then
+        printf 'text-hotkey: clipboard history slot %s has no entry.\n' "${history_slot}" >&2
+        exit 67
+    fi
+    # This newline terminates cliphist's record selector only. The decoded
+    # clipboard payload is written byte-for-byte without adding data.
+    printf '%s\n' "${selected_line}" | cliphist decode > "${HISTORY_FILE}"
+    if [[ ! -s "${HISTORY_FILE}" ]]; then
+        printf 'text-hotkey: clipboard history slot %s could not be decoded.\n' "${history_slot}" >&2
+        exit 67
+    fi
+    selected_mime="$(file --brief --mime-type -- "${HISTORY_FILE}")"
+    if [[ "${selected_mime}" == image/* ]]; then
+        # Send the application's image-paste key, bypassing terminal text paste.
+        paste_action="paste-image"
+    fi
+    if [[ "${selected_mime}" == text/* ]]; then
+        selected_mime='text/plain;charset=utf-8'
+    fi
+    payload_path="$HISTORY_FILE"
+else
+    payload_path="$snippet"
+    selected_mime='text/plain;charset=utf-8'
+fi
+
+# Native transaction preserves distinct MIME payloads. Never fall back after
+# a native transaction might have changed the clipboard.
+if [[ -x "$NATIVE_CLIPBOARD_HELPER" ]] && { [[ -z "${YESKO_HYPR_IPC_HELPER:-}" ]] || [[ -n "${YESKO_CLIPBOARD_TRANSACTION_HELPER:-}" ]]; }; then
+    native_status=0
+    if ! check_focus; then exit 70; fi
+    "$NATIVE_CLIPBOARD_HELPER" "$payload_path" "$selected_mime" "$paste_action" "$IPC_HELPER" "$target_window" "$IGNORE_FILE" {lock_fd}>&- 2>"${TRANSFER_LOG}" || native_status=$?
+    while IFS= read -r diagnostic; do
+        case "$diagnostic" in
+            "clipboard: "*|"clipboard recovery: "*)
+                yesko_runtime_error_log "text-hotkey" "$key_id: $diagnostic" ;;
+        esac
+    done < "${TRANSFER_LOG}"
+    if (( native_status != 78 )); then
+        # 67 is guaranteed to be before a selection mutation in the native helper.
+        # Do not hold the lock waiting for history notifications that cannot exist.
+        if (( native_status != 67 )); then
+            wait_for_history_events 2 || true
+        fi
+        if (( native_status != 0 )); then
+            yesko_runtime_error_log "text-hotkey" "$key_id: native clipboard exit=$native_status"
+        fi
+        exit "$native_status"
+    fi
+fi
 
 previous_types_status=0
 previous_types="$(LC_ALL=C timeout 1s wl-paste --list-types 2>"${CHECK_FILE}")" || previous_types_status=$?
@@ -294,6 +402,7 @@ previous_type="$(awk '
     }
 ' <<<"${previous_types}")" || {
     printf 'text-hotkey: current clipboard has multiple formats that cannot be restored together.\n' >&2
+    yesko_runtime_error_log "text-hotkey" "$key_id: rich clipboard preservation refused"
     exit 67
 }
 
@@ -306,36 +415,9 @@ elif [[ -n "${previous_type}" ]]; then
     exit 67
 fi
 
-if [[ -n "${history_slot}" ]]; then
-    selected_line="$(history_line "${history_slot}")"
-    if [[ -z "${selected_line}" ]]; then
-        printf 'text-hotkey: clipboard history slot %s has no entry.\n' "${history_slot}" >&2
-        exit 67
-    fi
-    # This newline terminates cliphist's record selector only. The decoded
-    # clipboard payload is written byte-for-byte without adding data.
-    printf '%s\n' "${selected_line}" | cliphist decode > "${HISTORY_FILE}"
-    if [[ ! -s "${HISTORY_FILE}" ]]; then
-        printf 'text-hotkey: clipboard history slot %s could not be decoded.\n' "${history_slot}" >&2
-        exit 67
-    fi
-    selected_mime="$(file --brief --mime-type -- "${HISTORY_FILE}")"
-    if [[ "${selected_mime}" == image/* ]]; then
-        # Send the application's image-paste key, bypassing terminal text paste.
-        paste_action="paste-image"
-    fi
-    if [[ "${selected_mime}" == text/* ]]; then
-        selected_mime='text/plain;charset=utf-8'
-    fi
-    if ! start_clipboard_offer "${HISTORY_FILE}" "${selected_mime}"; then
-        printf 'text-hotkey: clipboard offer could not be established.\n' >&2
-        exit 68
-    fi
-else
-    if ! start_clipboard_offer "${snippet}" 'text/plain;charset=utf-8'; then
-        printf 'text-hotkey: clipboard offer could not be established.\n' >&2
-        exit 68
-    fi
+if ! start_clipboard_offer "$payload_path" "$selected_mime"; then
+    printf 'text-hotkey: clipboard offer could not be established.\n' >&2
+    exit 68
 fi
 expected_history_events=$((expected_history_events + 1))
 

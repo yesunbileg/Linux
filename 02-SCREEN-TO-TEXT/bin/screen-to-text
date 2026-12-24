@@ -196,9 +196,6 @@ fi
 lock_acquired=1
 printf '%s\n' "$$" >"$lock_pid_file" || exit 1
 
-geometry="$(timeout --foreground --kill-after=2s "${selection_timeout}s" slurp 2>/dev/null)" || exit 0
-[[ -n "${geometry//[[:space:]]/}" ]] || exit 0
-
 tmp_dir="$(mktemp -d "${runtime_dir%/}/screen-to-text.XXXXXX")"
 image_file="$tmp_dir/region.png"
 prepared_file="$tmp_dir/prepared.png"
@@ -206,8 +203,52 @@ tsv_file="$tmp_dir/ocr.tsv"
 raw_file="$tmp_dir/layout.txt"
 clean_file="$tmp_dir/clean.txt"
 
-timeout --foreground --kill-after=2s "${capture_timeout}s" grim -g "$geometry" "$image_file" \
-    || die "screen capture failed"
+qs -c caelestia ipc call picker openFreezeOcr "$image_file" >/dev/null 2>&1 \
+    || die "failed to open Caelestia picker"
+
+python3 - "$selection_timeout" "$image_file" <<'PY' || exit 0
+import json, subprocess, sys, time
+from pathlib import Path
+
+timeout = float(sys.argv[1])
+target = Path(sys.argv[2])
+
+def picker_open() -> bool:
+    try:
+        out = subprocess.check_output(["hyprctl", "layers", "-j"], text=True, timeout=3)
+        layers = json.loads(out)
+        return any(
+            l.get("namespace") == "caelestia-area-picker"
+            for o in layers.values()
+            for lv in o.get("levels", {}).values()
+            for l in lv
+        )
+    except Exception:
+        return False
+
+appear_deadline = time.monotonic() + 8.0
+appeared = False
+while time.monotonic() < appear_deadline:
+    if picker_open():
+        appeared = True
+        break
+    time.sleep(0.05)
+if not appeared:
+    sys.exit(1)
+
+close_deadline = time.monotonic() + timeout
+while time.monotonic() < close_deadline:
+    if not picker_open():
+        break
+    time.sleep(0.05)
+
+file_deadline = time.monotonic() + 2.0
+while time.monotonic() < file_deadline:
+    if target.is_file() and target.stat().st_size > 0:
+        sys.exit(0)
+    time.sleep(0.05)
+sys.exit(1)
+PY
 
 timeout --foreground --kill-after=2s "${command_timeout}s" \
     python3 "$preprocess_script" --padding "$padding" --scale "$scale" \

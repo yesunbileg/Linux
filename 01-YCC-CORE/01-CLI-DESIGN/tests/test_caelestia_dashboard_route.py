@@ -39,12 +39,17 @@ def make_dashboard(events: list[tuple[str, str]]) -> module.Dashboard:
 routing = make_dashboard([])
 routing_calls: list[str] = []
 routing.caelestia_menu = lambda: routing_calls.append("caelestia")
-routing.open_syncthing_web_gui = lambda: routing_calls.append("syncthing")
+assert not hasattr(module.Dashboard, "open_syncthing_web_gui")
 
 routing.open_option(3)
-routing.open_option(4)
+try:
+    routing.open_option(4)
+except module.DashboardError:
+    pass
+else:
+    raise AssertionError("Retired fifth route still available")
 
-assert routing_calls == ["caelestia", "syncthing"]
+assert routing_calls == ["caelestia"]
 
 
 folder = make_dashboard([])

@@ -5,6 +5,7 @@ import os
 import re
 import shutil
 import subprocess
+import sys
 import unittest
 from pathlib import Path
 
@@ -12,6 +13,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 GUI_ROOT = ROOT.parent / "02-GUI-DESIGN"
 HOME = Path.home()
+sys.path.insert(0, str(ROOT / "src"))
 
 
 class IntegrationTests(unittest.TestCase):
@@ -87,13 +89,13 @@ class IntegrationTests(unittest.TestCase):
 
     def test_user_navigation_and_safety_contract(self) -> None:
         registry = (GUI_ROOT / "qml/yesko/PageRegistry.qml").read_text(encoding="utf-8")
-        self.assertEqual(registry.count("category:"), 7)
+        self.assertEqual(registry.count("category:"), 5)
         self.assertNotIn('label: "Home"', registry)
         self.assertNotIn('label: "Media"', registry)
         self.assertIn('label: "Input"', registry)
         self.assertIn('description: "Run saved combos"', registry)
         self.assertIn('label: "Phone", icon: "smartphone", description: "USB and Wi-Fi phone control", category: "tools"', registry)
-        self.assertIn('label: "Browser Scripts", icon: "web", description: "Editable userscript reference cards", category: "tools"', registry)
+        self.assertNotIn('label: "Browser Scripts"', registry)
         self.assertNotIn('label: "Maintenance"', registry)
         self.assertNotIn('label: "Utilities"', registry)
         self.assertNotIn('label: "Power"', registry)
@@ -108,9 +110,9 @@ class IntegrationTests(unittest.TestCase):
         self.assertNotIn("ScreenToTextPage", components)
         self.assertIn("OthersPage", components)
         self.assertIn("OtherFeatureDetailPage", components)
-        self.assertIn("BrowserScriptsPage", components)
+        self.assertNotIn("BrowserScriptsPage", components)
         self.assertIn("PhonePage", components)
-        self.assertIn("BrowserScriptDetailPage", components)
+        self.assertNotIn("BrowserScriptDetailPage", components)
         self.assertNotIn('featureKey: "browser-scripts"', components)
         others = (GUI_ROOT / "qml/yesko/pages/OthersPage.qml").read_text(encoding="utf-8")
         catalog = (GUI_ROOT / "qml/yesko/pages/OtherFeatureCatalog.qml").read_text(encoding="utf-8")
@@ -124,15 +126,14 @@ class IntegrationTests(unittest.TestCase):
         self.assertIn("OCR capture remains available from Input and the dedicated keyboard shortcut", catalog)
         self.assertIn('title: "Power"', catalog)
         self.assertIn('title: "NextDNS"', catalog)
-        self.assertIn('title: "Syncthing"', catalog)
-        self.assertIn('title: "Thunar"', catalog)
+        self.assertNotIn('title: "Syncthing"', catalog)
+        self.assertNotIn('title: "Thunar"', catalog)
         self.assertIn('title: "Y Editor"', catalog)
         self.assertIn('folder: "14-Y-EDITOR"', catalog)
         self.assertIn('featureKey: "y-editor"', components)
         self.assertIn('runAction("tools", "y_editor_set"', detail)
-        self.assertIn('featureKey: "thunar"', components)
+        self.assertNotIn('featureKey: "thunar"', components)
         self.assertIn('folder: "06-BATTERY-CONTROL"', catalog)
-        self.assertIn('folder: "01-YCC-CORE/03-CONTROL-BACKEND"', catalog)
         self.assertNotIn('key: "browser-scripts"', catalog)
         self.assertNotIn("StateLayer", others)
         self.assertIn('text: "Features"', others)
@@ -150,7 +151,7 @@ class IntegrationTests(unittest.TestCase):
         self.assertIn('text: "Full 100%"', detail)
         self.assertIn('text: "Auto 100 → 80"', detail)
         self.assertIn('text: "NextDNS"', detail)
-        self.assertIn('runAction("tools", "syncthing"', detail)
+        self.assertNotIn('runAction("tools", "syncthing"', detail)
         self.assertIn('requestConfirmation("battery", mode', detail)
         self.assertIn('requestConfirmation(', detail)
         for name in ("other-features.json", "other-features.backup.json"):
@@ -204,42 +205,45 @@ class IntegrationTests(unittest.TestCase):
         self.assertIn("scroll_set", sensitivity)
         self.assertIn('scroll_factor: "0.30"', (GUI_ROOT / "qml/yesko/Backend.qml").read_text(encoding="utf-8"))
 
-    def test_browser_scripts_are_a_standalone_editable_card_page(self) -> None:
-        registry = (GUI_ROOT / "qml/yesko/PageCompRegistry.qml").read_text(encoding="utf-8")
-        catalog = (GUI_ROOT / "qml/yesko/pages/BrowserScriptCatalog.qml").read_text(encoding="utf-8")
-        page = (GUI_ROOT / "qml/yesko/pages/BrowserScriptsPage.qml").read_text(encoding="utf-8")
-        detail = (GUI_ROOT / "qml/yesko/pages/BrowserScriptDetailPage.qml").read_text(encoding="utf-8")
+    def test_thunar_integration_is_retired(self):
+        import re
+        qml = GUI_ROOT / "qml/yesko"
+        catalog = (qml / "pages/OtherFeatureCatalog.qml").read_text()
+        registry = (qml / "PageCompRegistry.qml").read_text()
+        keys = re.findall(r'key: "([^"]+)"', catalog)
+        self.assertEqual(keys, re.findall(r'featureKey: "([^"]+)"', registry))
+        self.assertNotIn("thunar", keys)
+        self.assertFalse((ROOT.parent.parent / "12-THUNAR").exists())
+        for path in (ROOT / "data").glob("other-features*.json"):
+            self.assertNotIn("thunar", [entry["key"] for entry in json.loads(path.read_text())["features"]])
 
-        for key in ("subtitle-copy", "yt-dlp-builder", "chatgpt-exporter"):
-            self.assertIn(f'scriptKey: "{key}"', registry)
-            self.assertIn(f'key: "{key}"', catalog)
-        self.assertIn('fileName: "YESKO-Universal-Subtitle-Copy-Ctrl-C.user.js"', catalog)
-        self.assertIn('fileName: "YESKO-yt-dlp-Command-Builder-v2.3.0.user.js"', catalog)
-        self.assertIn('fileName: "YESKO-ChatGPT-Exporter-v2.35.1.user.js"', catalog)
-        self.assertIn('dataPath: projectRoot + "/data/browser-scripts.json"', catalog)
-        self.assertIn("ConnectedRect", page)
-        self.assertIn("StateLayer", page)
-        self.assertIn("Keys.onReturnPressed", page)
-        self.assertIn("activeFocusOnTab: true", page)
-        self.assertIn("root.nState.openSubPage(index + 1)", page)
-        self.assertIn("StyledTextField", detail)
-        self.assertIn("TextArea", detail)
-        self.assertIn('text: "Save changes"', detail)
-        self.assertIn("dirty", detail)
-        self.assertIn("Keys.onEscapePressed", detail)
-        self.assertIn("atomicWrites: true", page + detail)
-        self.assertIn('runAction("metadata", "save"', detail)
-        self.assertNotIn("setText(", detail)
+    def test_syncthing_is_retired(self):
+        from yesko_control import core
+        from yesko_control.errors import ControlError
+        from unittest.mock import patch
+        qml = GUI_ROOT / "qml/yesko"
+        for name in ("PageCompRegistry.qml", "pages/OtherFeatureCatalog.qml", "pages/OtherFeatureDetailPage.qml"):
+            self.assertNotIn("syncthing", (qml / name).read_text().lower())
+        for path in (ROOT / "data").glob("other-features*.json"):
+            self.assertNotIn("syncthing", [entry["key"] for entry in json.loads(path.read_text())["features"]])
+        with patch.object(core, "run_command") as run, patch.object(core.subprocess, "Popen") as spawn:
+            with self.assertRaises(ControlError):
+                core._tools_action("syncthing", {})
+            run.assert_not_called()
+            spawn.assert_not_called()
 
-        for name in ("browser-scripts.json", "browser-scripts.backup.json"):
-            path = ROOT / "data" / name
-            payload = json.loads(path.read_text(encoding="utf-8"))
-            self.assertEqual(len(payload["scripts"]), 3)
-            ignored = subprocess.run(
-                ["git", "-C", str(ROOT.parent.parent), "check-ignore", "-q", str(path)],
-                check=False,
-            )
-            self.assertNotEqual(ignored.returncode, 0, f"tracked data must not be ignored: {path}")
+    def test_browser_scripts_are_retired(self) -> None:
+        from yesko_control.store import DATASETS, save
+        from yesko_control.errors import ControlError
+        qml = GUI_ROOT / "qml/yesko"
+        self.assertNotIn("browser-scripts", (qml / "PageRegistry.qml").read_text())
+        self.assertNotIn("BrowserScript", (qml / "PageCompRegistry.qml").read_text())
+        self.assertFalse(list((qml / "pages").glob("BrowserScript*.qml")))
+        self.assertFalse(list((ROOT / "data").glob("browser-scripts*.json")))
+        self.assertNotIn("scripts", DATASETS)
+        self.assertIn("function runtimePages(): string", (qml / "YeskoIntegration.qml").read_text())
+        with self.assertRaises(ControlError):
+            save("save", {"dataset": "scripts"})
 
     def test_project_structure_has_no_runtime_or_machine_specific_source_leaks(self) -> None:
         manifest = json.loads((ROOT / "manifest.json").read_text(encoding="utf-8"))
@@ -268,7 +272,7 @@ class IntegrationTests(unittest.TestCase):
     def test_release_runtime_dependencies_are_present(self) -> None:
         for name in (
             "SettingsStack.qml", "InputPage.qml", "HotkeyDetailPage.qml",
-            "BrowserScriptsPage.qml", "BrowserScriptDetailPage.qml", "OtherFeatureDetailPage.qml",
+            "OtherFeatureDetailPage.qml",
         ):
             self.assertTrue((GUI_ROOT / "qml/yesko/components" / name).exists() or (GUI_ROOT / "qml/yesko/pages" / name).exists(), name)
         manifest = (ROOT / "manifest.json").read_text(encoding="utf-8")
@@ -313,7 +317,7 @@ class IntegrationTests(unittest.TestCase):
         self.assertIn("reducedMotion", stack)
         self.assertIn("if (root.visible)", stack)
         self.assertIn("if (root.visible && root.depth", stack)
-        for page in ("InputPage.qml", "BrowserScriptsPage.qml"):
+        for page in ("InputPage.qml",):
             self.assertIn("function pageActivated", (GUI_ROOT / "qml/yesko/pages" / page).read_text(encoding="utf-8"))
 
         for legacy_page in ("HealthPage.qml", "OtherPage.qml", "DownloadsPage.qml", "MediaPage.qml", "RepositoryPage.qml"):
@@ -415,7 +419,7 @@ class IntegrationTests(unittest.TestCase):
         self.assertFalse((GUI_ROOT / "qml/yesko/pages/ModulePage.qml").exists())
         self.assertIn("StyledRadioButton", detail)
         self.assertIn("StableToggleRow", detail)
-        self.assertIn('buttonText: "Open"', detail)
+        self.assertNotIn('buttonText: "Open"', detail)
         for state in ("Loading", "Empty", "Error", "Unavailable", "Ready"):
             self.assertIn(state, collection)
         self.assertIn('text: "Authorize"', auth)
@@ -438,11 +442,11 @@ class IntegrationTests(unittest.TestCase):
     def test_pagebase_root_children_follow_single_visual_host_contract(self) -> None:
         registry = (GUI_ROOT / "qml/yesko/PageCompRegistry.qml").read_text(encoding="utf-8")
         page_names = re.findall(r"^        Component\s*\{\s*([A-Za-z0-9_]+)\s*\{", registry, re.M)
-        self.assertEqual(len(page_names), 7)
+        self.assertEqual(len(page_names), 5)
         invalid = {"Timer", "Connections", "FolderDialog", "QtObject", "Instantiator",
                    "ListModel", "Action", "Shortcut", "Process", "FileDialog"}
         for page_name in (
-            "InputPage", "MacroPage", "PhonePage", "BrowserScriptsPage", "BrowserScriptDetailPage",
+            "InputPage", "MacroPage", "PhonePage",
             "OthersPage", "OtherFeatureDetailPage",
         ):
             path = GUI_ROOT / "qml/yesko/pages" / f"{page_name}.qml"

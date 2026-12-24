@@ -35,14 +35,6 @@ QtObject {
             details: "3-finger up reopens the last closed special workspace when it still has windows; 3-finger down toggles special workspace. 4-finger horizontal swipes switch workspaces, 4-finger down locks the session, and a stationary 4-finger tap opens Screen to Text."
         },
         {
-            key: "thunar",
-            icon: "folder",
-            title: "Thunar",
-            summary: "Thunar custom actions, hotkeys, plugins and file-manager enhancements",
-            folder: "12-THUNAR",
-            details: "YCC-managed Thunar integrations and enhancements. Current feature: Ctrl+Shift+C copies selected item paths; with no selection it copies the current folder path. This card is informational only and has no GUI button or toggle."
-        },
-        {
             key: "y-editor",
             icon: "edit_square",
             title: "Y Editor",
@@ -65,14 +57,6 @@ QtObject {
             summary: "Turn protected DNS on or off",
             folder: "01-YCC-CORE/05-SYSTEM-DOCTOR/06-DNS-NETWORK-CONTROL",
             details: "The toggle enables encrypted NextDNS through systemd-resolved or returns to the normal system DNS configuration."
-        },
-        {
-            key: "syncthing",
-            icon: "sync",
-            title: "Syncthing",
-            summary: "Open the local synchronization interface",
-            folder: "01-YCC-CORE/03-CONTROL-BACKEND",
-            details: "Open starts the user Syncthing service when needed and launches its local Web interface."
         }
     ]
 

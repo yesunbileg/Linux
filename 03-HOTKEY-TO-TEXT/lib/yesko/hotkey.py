@@ -304,9 +304,18 @@ class Backend:
             lines.append('hl.plugin.load(os.getenv("HOME") .. "/.local/lib/yesko-control/caps-text.so")')
         else:
             lines.append(f"hl.plugin.load({json.dumps(str(plugin))})")
-        lines.append('hl.on("config.reloaded", function()')
-        lines.append('    assert(hl.plugin.yesko_text, "Caps plugin is unavailable")')
-        lines.append('    hl.plugin.yesko_text.configure({')
+        # Hyprland's initial config.reloaded precedes PluginSystem creation.
+        # Loading a config plugin rebuilds the Lua state and emits reload again.
+        # Timers and event subscriptions from the old state are disposed by Hyprland.
+        lines.extend([
+            "local configured = false",
+            "local pending = false",
+            "local function configureWhenReady()",
+            "    if configured then return true end",
+            "    local api = hl.plugin.yesko_text",
+            '    if not api or type(api.configure) ~= "function" then return false end',
+            "    api.configure({",
+        ])
         for entry in caps_entries:
             command = json.dumps(f"{provider} {runner_command} {entry.hotkey_id}")
             lines.append(f"        [{json.dumps(entry.hotkey_id)}] = {command},")
@@ -314,7 +323,21 @@ class Backend:
             history = 10 if number == 0 else number
             lines.append(f'        ["alt-{number}"] = {json.dumps(f"{provider} {runner_command} history-{history}")},')
             lines.append(f'        ["alt-caps-{number}"] = {json.dumps(f"{provider} $HOME/.local/bin/yesko-macro play --slot {number}")},')
-        lines.extend(['    })', 'end)'])
+        lines.extend([
+            "    })",
+            "    configured = true",
+            "    return true",
+            "end",
+            'hl.on("config.reloaded", function()',
+            "    if configureWhenReady() or pending then return end",
+            "    pending = true",
+            "    -- The event loop starts only after PluginSystem initialization.",
+            "    hl.timer(function()",
+            "        pending = false",
+            '        assert(configureWhenReady(), "Caps plugin is unavailable after initialization")',
+            '    end, { timeout = 1, type = "oneshot" })',
+            "end)",
+        ])
         return ("\n".join(lines) + "\n").encode()
 
     def _run(self, *args: str) -> subprocess.CompletedProcess[str]:

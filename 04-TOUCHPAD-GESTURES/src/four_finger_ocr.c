@@ -622,7 +622,15 @@ static int self_test(void) {
     return 0;
 }
 
+#ifndef YESKO_GESTURE_BUILD_ID
+#define YESKO_GESTURE_BUILD_ID "untracked"
+#endif
+
 int main(int argc, char **argv) {
+    if (argc == 2 && strcmp(argv[1], "--build-id") == 0) {
+        puts(YESKO_GESTURE_BUILD_ID);
+        return 0;
+    }
     bool dry_run = false;
     bool capture = false;
     if (argc == 2 && strcmp(argv[1], "--self-test") == 0) {

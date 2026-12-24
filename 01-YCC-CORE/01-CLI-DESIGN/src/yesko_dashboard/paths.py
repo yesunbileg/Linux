@@ -1,4 +1,4 @@
-"""Validated paths and external endpoints used by TERMINAL-DASHBOARD."""
+"""Validated paths used by TERMINAL-DASHBOARD."""
 
 from __future__ import annotations
 
@@ -66,15 +66,11 @@ DOCTOR_TOOL = tool_path("system_doctor")
 DNS_TOOL = tool_path("dns")
 
 _DASHBOARD = _section("dashboard")
-_EXTERNAL = _section("external")
 OTHER_CHECKLIST_PATH = Path(
     os.environ.get(
         "YESKO_OTHER_CHECKLIST_PATH",
         PROJECT_ROOT / _DASHBOARD["other_checklist"],
     )
-)
-SYNCTHING_WEB_GUI = os.environ.get(
-    "YESKO_SYNCTHING_WEB_GUI", _EXTERNAL["syncthing_web_gui"]
 )
 YESKO_AUDIO = Path(
     os.environ.get("YESKO_AUDIO_PATH", PROJECT_ROOT / _DASHBOARD["audio"])

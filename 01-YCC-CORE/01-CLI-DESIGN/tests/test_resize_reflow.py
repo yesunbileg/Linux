@@ -67,7 +67,8 @@ try:
         CLEAR_SCREEN not in initial
         or SELECTED_BLUE not in initial
         or b"OWN TOOLS" not in initial
-        or b"PORTAL" not in initial
+        or b"PORTAL" in initial
+        or b"SYNCTHING" in initial
         or b"TERMINAL-DASHBOARD" not in initial
         or b"M " not in initial
         or b"\x1b[48;2;36;36;36m" not in initial

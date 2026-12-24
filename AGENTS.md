@@ -17,8 +17,7 @@ source, GitHub нь backup + version history.
 - Repo source нь canonical. `~/.config`/`~/.local` бол зөвхөн generated/reapplied
   runtime layer, source copy биш. Folder rename хийхдээ registry, manifest,
   docs, tests, installer бүх reference-ийг нэг өөрчлөлтөөр шинэчилнэ.
-- Macro logic зөвхөн `09-MACRO-RECORDER/`, browser userscript logic зөвхөн
-  `10-YESKO-BROWSER/` дотор байна. Root `OTHER` folder байхгүй; `Others` бол
+- Macro logic зөвхөн `09-MACRO-RECORDER/` дотор байна. Root `OTHER` folder байхгүй; `Others` бол
   зөвхөн GUI tab.
 
 ## Architecture ба UI
@@ -26,12 +25,10 @@ source, GitHub нь backup + version history.
 - Canonical flow: `GUI → ~/.local/bin/yesko-control → Python backend → feature
   backend`. GUI system command шууд ажиллуулахгүй. `PageRegistry` ба
   `PageCompRegistry` ижил дараалалтай байна.
-- Top-level дараалал: `Input`, `Macros`, `Phone`, `Insomnia`, `Browser
-  Scripts`, `Anime English`, `Others`. Media болон in-app Git/Commits action
+- Top-level дараалал: `Input`, `Macros`, `Phone`, `Anime English`, `Others`. Media болон in-app Git/Commits action
   байхгүй.
-- `Browser Scripts` fixed userscript бүрийг editable reference card болгоно;
-  script logic GUI дотор ажиллуулахгүй. `Others` нь `Features`/`Hotkeys`-тай:
-  Power = 3 charging mode, NextDNS = нэг toggle, Syncthing = нэг Open action.
+- `Others` нь `Features`/`Hotkeys`-тай:
+  Power = 3 charging mode, NextDNS = нэг toggle.
 - System Doctor нь user page/feature биш, AI-ийн on-demand audit interface.
 - Shared UI metadata-г `01-YCC-CORE/03-CONTROL-BACKEND/data/`, feature state-г
   тухайн canonical feature-ийн data contract-аар atomic хадгална.
@@ -53,13 +50,6 @@ source, GitHub нь backup + version history.
 - `14-Y-EDITOR` нь modified Swappy source, build, selector backend-ийг бүхэлд
   нь эзэмшинэ. Runtime `y-editor` binary generated; `swappy` launcher нь GUI
   toggle-ийн atomic state-аар Y Editor эсвэл system Swappy-г сонгоно.
-- `15-INSOMNIA` нь timed awake session-ийг user systemd manager дахь түр
-  sleep/idle/handle-lid-switch inhibitor ба calendar timer-аар удирдана.
-  Байнгын daemon эсвэл privileged power тохиргоо нэмэхгүй. Таг хаахад
-  компьютер сэрүүн үлдээж Codex/GPT зэрэг ажлыг үргэлжлүүл. Session идэвхтэй
-  үед таг хаахад зөвхөн дотоод дэлгэцийг унтрааж, audio output-уудыг mute
-  хийнэ; нээхэд өмнөх төлөвийг сэргээ. App freeze/blocklist, keyboard гэрэл,
-  батарей/температурын удирдлага нэмэхгүй.
 - `09-MACRO-RECORDER` owns AI-authored `combos/0.py` through `9.py`.
   Alt+Caps+number runs code on demand; Alt+number pastes clipboard history.
   Top-row/keypad numbers are equivalent independently of Num Lock. No input

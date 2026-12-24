@@ -97,7 +97,7 @@ fi
     def invoke(self, case, key="alt-a", actor="A"):
         return subprocess.run(["bash", self.runner, key],
                               env={**self.env, "TEST_CASE": case, "TEST_ACTOR": actor},
-                              capture_output=True, timeout=6)
+                              capture_output=True, timeout=12)
 
     def test_waits_for_expected_bytes_before_dispatch(self):
         result = self.invoke("delayed")
@@ -111,7 +111,7 @@ fi
         self.assertEqual(self.wait_for("received").read_text(), SNIPPET)
         self.assertEqual((self.root / "clipboard").read_text(), OLD)
 
-    def test_rejects_overlap_before_the_first_process_writes_its_pid(self):
+    def test_bounded_wait_never_enters_locked_transaction(self):
         with subprocess.Popen(["bash", self.runner, "alt-a"],
                               env={**self.env, "TEST_CASE": "lock"},
                               stdout=subprocess.PIPE, stderr=subprocess.PIPE) as first:
@@ -125,6 +125,27 @@ fi
                 (self.root / "release-first").touch()
                 _, stderr = first.communicate(timeout=6)
             self.assertEqual(first.returncode, 0, stderr)
+
+    def test_native_burst_waits_for_serialized_transactions(self):
+        self.stub("native", """
+sleep .70
+printf 'ignored\nignored\n' >> "$XDG_RUNTIME_DIR/text-hotkey-clipboard-transaction/history-events"
+printf 'done\n' >> "$TEST_ROOT/native-results"
+""")
+        env = {**self.env, "TEST_CASE": "good",
+               "YESKO_CLIPBOARD_TRANSACTION_HELPER": str(self.commands / "native")}
+        jobs = [subprocess.Popen(["bash", self.runner, "alt-a"], env=env,
+                                 stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+                for _ in range(9)]
+        try:
+            results = [job.communicate(timeout=12) for job in jobs]
+            self.assertEqual([job.returncode for job in jobs], [0]*len(jobs), results)
+            self.assertEqual((self.root / "native-results").read_text().count("done"), 9)
+        finally:
+            for job in jobs:
+                if job.poll() is None:
+                    job.kill()
+                    job.communicate()
 
     def test_restore_clipboard_owner_does_not_keep_runner_locked(self):
         self.assertEqual(self.invoke("detached").returncode, 0)

@@ -37,6 +37,8 @@ class ClipboardHandoff(unittest.TestCase):
             clipboard.write_text("" if empty else "previous clipboard")
             formats.write_text("" if empty else "text/plain\ntext/html\n" if rich else "text/plain\n")
             programs = {
+                "hyprctl": """printf '%s\\n' '{"address":"0x123"}'""",
+                "ipc": "exit 99",
                 "wl-paste": '''
 if [[ "$1" == --list-types ]]; then
     [[ "$TEST_TYPES_ERROR" != yes ]] || exit 1
@@ -77,6 +79,8 @@ cat >"$TEST_CLIPBOARD"
                 "HOME": directory,
                 "PATH": f"{fake_bin}:{os.environ['PATH']}",
                 "XDG_RUNTIME_DIR": str(runtime),
+                "YESKO_HYPR_IPC_HELPER": str(fake_bin / "ipc"),
+                "YESKO_HOTKEY_CHECK_FOCUS": "1",
                 "TEST_CLIPBOARD": str(clipboard),
                 "TEST_FORMATS": str(formats),
                 "TEST_WRITES": str(log),

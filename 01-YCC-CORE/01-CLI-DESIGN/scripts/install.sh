@@ -67,6 +67,9 @@ cleanup() {
     done
     if "$services_changed"; then
       systemctl --user daemon-reload || failure=1
+      if "$new_unit_touched" && "$new_active"; then
+        systemctl --user restart "$replacement_unit" >/dev/null || failure=1
+      fi
       if "$legacy_touched"; then
         if "$legacy_enabled"; then
           systemctl --user enable "$legacy_unit" >/dev/null || failure=1
@@ -100,7 +103,7 @@ queue() {
 
 safe_link() {
   local target="$1" link="$2" staged
-  [[ -e "$target" ]] || {
+  [[ -e "$target" || ( "${operation[$target]:-}" == replace && -f "${replacement[$target]:-}" ) ]] || {
     printf 'Missing installer target: %s\n' "$target" >&2
     exit 69
   }
@@ -262,7 +265,10 @@ Y_EDITOR="$WORKSPACE_ROOT/14-Y-EDITOR"
 FOUR_FINGER_OCR="$WORKSPACE_ROOT/04-TOUCHPAD-GESTURES"
 "$YESKO_RUNTIME/scripts/build-hyprland-ipc"
 make -C "$WORKSPACE_ROOT/03-HOTKEY-TO-TEXT" all
-"$FOUR_FINGER_OCR/scripts/build-four-finger-ocr"
+gesture_stage="$transaction/four-finger-ocr"
+"$FOUR_FINGER_OCR/scripts/build-four-finger-ocr" --output "$gesture_stage"
+[[ -f "$gesture_stage" && ! -L "$gesture_stage" && -x "$gesture_stage" ]] || exit 69
+queue replace "$FOUR_FINGER_OCR/bin/four-finger-ocr" "$gesture_stage"
 HOME="$transaction/editor-home" XDG_CACHE_HOME="$transaction/editor-cache" "$Y_EDITOR/scripts/build-y-editor"
 editor_stage="$transaction/editor-home/.local/bin/y-editor"
 [[ -f "$editor_stage" && ! -L "$editor_stage" ]] || {
@@ -297,8 +303,7 @@ safe_link "$WORKSPACE_ROOT/03-HOTKEY-TO-TEXT/build/caps-text.so" \
 safe_link "$WORKSPACE_ROOT/09-MACRO-RECORDER/bin/yesko-macro" \
   "$HOME/.local/bin/yesko-macro"
 
-safe_link "$WORKSPACE_ROOT/15-INSOMNIA/bin/insomniactl" \
-  "$HOME/.local/bin/insomniactl"
+remove_retired_launcher "$HOME/.local/bin/insomniactl" "$WORKSPACE_ROOT/15-INSOMNIA/bin/insomniactl"
 
 ANIME_FILE_PICKER="$WORKSPACE_ROOT/11-ANIME-ENGLISH/bin/anime-learning-file-picker"
 migrate_known_launcher "$HOME/.local/libexec/yesko-control/anime-learning-file-picker" \
@@ -313,7 +318,7 @@ remove_retired_launcher "$HOME/.local/bin/off" "$TERMINAL_HOTKEYS/bin/off" \
 install_phone_launcher
 migrate_known_launcher "$HOME/.local/bin/yesko-auto-copy-shell" \
   a18731f3ba334a4fda63c75bbe7cb3d4af8a44ba49ad6d2b25d6081f92645f80
-safe_link "$TERMINAL_HOTKEYS/bin/yesko-auto-copy-shell" \
+safe_link "$(readlink -f -- "$TERMINAL_HOTKEYS/bin/yesko-auto-copy-shell")" \
   "$HOME/.local/bin/yesko-auto-copy-shell"
 
 migrate_known_launcher "$HOME/.local/bin/swappy" \
@@ -517,6 +522,10 @@ services_changed=true
 systemctl --user daemon-reload
 new_unit_touched=true
 systemctl --user enable --now "$replacement_unit"
+if "$new_active"; then
+  systemctl --user restart "$replacement_unit"
+fi
+"$FOUR_FINGER_OCR/scripts/build-four-finger-ocr" --verify-live
 "$YESKO_RUNTIME/bin/capture-hyprland-session"
 
 printf 'PASS: TERMINAL-DASHBOARD runtime links installed\n'

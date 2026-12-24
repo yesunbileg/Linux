@@ -15,7 +15,7 @@ hl.layer_rule({
 
 hl.bind(
     "SUPER + SHIFT + S",
-    hl.dsp.exec_cmd(frozen_capture)
+    hl.dsp.exec_cmd("qs -c caelestia ipc call picker openFreezeClip")
 )
 
 hl.bind(

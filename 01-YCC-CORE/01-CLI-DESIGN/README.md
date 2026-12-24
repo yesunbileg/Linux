@@ -22,15 +22,12 @@ YESKO-CONTROL-CENTER/
 ├── 06-BATTERY-CONTROL/
 ├── 08-CALCULATOR/
 ├── 09-MACRO-RECORDER/
-├── 10-YESKO-BROWSER/
 ├── 11-ANIME-ENGLISH/
-├── 12-THUNAR/
 ├── 13-TERMINA-HOTKEYS/
-├── 14-Y-EDITOR/
-└── 15-INSOMNIA/
+└── 14-Y-EDITOR/
 ```
 
-The CLI routes to Hotkeys, Battery, DNS, the Caelestia checklist and Syncthing. It creates no
+The CLI routes to Hotkeys, Battery, DNS, and the Caelestia checklist. It creates no
 idle process. Shared Hyprland session/IPC helpers are owned by
 `../04-YESKO-RUNTIME/`; System Doctor and nested DNS control are owned by
 `../05-SYSTEM-DOCTOR/`.

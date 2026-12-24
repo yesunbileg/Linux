@@ -102,6 +102,20 @@ class RegressionTests(unittest.TestCase):
                 update._restore_snapshot_contents(root, metadata)
             self.assertEqual([p.read_text() for p in targets], ["original", "original"])
 
+    def test_touchpad_status_reports_stale_runtime(self):
+        with tempfile.TemporaryDirectory() as raw:
+            home = Path(raw)
+            cfg = home / ".config/caelestia/hypr-user.lua"
+            cfg.parent.mkdir(parents=True)
+            cfg.write_text("input = {}")
+            results = [CommandResult(0, '{"ok":true,"shortcut":"ALT+T"}', "", 0),
+                       CommandResult(1, "", "FAIL: stale binary", 0)]
+            with patch.object(core.Path, "home", return_value=home), \
+                 patch.object(core, "run_command", side_effect=results):
+                result = core.touchpad_status()
+            self.assertEqual(result["health"], "fail")
+            self.assertIs(result["four_finger_tap"]["runtime_matches"], False)
+
     def test_network_status_does_not_claim_resolution_verified(self):
         with patch.object(core, "run_command", return_value=CommandResult(0, "Managed: enabled\nsystemd-resolved: inactive", "", 0)):
             result = core.network_status()

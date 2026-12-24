@@ -19,8 +19,10 @@ BATTERY_NAME="${BATTERY_NAME:-BAT0}"
 BATTERY_DIR="${BATTERY_DIR:-/sys/class/power_supply/${BATTERY_NAME}}"
 START_FILE="${BATTERY_DIR}/charge_control_start_threshold"
 END_FILE="${BATTERY_DIR}/charge_control_end_threshold"
+CHARGE_TYPES_FILE="${BATTERY_DIR}/charge_types"
 CAPACITY_FILE="${BATTERY_DIR}/capacity"
 STATUS_FILE="${BATTERY_DIR}/status"
+CURRENT_FILE="${BATTERY_DIR}/current_now"
 
 FULL_START=95
 FULL_END=100
@@ -72,13 +74,30 @@ current_status() {
   [[ -f "$STATUS_FILE" ]] && cat "$STATUS_FILE" || printf '?'
 }
 
+current_charge_policy() {
+  local types
+  [[ -f "$CHARGE_TYPES_FILE" ]] || return 0
+  types="$(cat "$CHARGE_TYPES_FILE")" || return
+  [[ "$types" =~ \[([^]]+)\] ]] || return 1
+  printf '%s\n' "${BASH_REMATCH[1]}"
+}
+
+set_charge_policy() {
+  local target="$1"
+  [[ -f "$CHARGE_TYPES_FILE" ]] || return 0
+  [[ "$(current_charge_policy)" == "$target" ]] && return 0
+  printf '%s\n' "$target" > "$CHARGE_TYPES_FILE" &&
+    [[ "$(current_charge_policy)" == "$target" ]]
+}
+
 require_write_access() {
-  if [[ -w "$START_FILE" && -w "$END_FILE" ]]; then
+  if [[ -w "$START_FILE" && -w "$END_FILE" ]] &&
+     [[ ! -f "$CHARGE_TYPES_FILE" || -w "$CHARGE_TYPES_FILE" ]]; then
     return
   fi
   if command -v pkexec >/dev/null 2>&1; then
     exec pkexec env YESKO_STANDALONE_CHILD=1 YESKO_BATTERY_USER="$real_user" \
-      YESKO_BATTERY_UID="$real_uid" "$0" "$@"
+      YESKO_BATTERY_UID="$real_uid" "$SCRIPT_PATH" "$@"
   fi
   die "graphical authorization is required to write battery thresholds"
 }
@@ -105,6 +124,18 @@ set_thresholds() {
     write_threshold "$target_end" "$END_FILE" || return
   fi
   [[ "$(current_start)" == "$target_start" && "$(current_end)" == "$target_end" ]]
+}
+
+# Verify the thresholds after activating Custom, not just before it.
+set_charge_profile() {
+  local target_start="$1" target_end="$2" policy="$3"
+  set_thresholds "$target_start" "$target_end" || return
+  set_charge_policy "$policy" || return
+  if [[ "$(current_start)" != "$target_start" || "$(current_end)" != "$target_end" ]]; then
+    set_thresholds "$target_start" "$target_end" || return
+  fi
+  [[ "$(current_start)" == "$target_start" && "$(current_end)" == "$target_end" ]] &&
+    { [[ ! -f "$CHARGE_TYPES_FILE" ]] || [[ "$(current_charge_policy)" == "$policy" ]]; }
 }
 
 save_safe_state() (
@@ -193,21 +224,16 @@ auto_switch_timer_status() {
 }
 
 enable_auto_switch_timer() {
-  if ! systemctl cat "$AUTO_SWITCH_TIMER" >/dev/null 2>&1; then
-    [[ "$(id -u)" == "0" ]] || {
-      printf 'error: install the timer first with bat install-auto-switch\n' >&2
-      return 1
-    }
-    install_auto_switch
-    return
-  fi
+  # An installed timer can still point at the state file from an older checkout.
+  install_auto_switch_units || return
   systemctl enable --now "$AUTO_SWITCH_TIMER"
 }
 
 arm_auto_switch() {
-  local old_start old_end timer_was_active=0
+  local old_start old_end old_policy timer_was_active=0
   old_start="$(current_start)"
   old_end="$(current_end)"
+  old_policy="$(current_charge_policy)" || die "could not read the firmware charging mode"
   [[ "$old_start" =~ ^[0-9]+$ && "$old_end" =~ ^[0-9]+$ ]] || die "could not read charge thresholds"
   if systemctl is-active --quiet "$AUTO_SWITCH_TIMER"; then
     timer_was_active=1
@@ -226,9 +252,9 @@ arm_auto_switch() {
   else
     load_safe_state
   fi
-  if ! set_thresholds "$FULL_START" "$FULL_END" ||
+  if ! set_charge_profile "$FULL_START" "$FULL_END" Custom ||
      ! save_safe_state "$SAFE_START" "$SAFE_END" 1; then
-    if ! set_thresholds "$old_start" "$old_end"; then
+    if ! set_charge_profile "$old_start" "$old_end" "$old_policy"; then
       printf 'error: could not verify charge-threshold rollback; inspect thresholds and run bat off\n' >&2
     fi
     if (( ! timer_was_active )); then
@@ -245,11 +271,12 @@ disable_auto_switch_timer() {
 }
 
 show_status() {
-  local start end capacity status mode auto_switch
+  local start end capacity status mode auto_switch policy current
   start="$(current_start)"
   end="$(current_end)"
   capacity="$(current_capacity)"
   status="$(current_status)"
+  policy="$(current_charge_policy)" || policy="unknown"
   load_auto_switch_state
   if (( end >= 100 )); then
     mode="100 mode: ON"
@@ -260,11 +287,21 @@ show_status() {
     fi
   else
     mode="100 mode: OFF"
-    auto_switch="standby (80% protection is active)"
+    auto_switch="standby (safe threshold is set)"
+    if [[ -n "$policy" && "$policy" != Custom ]]; then
+      auto_switch="standby (saved thresholds are inactive)"
+    fi
   fi
   printf '%s\n' "$mode"
   printf 'battery: %s%%, %s\n' "$capacity" "$status"
+  if [[ -r "$CURRENT_FILE" ]] && IFS= read -r current < "$CURRENT_FILE" &&
+     [[ "$current" =~ ^-?[0-9]+$ ]]; then
+    printf 'battery current: %s uA\n' "$current"
+  fi
   printf 'thresholds: start %s%%, stop %s%%\n' "$start" "$end"
+  if [[ -n "$policy" ]]; then
+    printf 'firmware charging mode: %s\n' "$policy"
+  fi
   printf 'auto switch: %s\n' "$auto_switch"
   printf 'auto-switch timer: %s\n' "$(auto_switch_timer_status)"
   if [[ -n "$(active_state_file)" ]]; then
@@ -273,7 +310,7 @@ show_status() {
   fi
 }
 
-install_auto_switch() {
+install_auto_switch_units() (
   local helper_source service_template timer_source generated_service
   helper_source="$PROJECT_ROOT/systemd/yesko-battery-auto-switch"
   service_template="$PROJECT_ROOT/systemd/yesko-battery-auto-switch.service.template"
@@ -282,29 +319,36 @@ install_auto_switch() {
   [[ -f "$helper_source" && -f "$service_template" && -f "$timer_source" ]] || \
     die "auto-switch system templates are missing"
 
+  generated_service="$(mktemp)" || return
+  trap 'rm -f -- "$generated_service"' EXIT
+  sed \
+    -e "s|@YESKO_BATTERY_USER@|$real_user|g" \
+    -e "s|@YESKO_BATTERY_UID@|$real_uid|g" \
+    -e "s|@YESKO_BATTERY_STATE_FILE@|$STATE_FILE|g" \
+    "$service_template" > "$generated_service" &&
+    install -CDm755 "$helper_source" /usr/local/libexec/yesko-battery-auto-switch &&
+    install -CDm644 "$generated_service" "/etc/systemd/system/$AUTO_SWITCH_SERVICE" &&
+    install -CDm644 "$timer_source" "/etc/systemd/system/$AUTO_SWITCH_TIMER" &&
+    systemctl daemon-reload
+)
+
+install_auto_switch() {
+  local option="${1:-}"
+  [[ -z "$option" || "$option" == "--no-start" ]] || die "unknown install option: $option"
   if [[ "$(id -u)" != "0" ]]; then
     if command -v pkexec >/dev/null 2>&1; then
       exec pkexec env YESKO_STANDALONE_CHILD=1 YESKO_BATTERY_USER="$real_user" \
-        YESKO_BATTERY_UID="$real_uid" "$SCRIPT_PATH" install-auto-switch
+        YESKO_BATTERY_UID="$real_uid" "$SCRIPT_PATH" install-auto-switch "$@"
     fi
     die "graphical authorization is required to install the auto-switch timer"
   fi
 
-  generated_service="$(mktemp)" || return
-  if ! sed \
-    -e "s|@YESKO_BATTERY_USER@|$real_user|g" \
-    -e "s|@YESKO_BATTERY_UID@|$real_uid|g" \
-    -e "s|@YESKO_BATTERY_STATE_FILE@|$STATE_FILE|g" \
-    "$service_template" > "$generated_service" ||
-     ! install -Dm755 "$helper_source" /usr/local/libexec/yesko-battery-auto-switch ||
-     ! install -Dm644 "$generated_service" "/etc/systemd/system/$AUTO_SWITCH_SERVICE" ||
-     ! install -Dm644 "$timer_source" "/etc/systemd/system/$AUTO_SWITCH_TIMER" ||
-     ! systemctl daemon-reload; then
-    rm -f "$generated_service"
-    return 1
+  install_auto_switch_units || die "could not install auto-switch units"
+  if [[ "$option" == "--no-start" ]]; then
+    printf 'PASS: auto-switch units installed\n'
+    return
   fi
-  systemctl enable --now "$AUTO_SWITCH_TIMER" || { rm -f "$generated_service"; return 1; }
-  rm -f "$generated_service"
+  systemctl enable --now "$AUTO_SWITCH_TIMER" || die "could not enable the auto-switch timer"
   printf 'PASS: auto-switch timer installed and enabled\n'
 }
 
@@ -315,8 +359,8 @@ usage:
   100 off      restore saved safe charge limit
   100 auto     switch to 80% protection automatically after reaching 100%
   100 status   show current battery threshold state
-  install-auto-switch
-               install the one-minute 100%-to-80% protection timer
+  install-auto-switch [--no-start]
+               install the auto-switch timer; --no-start leaves its activation unchanged
 
 notes:
   on   = set start 95%, stop 100%; manual mode only
@@ -334,7 +378,7 @@ main() {
     on)
       require_write_access "$@"
       save_current_safe_state_if_needed
-      set_thresholds "$FULL_START" "$FULL_END"
+      set_charge_profile "$FULL_START" "$FULL_END" Custom || die "could not verify charge thresholds and Custom charging mode"
       set_auto_switch_state 0
       disable_auto_switch_timer
       show_status
@@ -347,7 +391,7 @@ main() {
     off)
       require_write_access "$@"
       load_safe_state
-      set_thresholds "$SAFE_START" "$SAFE_END"
+      set_charge_profile "$SAFE_START" "$SAFE_END" Custom || die "could not verify charge thresholds and Custom charging mode"
       set_auto_switch_state 0
       disable_auto_switch_timer
       show_status
@@ -356,7 +400,8 @@ main() {
       show_status
       ;;
     install-auto-switch)
-      install_auto_switch
+      shift
+      install_auto_switch "$@"
       ;;
     *)
       usage >&2

@@ -22,7 +22,60 @@ PICKER_CLOSE_TIMEOUT = 180.0
 
 
 def run_json(command: list[str]):
-    return json.loads(subprocess.check_output(command, text=True))
+    return json.loads(subprocess.check_output(command, text=True, timeout=5))
+
+
+def workspace_address(workspace: dict | None) -> str:
+    if not isinstance(workspace, dict):
+        return ""
+    # Hyprland 0.57 identifies special and named workspaces by address.
+    address = workspace.get("address")
+    if address is not None:
+        return str(address)
+    name = workspace.get("name")
+    if name:
+        return str(name)
+    value = workspace.get("id")
+    return "" if value is None or value == 0 else str(value)
+
+
+def window_rects(monitors: list, clients: list) -> dict:
+    """Geometry only: do not retain window titles, classes, PIDs or addresses."""
+    result = {}
+    for monitor in monitors:
+        if not isinstance(monitor, dict) or not monitor.get("name"):
+            continue
+        active = workspace_address(monitor.get("specialWorkspace")) or workspace_address(monitor.get("activeWorkspace"))
+        if not active:
+            result[monitor["name"]] = []
+            continue
+        candidates = []
+        for client in clients:
+            if not isinstance(client, dict) or not client.get("mapped") or client.get("hidden"):
+                continue
+            if client.get("monitor") != monitor.get("id"):
+                continue
+            if not client.get("pinned") and workspace_address(client.get("workspace")) != active:
+                continue
+            at, size = client.get("at"), client.get("size")
+            if not isinstance(at, list) or not isinstance(size, list) or len(at) != 2 or len(size) != 2:
+                continue
+            if not all(isinstance(v, (int, float)) and math.isfinite(v) for v in at + size) or min(size) <= 0:
+                continue
+            rank = (not bool(client.get("pinned")), not bool(client.get("fullscreen")), not bool(client.get("floating")),
+                    client.get("focusHistoryID") if isinstance(client.get("focusHistoryID"), int) and client["focusHistoryID"] >= 0 else 2**31)
+            candidates.append((rank, {"at": at, "size": size}))
+        result[monitor["name"]] = [rect for _, rect in sorted(candidates, key=lambda item: item[0])]
+    return result
+
+
+def collect_window_rects(monitors=None) -> dict:
+    if monitors is None:
+        monitors = run_json(["hyprctl", "monitors", "-j"])
+    clients = run_json(["hyprctl", "clients", "-j"])
+    if not isinstance(monitors, list) or not isinstance(clients, list):
+        raise ValueError("Unexpected Hyprland geometry response")
+    return window_rects(monitors, clients)
 
 
 def picker_visible() -> bool:
@@ -103,6 +156,15 @@ def crop_frozen_frame(args: list[str]) -> int:
 def main() -> int:
     if len(sys.argv) > 1 and sys.argv[1] == "--crop":
         return crop_frozen_frame(sys.argv[2:])
+    if len(sys.argv) > 1 and sys.argv[1] == "--window-rects":
+        if len(sys.argv) == 3:
+            # The frozen screenshot must use the geometry captured with its pixels.
+            print((Path(sys.argv[2]) / "windows.json").read_text(encoding="utf-8"))
+        elif len(sys.argv) == 2:
+            print(json.dumps(collect_window_rects()))
+        else:
+            raise ValueError("Invalid geometry arguments")
+        return 0
     signal.signal(signal.SIGTERM, lambda signum, frame: sys.exit(128 + signum))
     runtime = Path(os.environ.get("XDG_RUNTIME_DIR", tempfile.gettempdir()))
     lock_path = runtime / "yesko-frozen-screenshot.lock"
@@ -127,6 +189,8 @@ def main() -> int:
 
         with tempfile.TemporaryDirectory(prefix="yesko-frozen-shot-") as temp:
             image_dir = Path(temp)
+            # Record selection geometry before opening any picker/backdrop.
+            (image_dir / "windows.json").write_text(json.dumps(collect_window_rects(monitors)), encoding="utf-8")
             for monitor in monitors:
                 output = image_dir / f"{monitor['name']}.png"
                 subprocess.run(

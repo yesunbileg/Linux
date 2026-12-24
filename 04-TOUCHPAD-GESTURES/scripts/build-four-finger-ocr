@@ -1,14 +1,45 @@
 #!/usr/bin/env bash
 set -euo pipefail
-
 SCRIPT_PATH="$(readlink -f -- "${BASH_SOURCE[0]}")"
 PROJECT_ROOT="$(cd "$(dirname "$SCRIPT_PATH")/.." && pwd)"
 SOURCE="$PROJECT_ROOT/src/four_finger_ocr.c"
 BINARY="$PROJECT_ROOT/bin/four-finger-ocr"
-
-mkdir -p "$PROJECT_ROOT/bin"
-if [[ -x "$BINARY" && "$BINARY" -nt "$SOURCE" ]]; then
-  exit 0
-fi
-
-cc -O2 -std=c11 -Wall -Wextra -Werror "$SOURCE" -o "$BINARY"
+UNIT=yesko-four-finger-ocr.service
+fingerprint() {
+  sha256sum -- "$SOURCE" "$SCRIPT_PATH" | awk '{print $1}' | sha256sum | cut -d ' ' -f1
+}
+verify_build() {
+  local actual
+  [[ -f "$1" && ! -L "$1" && -x "$1" ]] || return 1
+  actual="$(timeout 2 "$1" --build-id 2>/dev/null)" || return 1
+  [[ "$actual" == "$(fingerprint)" ]]
+}
+case "${1:-}" in
+  --verify-build)
+    [[ $# == 1 ]] || exit 64
+    verify_build "$BINARY" || { echo 'FAIL: gesture binary does not match current source/build recipe' >&2; exit 1; }
+    echo 'PASS: gesture build fingerprint'
+    exit 0 ;;
+  --verify-live)
+    [[ $# == 1 ]] || exit 64
+    verify_build "$BINARY" || { echo 'FAIL: gesture binary does not match current source/build recipe' >&2; exit 1; }
+    pid="$(systemctl --user show "$UNIT" -p MainPID --value)"
+    [[ "$pid" =~ ^[1-9][0-9]*$ ]] && systemctl --user is-active --quiet "$UNIT" &&
+      cmp -s -- "$BINARY" "/proc/$pid/exe" &&
+      [[ "$(systemctl --user show "$UNIT" -p MainPID --value)" == "$pid" ]] ||
+      { echo 'FAIL: gesture service is inactive or running a different executable' >&2; exit 1; }
+    echo "PASS: gesture source, binary and live process match (PID $pid)"
+    exit 0 ;;
+  --output) [[ $# == 2 ]] || exit 64; BINARY="$2" ;;
+  '') [[ $# == 0 ]] || exit 64 ;;
+  *) exit 64 ;;
+esac
+if verify_build "$BINARY"; then exit 0; fi
+mkdir -p -- "$(dirname "$BINARY")"
+tmp="$(mktemp "$(dirname "$BINARY")/.four-finger-ocr.XXXXXX")"
+trap 'rm -f -- "$tmp"' EXIT
+id="$(fingerprint)"
+cc -O2 -std=c11 -Wall -Wextra -Werror "-DYESKO_GESTURE_BUILD_ID=\"$id\"" "$SOURCE" -o "$tmp"
+"$tmp" --self-test
+verify_build "$tmp"
+mv -Tf -- "$tmp" "$BINARY"

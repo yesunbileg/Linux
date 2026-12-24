@@ -26,14 +26,13 @@ PageBase {
     property string savedText: ""
     readonly property bool savePending: root.backend.featureDrafts[root.featureKey]?.state === "saving"
     property string saveError: ""
-    readonly property bool hasCompactControl: ["power", "nextdns", "syncthing", "y-editor"].includes(root.featureKey)
+    readonly property bool hasCompactControl: ["power", "nextdns", "y-editor"].includes(root.featureKey)
     readonly property var batteryData: backend.moduleData("battery")
     readonly property string batteryMode: batteryData.mode ?? (batteryData.auto_mode === true ? "auto" : batteryData.full_mode === true ? "full" : batteryData.end_threshold !== undefined ? "safe" : "unknown")
     readonly property var networkData: backend.moduleData("network")
     readonly property var dnsData: networkData.dns ?? ({})
     readonly property bool dnsManaged: dnsData.managed === true
     readonly property var toolsData: backend.moduleData("tools")
-    readonly property bool syncthingAvailable: toolsData.tools?.syncthing === true
     readonly property bool yEditorAvailable: toolsData.tools?.y_editor === true
     readonly property bool yEditorEnabled: toolsData.y_editor_enabled === true
 
@@ -101,13 +100,13 @@ PageBase {
             root.backend.refreshStatus("battery");
         else if (root.featureKey === "nextdns")
             root.backend.refreshStatus("network");
-        else if (root.featureKey === "syncthing" || root.featureKey === "y-editor")
+        else if (root.featureKey === "y-editor")
             root.backend.refreshStatus("tools");
     }
 
     function requestPowerMode(mode: string): void {
         const labels = {
-            safe: ["Use Safe 80%?", "Restore the saved safe charging thresholds.", "Battery charging thresholds.", "Choose Full 100% or Auto mode here later."],
+            safe: ["Use Safe 80%?", "Enable the safe charge limit in firmware.", "Battery charging thresholds.", "Choose Full 100% or Auto mode here later."],
             full: ["Use Full 100%?", "Allow charging to the full battery limit.", "Battery charging thresholds.", "Safe 80% remains available here."],
             auto: ["Use Auto 100 → 80?", "Charge fully once, then return to Safe 80% protection.", "Battery thresholds and the auto-switch timer.", "Choose Safe 80% or Full 100% here later."]
         };
@@ -160,7 +159,6 @@ PageBase {
             Layout.preferredHeight: item ? item.implicitHeight : 0
             sourceComponent: root.featureKey === "power" ? root.powerControl
                 : root.featureKey === "nextdns" ? root.nextDnsControl
-                : root.featureKey === "syncthing" ? root.syncthingControl
                 : root.featureKey === "y-editor" ? root.yEditorControl
                 : undefined
         }
@@ -323,6 +321,26 @@ PageBase {
 
                     ButtonGroup { id: chargingModes }
 
+                    StyledText {
+                        visible: typeof root.batteryData.capacity === "number"
+                        Layout.fillWidth: true
+                        text: `Battery: ${root.batteryData.capacity}% · ${root.batteryData.charging_state}`
+                        color: Colours.palette.m3onSurfaceVariant
+                        font: Tokens.font.label.small
+                        wrapMode: Text.Wrap
+                    }
+
+                    StyledText {
+                        visible: root.batteryData.custom_policy_inactive === true || root.batteryData.charging_above_limit === true
+                        Layout.fillWidth: true
+                        text: root.batteryData.charging_above_limit === true
+                              ? `The battery is charging above the ${root.batteryData.end_threshold}% limit.`
+                              : "The firmware is ignoring the saved charge limit. Select Safe 80% to enable it."
+                        color: Colours.palette.m3error
+                        font: Tokens.font.label.small
+                        wrapMode: Text.Wrap
+                    }
+
                     StyledRadioButton {
                         text: "Safe 80%"
                         checked: root.batteryMode === "safe"
@@ -331,7 +349,7 @@ PageBase {
                         onClicked: root.requestPowerMode("safe")
                     }
                     StyledText {
-                        text: "Best for everyday battery health"
+                        text: "Stops charging at 80%"
                         color: Colours.palette.m3onSurfaceVariant
                         font: Tokens.font.label.small
                         Layout.leftMargin: 36
@@ -380,24 +398,6 @@ PageBase {
                 checked: root.dnsManaged
                 enabled: !root.backend.busy
                 onToggled: value => root.requestNextDns(value)
-            }
-        }
-    }
-
-    property Component syncthingControl: Component {
-        ColumnLayout {
-            spacing: Tokens.spacing.extraSmall / 2
-
-            SectionHeader { first: true; text: "Syncthing" }
-            ActionRow {
-                first: true
-                last: true
-                label: "Syncthing Web interface"
-                description: root.syncthingAvailable ? "Open the local synchronization interface" : "Syncthing is not installed"
-                icon: "open_in_browser"
-                buttonText: "Open"
-                actionEnabled: root.syncthingAvailable && !root.backend.busy
-                onTriggered: root.backend.runAction("tools", "syncthing", {})
             }
         }
     }

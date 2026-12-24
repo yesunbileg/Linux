@@ -178,6 +178,35 @@ def _preflight_root(shell_root: Path, *, qml_source: Path | None = None) -> dict
     }
 
 
+def _apply_caelestia_057_compat(shell_root: Path) -> None:
+    """Backport the 0.57 QML migration without overwriting unknown upstream files.
+
+    Real stock/local shell trees have an area picker. Minimal test fixtures do not.
+    The caller stages the entire tree and owns transaction rollback.
+    """
+    if not (shell_root / "modules/areapicker/Picker.qml").is_file():
+        return
+    source = workspace_root() / "01-YCC-CORE/02-GUI-DESIGN/qml/caelestia-compat-057"
+    manifest = json.loads((source / "compat.json").read_text(encoding="utf-8"))
+    # Do not mutate anything until every base and replacement has been checked.
+    replacements = []
+    for relative, entry in manifest["files"].items():
+        target = shell_root / relative
+        replacement = source / relative
+        if not target.is_file() or target.is_symlink():
+            raise ControlError(f"Caelestia compatibility target missing or unsafe: {relative}")
+        current_hash = hashlib.sha256(target.read_bytes()).hexdigest()
+        data = replacement.read_bytes()
+        if hashlib.sha256(data).hexdigest() != entry["output_sha256"]:
+            raise ControlError(f"Caelestia compatibility source changed: {relative}")
+        if current_hash not in entry["accepted_sha256"]:
+            raise ControlError(f"Caelestia upstream/local file changed; review 0.57 backport: {relative}")
+        if current_hash != entry["output_sha256"]:
+            replacements.append((target, data.decode("utf-8")))
+    for target, data in replacements:
+        atomic_write_text(target, data)
+
+
 def prepare_shell_tree(shell_root: Path, *, qml_source: Path | None = None) -> dict[str, Any]:
     """Apply the canonical YESKO QML layer to a preflighted shell tree."""
     check = _preflight_root(shell_root, qml_source=qml_source)
@@ -185,6 +214,7 @@ def prepare_shell_tree(shell_root: Path, *, qml_source: Path | None = None) -> d
         raise ControlError(f"shell tree is incompatible: {check['checks']}")
     manifest = load_manifest()
     source = qml_source or (project_root() / manifest["integration"]["qml_source"])
+    # Hyprland 0.57 backport held pending live stability verification.
     _install_overlay(source, shell_root / "modules" / "yesko")
     _patch_shell(shell_root / "shell.qml")
     return _preflight_root(shell_root, qml_source=source)

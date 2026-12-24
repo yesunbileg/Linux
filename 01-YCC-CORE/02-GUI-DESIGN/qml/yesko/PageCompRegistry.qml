@@ -26,19 +26,6 @@ QtObject {
         },
         Component {
             SettingsStack {
-                Component { InsomniaPage {} }
-            }
-        },
-        Component {
-            SettingsStack {
-                Component { BrowserScriptsPage {} }
-                Component { BrowserScriptDetailPage { scriptKey: "subtitle-copy" } }
-                Component { BrowserScriptDetailPage { scriptKey: "yt-dlp-builder" } }
-                Component { BrowserScriptDetailPage { scriptKey: "chatgpt-exporter" } }
-            }
-        },
-        Component {
-            SettingsStack {
                 Component { AnimeEnglishPage {} }
             }
         },
@@ -48,11 +35,9 @@ QtObject {
                 Component { OtherFeatureDetailPage { featureKey: "calculator" } }
                 Component { OtherFeatureDetailPage { featureKey: "screen-to-text" } }
                 Component { OtherFeatureDetailPage { featureKey: "touchpad-gestures" } }
-                Component { OtherFeatureDetailPage { featureKey: "thunar" } }
                 Component { OtherFeatureDetailPage { featureKey: "y-editor" } }
                 Component { OtherFeatureDetailPage { featureKey: "power" } }
                 Component { OtherFeatureDetailPage { featureKey: "nextdns" } }
-                Component { OtherFeatureDetailPage { featureKey: "syncthing" } }
                 Component { OtherHotkeyDetailPage {} }
             }
         },
