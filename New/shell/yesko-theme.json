@@ -1,0 +1,10 @@
+{
+    "background": "#{{ background.hex }}",
+    "surface": "#{{ surfaceContainer.hex }}",
+    "surfaceHigh": "#{{ surfaceContainerHigh.hex }}",
+    "text": "#{{ onSurface.hex }}",
+    "subtext": "#{{ onSurfaceVariant.hex }}",
+    "primary": "#{{ primary.hex }}",
+    "onPrimary": "#{{ onPrimary.hex }}",
+    "error": "#{{ error.hex }}"
+}
