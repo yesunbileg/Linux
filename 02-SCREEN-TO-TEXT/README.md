@@ -3,7 +3,7 @@
 The project-local OCR backend used by the YESKO GUI and hotkey integration.
 It owns one local entry path into one OCR pipeline:
 
-- `Super+Shift+T` → select a one-off region with `slurp`.
+- `Super+Shift+T` → select a one-off region with the Caelestia picker.
 - OCR uses the bundled official `tessdata_best` English model and
   `script/Cyrillic` model (stored as `mon.traineddata`) in `models/`, so
   recognition remains local and reproducible.

@@ -26,15 +26,12 @@ PageBase {
     property string savedText: ""
     readonly property bool savePending: root.backend.featureDrafts[root.featureKey]?.state === "saving"
     property string saveError: ""
-    readonly property bool hasCompactControl: ["power", "nextdns", "y-editor"].includes(root.featureKey)
+    readonly property bool hasCompactControl: ["power", "nextdns"].includes(root.featureKey)
     readonly property var batteryData: backend.moduleData("battery")
     readonly property string batteryMode: batteryData.mode ?? (batteryData.auto_mode === true ? "auto" : batteryData.full_mode === true ? "full" : batteryData.end_threshold !== undefined ? "safe" : "unknown")
     readonly property var networkData: backend.moduleData("network")
     readonly property var dnsData: networkData.dns ?? ({})
     readonly property bool dnsManaged: dnsData.managed === true
-    readonly property var toolsData: backend.moduleData("tools")
-    readonly property bool yEditorAvailable: toolsData.tools?.y_editor === true
-    readonly property bool yEditorEnabled: toolsData.y_editor_enabled === true
 
     title: root.card.title ?? "Feature"
     isSubPage: true
@@ -100,8 +97,6 @@ PageBase {
             root.backend.refreshStatus("battery");
         else if (root.featureKey === "nextdns")
             root.backend.refreshStatus("network");
-        else if (root.featureKey === "y-editor")
-            root.backend.refreshStatus("tools");
     }
 
     function requestPowerMode(mode: string): void {
@@ -159,7 +154,6 @@ PageBase {
             Layout.preferredHeight: item ? item.implicitHeight : 0
             sourceComponent: root.featureKey === "power" ? root.powerControl
                 : root.featureKey === "nextdns" ? root.nextDnsControl
-                : root.featureKey === "y-editor" ? root.yEditorControl
                 : undefined
         }
 
@@ -398,23 +392,6 @@ PageBase {
                 checked: root.dnsManaged
                 enabled: !root.backend.busy
                 onToggled: value => root.requestNextDns(value)
-            }
-        }
-    }
-
-    property Component yEditorControl: Component {
-        ColumnLayout {
-            spacing: Tokens.spacing.extraSmall / 2
-
-            SectionHeader { first: true; text: "Screenshot editor" }
-            StableToggleRow {
-                first: true
-                last: true
-                text: "Use Y Editor"
-                subtext: !root.yEditorAvailable ? "Y Editor is not built" : root.yEditorEnabled ? "On · screenshots open in Y Editor" : "Off · screenshots open in standard Swappy"
-                checked: root.yEditorEnabled
-                enabled: root.yEditorAvailable && !root.backend.busy
-                onToggled: value => root.backend.runAction("tools", "y_editor_set", { enabled: value ? "true" : "false" })
             }
         }
     }

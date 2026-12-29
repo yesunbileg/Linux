@@ -154,3 +154,7 @@ cat >"$TEST_CLIPBOARD"
     def test_confirmed_empty_selection_is_restored_to_empty(self):
         status, contents, offers = self.exercise_failed_offer("", empty=True)
         self.assertEqual((status, contents, offers), (68, "", 2))
+
+
+if __name__ == "__main__":
+    unittest.main()

@@ -22,14 +22,14 @@ loader.exec_module(module)
 
 assert module.output_summary("one\n two\n") == "one | two"
 assert module.run_command([sys.executable, "-c", "print('alive')"]).returncode == 0
-payload = module.report_payload([module.Check("TEST", "WARN", "probe", "/home/home/private")])
+payload = module.report_payload([module.Check("TEST", "WARN", "probe", str(Path.home() / "private"))])
 assert payload["execution"] == "on-demand"
 assert payload["doctor_idle_processes"] == 0
 assert payload["summary"]["WARN"] == 1
 assert "$HOME/private" in payload["checks"][0]["detail"]
 agent_payload = module.agent_report_payload([
     module.Check("TEST", "PASS", "pass", "quiet"),
-    module.Check("TEST", "WARN", "probe", "/home/home/private"),
+    module.Check("TEST", "WARN", "probe", str(Path.home() / "private")),
 ])
 assert agent_payload["role"] == "ai-agent-audit"
 assert agent_payload["outcome"] == "attention"

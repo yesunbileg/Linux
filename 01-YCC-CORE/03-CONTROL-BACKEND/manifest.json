@@ -35,8 +35,7 @@
     "four_finger_runtime": "../../04-TOUCHPAD-GESTURES/scripts/build-four-finger-ocr",
     "macro_recorder": "../../07-MACRO-RECORDER/bin/yesko-macro",
     "anime_learning": "../../08-ANIME-ENGLISH/bin/anime-learning",
-    "phone_control": "../../09-TERMINAL-HOTKEYS/bin/phone-control",
-    "y_editor_control": "../../10-Y-EDITOR/bin/y-editor-control"
+    "phone_control": "../../09-TERMINAL-HOTKEYS/bin/phone-control"
   },
   "snapshot": {
     "root": "/mnt/work/ARCHIVE/SYSTEM/custom-layers/snapshots",

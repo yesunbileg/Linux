@@ -277,10 +277,6 @@ for token in ("09-TERMINAL-HOTKEYS", "install_phone_launcher", "remove_numbered_
 for retired_phone_launcher in (terminal_launchers / "bin").glob("phone[1-6]"):
     raise SystemExit(f"Unexpected numbered Phone launcher: {retired_phone_launcher}")
 
-for token in ():
-    if token not in installer:
-        raise SystemExit(f"Installer lacks Y Editor integration: {token}")
-
 if (terminal_hotkeys / "bin" / "yesko-auto-copy-shell").exists():
     raise SystemExit("HOTKEY-TO-TEXT must not own the auto-copy shell")
 

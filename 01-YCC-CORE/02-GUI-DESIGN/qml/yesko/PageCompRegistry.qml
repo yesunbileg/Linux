@@ -35,7 +35,6 @@ QtObject {
                 Component { OtherFeatureDetailPage { featureKey: "calculator" } }
                 Component { OtherFeatureDetailPage { featureKey: "screen-to-text" } }
                 Component { OtherFeatureDetailPage { featureKey: "touchpad-gestures" } }
-                Component { OtherFeatureDetailPage { featureKey: "y-editor" } }
                 Component { OtherFeatureDetailPage { featureKey: "power" } }
                 Component { OtherFeatureDetailPage { featureKey: "nextdns" } }
                 Component { OtherHotkeyDetailPage {} }

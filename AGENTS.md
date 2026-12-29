@@ -47,9 +47,6 @@ source, GitHub нь backup + version history.
 - `02-SCREEN-TO-TEXT`: зөвхөн silent one-off `Super+Shift+T → slurp → grim →
   padding → 1.5x → Tesseract eng+mon → normalize → wl-copy → copied
   notification`; saved area болон `Super+R` байхгүй.
-- `10-Y-EDITOR` нь modified Swappy source, build, selector backend-ийг бүхэлд
-  нь эзэмшинэ. Runtime `y-editor` binary generated; `swappy` launcher нь GUI
-  toggle-ийн atomic state-аар Y Editor эсвэл system Swappy-г сонгоно.
 - `07-MACRO-RECORDER` owns AI-authored `combos/0.py` through `9.py`.
   Alt+Caps+number runs code on demand; Alt+number pastes clipboard history.
   Top-row/keypad numbers are equivalent independently of Num Lock. No input

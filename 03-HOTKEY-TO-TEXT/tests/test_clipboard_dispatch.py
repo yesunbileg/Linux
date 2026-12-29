@@ -159,3 +159,7 @@ printf 'done\n' >> "$TEST_ROOT/native-results"
         self.assertIn(b"no clipboard transfer was observed", result.stderr)
         self.assertNotIn(b"the active application did not request", result.stderr)
         self.assertEqual((self.root / "clipboard").read_text(), OLD)
+
+
+if __name__ == "__main__":
+    unittest.main()

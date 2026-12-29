@@ -19,6 +19,7 @@ PageBase {
 
     readonly property bool existing: backend.formValue("hotkeys", "id").length > 0
     property bool savePending: false
+    property string saveError: ""
     property string initialKey: ""
     property string initialText: ""
     property string shortcutMode: "Alt"
@@ -155,6 +156,7 @@ PageBase {
                 type: TextButton.Filled
                 enabled: root.hotkeyKeyValid && actionText.text.trim().length > 0 && !root.backend.busy && !root.savePending
                 onClicked: {
+                    root.saveError = "";
                     root.savePending = true;
                     root.backend.runAction("hotkeys", "snippet_save", {
                         key: root.shortcutKey,
@@ -171,6 +173,16 @@ PageBase {
             text: "Saving shortcut…"
             color: Colours.palette.m3onSurfaceVariant
             font: Tokens.font.label.small
+        }
+
+        StyledText {
+            Layout.fillWidth: true
+            visible: root.saveError.length > 0
+            text: root.saveError
+            color: Colours.palette.m3error
+            font: Tokens.font.label.small
+            wrapMode: Text.Wrap
+            Accessible.name: text
         }
 
         ConnectedRect {
@@ -193,6 +205,8 @@ PageBase {
                 const result = root.backend.lastResult ?? {};
                 if (result.module !== "hotkeys")
                     return;
+                if ((result.action === "snippet_save" || result.action === "snippet_delete") && result.ok !== true)
+                    root.saveError = result.technicalDetails || result.error || result.humanSummary || "The action failed.";
                 if (result.action === "snippet_save" && root.savePending) {
                     root.savePending = false;
                     if (result.ok === true && result.state === "success")

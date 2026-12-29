@@ -89,3 +89,7 @@ class CapsLifecycleTests(unittest.TestCase):
                     result=subprocess.run([lua,str(runner),str(backend.config_file),mode],
                                           capture_output=True,text=True,timeout=5)
                     self.assertEqual(result.returncode,0,result.stdout+result.stderr)
+
+
+if __name__ == "__main__":
+    unittest.main()

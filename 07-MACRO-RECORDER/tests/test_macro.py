@@ -29,3 +29,7 @@ class ComboTests(unittest.TestCase):
                 for slot in [1, 2, 10]:
                     with self.assertRaises(ValueError): backend.combo_info(slot)
                 self.assertFalse(backend.combo_info(3)['saved'])
+
+
+if __name__ == "__main__":
+    unittest.main()

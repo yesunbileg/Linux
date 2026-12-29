@@ -313,9 +313,8 @@ migrate_known_launcher "$HOME/.local/bin/yesko-auto-copy-shell" \
 safe_link "$(readlink -f -- "$TERMINAL_HOTKEYS/bin/yesko-auto-copy-shell")" \
   "$HOME/.local/bin/yesko-auto-copy-shell"
 
-migrate_known_launcher "$HOME/.local/bin/swappy" \
+remove_retired_launcher "$HOME/.local/bin/swappy" "$WORKSPACE_ROOT/10-Y-EDITOR/bin/swappy" \
   052962f3ea543dc83f311317f0298d3a8aa0e565702b14c960a6eb011b375267
-safe_link "$Y_EDITOR/bin/swappy" "$HOME/.local/bin/swappy"
 
 safe_link "$WORKSPACE_ROOT/03-HOTKEY-TO-TEXT/config/runtime/snippets" \
   "$HOME/.config/text-hotkeys/snippets"

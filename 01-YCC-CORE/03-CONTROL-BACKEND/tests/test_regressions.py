@@ -201,3 +201,7 @@ assert.equal(JSON.parse(queue.b.params.value).title, '');
 """
         result = subprocess.run(["node", "-e", code], capture_output=True, text=True)
         self.assertEqual(result.returncode, 0, result.stderr)
+
+
+if __name__ == "__main__":
+    unittest.main()

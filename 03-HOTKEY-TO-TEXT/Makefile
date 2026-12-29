@@ -1,5 +1,5 @@
 CXX ?= g++
-CPPFLAGS += $(shell pkg-config --cflags hyprland lua5.4)
+CPPFLAGS += $(shell pkg-config --cflags hyprland lua5.5)
 CXXFLAGS += -std=c++23 -O2 -Wall -Wextra -fPIC -fno-gnu-unique
 
 .PHONY: all check clean

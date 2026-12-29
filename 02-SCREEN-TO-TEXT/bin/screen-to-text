@@ -3,7 +3,7 @@ set -Eeuo pipefail
 umask 077
 
 # Deterministic OCR paths:
-# Super+Shift+T -> slurp -> grim -> constant padding -> 1.5x upscale ->
+# Super+Shift+T -> Caelestia picker -> constant padding -> 1.5x upscale ->
 # Tesseract TSV -> overall-confidence/layout processing -> normalization ->
 # wl-copy. Normal capture, cancellation, and unreadable text stay silent.
 script_path="$(readlink -f -- "${BASH_SOURCE[0]}")"
@@ -33,7 +33,7 @@ Usage:
   screen-to-text [--select]
   screen-to-text --self-test
 
-Super+Shift+T selects one screen region with slurp, captures it with grim,
+Super+Shift+T selects one frozen screen region with the Caelestia picker,
 adds constant padding, upscales 1.5x, runs Tesseract TSV with eng+mon,
 normalizes the result, and copies it with wl-copy.
 
@@ -60,7 +60,7 @@ die() {
 check_dependencies() {
     local required=(grim tesseract wl-copy awk grep mktemp timeout wc tr mkdir rmdir stat date readlink python3 rm)
     local missing=() command_name
-    required+=(slurp)
+    required+=(qs hyprctl)
     for command_name in "${required[@]}"; do
         command -v "$command_name" >/dev/null 2>&1 || missing+=("$command_name")
     done

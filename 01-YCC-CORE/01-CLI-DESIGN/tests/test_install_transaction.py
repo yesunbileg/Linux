@@ -154,3 +154,7 @@ exit 0''')
         self.assertIn("--user disable yesko-four-finger-ocr.service", log)
         self.assertIn("--user enable touchpad-four-finger-tap.service", log)
         self.assertIn("--user start touchpad-four-finger-tap.service", log)
+
+
+if __name__ == "__main__":
+    unittest.main()

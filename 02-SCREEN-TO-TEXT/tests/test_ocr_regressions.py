@@ -35,8 +35,8 @@ class OCRRegressions(unittest.TestCase):
             fake_bin.mkdir()
             tessdata.mkdir()
             stubs = {
-                "slurp": 'touch "$XDG_RUNTIME_DIR/selector"; while [[ ! -e "$XDG_RUNTIME_DIR/release" ]]; do sleep .02; done; echo "0,0 5x5"',
-                "grim": 'touch "$XDG_RUNTIME_DIR/grim-invoked"; exit 1',
+                "qs": 'touch "$XDG_RUNTIME_DIR/selector"; while [[ ! -e "$XDG_RUNTIME_DIR/release" ]]; do sleep .02; done',
+                "hyprctl": 'touch "$XDG_RUNTIME_DIR/after-picker"; echo "{}"',
                 "tesseract": 'printf "eng\\nmon\\n"',
                 "wl-copy": "exit 0",
                 "notify-send": "exit 0",
@@ -66,10 +66,14 @@ class OCRRegressions(unittest.TestCase):
                     self.assertTrue(lock.is_dir())
                     (root / "release").touch()
                     _, error = process.communicate(timeout=5)
-                    self.assertFalse((root / "grim-invoked").exists(), error)
+                    self.assertFalse((root / "after-picker").exists(), error)
                     self.assertEqual(process.returncode, 143)
                     self.assertFalse(lock.exists())
                 finally:
                     (root / "release").touch()
                     if process.poll() is None:
                         process.kill()
+
+
+if __name__ == "__main__":
+    unittest.main()

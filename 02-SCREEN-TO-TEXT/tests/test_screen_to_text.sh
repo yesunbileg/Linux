@@ -152,19 +152,22 @@ TSV
 fi
 EOF
 chmod +x "$fake_bin/tesseract"
-cat >"$fake_bin/slurp" <<'EOF'
+cat >"$fake_bin/qs" <<'EOF'
 #!/usr/bin/env bash
-[[ "${SCREEN_TO_TEXT_TEST_NO_SLURP:-0}" != "1" ]] || exit 88
-printf '0,0 40x30\n'
-EOF
-chmod +x "$fake_bin/slurp"
-
-cat >"$fake_bin/grim" <<'EOF'
-#!/usr/bin/env bash
-[[ -z "${SCREEN_TO_TEXT_TEST_GRIM_ARGS:-}" ]] || printf '%s\n' "$*" >"$SCREEN_TO_TEXT_TEST_GRIM_ARGS"
 cp -- "$SCREEN_TO_TEXT_TEST_IMAGE" "${!#}"
+touch "$XDG_RUNTIME_DIR/picker-open"
 EOF
-chmod +x "$fake_bin/grim"
+chmod +x "$fake_bin/qs"
+cat >"$fake_bin/hyprctl" <<'EOF'
+#!/usr/bin/env bash
+if [[ -e "$XDG_RUNTIME_DIR/picker-open" ]]; then
+    rm -f -- "$XDG_RUNTIME_DIR/picker-open"
+    echo '{"m":{"levels":{"3":[{"namespace":"caelestia-area-picker"}]}}}'
+else
+    echo '{}'
+fi
+EOF
+chmod +x "$fake_bin/hyprctl"
 cat >"$fake_bin/wl-copy" <<'EOF'
 #!/usr/bin/env bash
 cat >"$SCREEN_TO_TEXT_TEST_CLIPBOARD"
@@ -229,48 +232,34 @@ PATH="$fake_bin:$PATH" XDG_RUNTIME_DIR="$fake_bin/runtime-bad" \
     exit 1
 }
 
-# Capture timeout is bounded and reported as a backend failure.
-cat >"$fake_bin/grim" <<'EOF'
-#!/usr/bin/env bash
-exec sleep 10
-EOF
-chmod +x "$fake_bin/grim"
-if PATH="$fake_bin:$PATH" XDG_RUNTIME_DIR="$fake_bin/runtime-capture-timeout" \
-    SCREEN_TO_TEXT_CAPTURE_TIMEOUT=1 \
+# A picker that cannot be opened is reported as a backend failure.
+printf '#!/usr/bin/env bash\nexit 1\n' >"$fake_bin/qs"
+if PATH="$fake_bin:$PATH" XDG_RUNTIME_DIR="$fake_bin/runtime-no-picker" \
     "$script" >/dev/null 2>&1; then
-    printf 'capture timeout unexpectedly passed\n' >&2
+    printf 'picker failure unexpectedly passed\n' >&2
     exit 1
 fi
 
-# A cancelled selector must not leave the single-capture workflow hanging.
-cat >"$fake_bin/slurp" <<'EOF'
-#!/usr/bin/env bash
-exec sleep 10
-EOF
-chmod +x "$fake_bin/slurp"
-if ! PATH="$fake_bin:$PATH" XDG_RUNTIME_DIR="$fake_bin/runtime-timeout" \
-    SCREEN_TO_TEXT_SELECTION_TIMEOUT=1 \
-    /usr/bin/timeout 5s "$script" >/dev/null 2>&1; then
-    printf 'selector timeout did not release the OCR workflow\n' >&2
-    exit 1
-fi
-
-# If the launcher is killed while slurp is open, the next run must reclaim the
-# stale PID lock instead of reporting a permanently busy capture.
+# A picker left open must not leave the single-capture workflow hanging.
 marker="$fake_bin/selector-starts"
-cat >"$fake_bin/slurp" <<'EOF'
+cat >"$fake_bin/qs" <<'EOF'
 #!/usr/bin/env bash
 printf 'started\n' >>"$SCREEN_TO_TEXT_TEST_MARKER"
-exec sleep 2
 EOF
-chmod +x "$fake_bin/slurp"
+cat >"$fake_bin/hyprctl" <<'EOF'
+#!/usr/bin/env bash
+echo '{"m":{"levels":{"3":[{"namespace":"caelestia-area-picker"}]}}}'
+EOF
+
+# If the launcher is killed while the picker is open, the next run must reclaim
+# the lock instead of reporting a permanently busy capture.
 PATH="$fake_bin:$PATH" XDG_RUNTIME_DIR="$fake_bin/runtime-stale" \
     SCREEN_TO_TEXT_TEST_MARKER="$marker" SCREEN_TO_TEXT_SELECTION_TIMEOUT=20 \
     /usr/bin/timeout 1s "$script" >/dev/null 2>&1 || true
 if ! PATH="$fake_bin:$PATH" XDG_RUNTIME_DIR="$fake_bin/runtime-stale" \
     SCREEN_TO_TEXT_TEST_MARKER="$marker" SCREEN_TO_TEXT_SELECTION_TIMEOUT=1 \
-    /usr/bin/timeout 5s "$script" >/dev/null 2>&1; then
-    printf 'stale PID lock could not be reclaimed\n' >&2
+    /usr/bin/timeout 8s "$script" >/dev/null 2>&1; then
+    printf 'selector timeout or stale lock was not released\n' >&2
     exit 1
 fi
 if [[ ! -s "$marker" ]] || [[ "$(/usr/bin/wc -l <"$marker")" -lt 2 ]]; then

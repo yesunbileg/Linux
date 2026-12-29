@@ -35,14 +35,6 @@ QtObject {
             details: "3-finger up reopens the last closed special workspace when it still has windows; 3-finger down toggles special workspace. 4-finger horizontal swipes switch workspaces, 4-finger down locks the session, and a stationary 4-finger tap opens Screen to Text."
         },
         {
-            key: "y-editor",
-            icon: "edit_square",
-            title: "Y Editor",
-            summary: "Choose the YESKO screenshot editor or standard Swappy",
-            folder: "10-Y-EDITOR",
-            details: "When enabled, programs that open swappy are routed to the locally modified Y Editor. When disabled, the system /usr/bin/swappy opens instead. Existing screenshot hotkeys do not change."
-        },
-        {
             key: "power",
             icon: "battery_charging_full",
             title: "Power",
