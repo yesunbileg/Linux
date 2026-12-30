@@ -3,7 +3,6 @@
 Энэ хавтсанд миний Linux системийн зөвхөн идэвхтэй ашиглаж буй бүх custom тохиргоо, скрипт, хэрэгслүүд болон нэмэлт файлууд хадгалагдана.
 
 Байршил: /mnt/work/Code/Linux/
-GitHub: https://github.com/yesunbileg/Linux
 
 ## Гол дүрэм
 
@@ -19,30 +18,15 @@ GitHub: https://github.com/yesunbileg/Linux
 - Суурь болон custom тохиргоог тусгаарласнаар илүүц код байлгахгүй дүрэмтэй 100% нийцэж, update хийхэд чимээгүй хуучрахгүй.
 - Нэг custom хэсэг эвдэрсэн ч үлдсэн систем хэвийн асаад явах бүтэцтэй байлгана.
 
-## Хавтасны бүтэц
+## cleanest ever
 
-~~~text
-/mnt/work/Code/Linux/
-├── README.md
-├── AGENTS.md
-├── desktop/                (дэлгэцийн орчин ба тохиргоо)
-│   ├── caelestia/          (quickshell, hypr-user.lua [pcall], hypr-vars.lua, yesko-restored.lua, systemd/)
-│   ├── hyprland/           (идэвхтэй lua тохиргоо + scripts/switch-workspace-fast.sh)
-│   └── wallpapers/         (тусдаа yesunbileg/Wallpapers repo — .gitignore)
-├── core/                   (Control Center үндсэн систем)
-│   ├── cli/                (yesko CLI ба dashboard)
-│   ├── gui/                (QML GUI дизайн ба компонент)
-│   ├── backend/            (yesko-control backend)
-│   ├── runtime/            (Hyprland session болон IPC)
-│   └── doctor/             (system doctor болон dnsctl)
-├── features/               (бие даасан бүх feature/апп)
-│   ├── screen-to-text/     (OCR дэлгэцээс текст унших)
-│   ├── hotkey-to-text/     (Caps/Alt text hotkeys)
-│   ├── touchpad/           (four-finger-ocr gesture)
-│   ├── battery/            (батерейны цэнэглэлтийн хяналт)
-│   ├── calculator/         (custom calculator)
-│   ├── anime-english/      (Anime English overlay)
-│   └── terminal-hotkeys/   (phone, pc, auto-copy-shell)
-├── tools/                  (өдөр тутмын CLI, Thunar туслах скриптүүд)
-└── NEW RUST FIRST/         (new-rust төсөл)
-~~~
+-repo g mash emh tsgtei tuiliin togs bailgana
+-cli
+-zero tui!!
+-gui ui ni huuchinaaraa new rust first deer huuchin ui aaraa gehdee aldaa baival zasah caelestia gon setting tai shared ui ux tai baian gej helj
+-lightweight
+-zerofallback
+
+## /mnt/work/Code/Linux/NEW RUST FIRST/
+
+ene bol shineer mash clean bichih buyu ene readme iiig guitstsgej baigaa folder buren duussan uyd buren shiljine
