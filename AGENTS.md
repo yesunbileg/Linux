@@ -10,7 +10,7 @@ source, GitHub нь backup + version history.
 - YCC-ийн өөрийн бичсэн жинхэнэ code бараг 100% энэ folder дотор байна. Гадна
   талд зөвхөн generated runtime, cache, temporary file, secret болон external
   dependency байж болно.
-- `01-YCC-CORE/` нь GUI/CLI presentation, shared adapter/runtime, AI-only
+- `01-YESKO-CORE/` нь GUI/CLI presentation, shared adapter/runtime, AI-only
   System Doctor болон DNS-ийг эзэмшинэ. Бие даасан feature бүр root-ийн нэг
   zero-padded numbered folder-т source/backend/config/runtime contract/test/docs-оо
   бүхэлд нь хадгална; nested эсвэл duplicate implementation үүсгэхгүй.
@@ -30,7 +30,7 @@ source, GitHub нь backup + version history.
 - `Others` нь `Features`/`Hotkeys`-тай:
   Power = 3 charging mode, NextDNS = нэг toggle.
 - System Doctor нь user page/feature биш, AI-ийн on-demand audit interface.
-- Shared UI metadata-г `01-YCC-CORE/03-CONTROL-BACKEND/data/`, feature state-г
+- Shared UI metadata-г `01-YESKO-CORE/03-CONTROL-BACKEND/data/`, feature state-г
   тухайн canonical feature-ийн data contract-аар atomic хадгална.
 
 ## Feature invariants
@@ -75,7 +75,7 @@ source, GitHub нь backup + version history.
   Git-д хийхгүй.
 - Removal/refactor-ын өмнө source, runtime, registry, installer, docs, tests-ийн
   ownership/reference audit хийнэ; зөвшөөрсөн scope-оос гадуур устгахгүй.
-- Commit-ийн өмнө `git status → make -C 01-YCC-CORE/03-CONTROL-BACKEND check →
+- Commit-ийн өмнө `git status → make -C 01-YESKO-CORE/03-CONTROL-BACKEND check →
   validators`. Commit/push зөвхөн terminal-аас хийнэ.
 - YCC GUI-ийн privileged action бүр graphical password popup ашиглана. Dismiss
   хийсэн prompt-ийг хэрэглэгчээс асуулгүй дахин оролдохгүй. Retired sudoers

@@ -1,0 +1,51 @@
+{
+  "schema": 1,
+  "name": "YESKO Control Center",
+  "version": "1.0.0",
+  "caelestia": {
+    "minimum_shell": "2.2.0",
+    "stock_root": "/etc/xdg/quickshell/caelestia",
+    "required_qml": [
+      "modules/nexus/Nexus.qml",
+      "modules/nexus/common/PageBase.qml",
+      "modules/nexus/common/ToggleRow.qml",
+      "components/controls/SearchBar.qml"
+    ]
+  },
+  "integration": {
+    "qml_source": "../gui/qml/yesko",
+    "qml_target": "~/.config/quickshell/caelestia/modules/yesko",
+    "shell": "~/.config/quickshell/caelestia/shell.qml",
+    "hyprland": "~/.config/hypr/hyprland/keybinds.conf",
+    "hyprland_lua": "~/.config/hypr/hyprland/keybinds.lua",
+    "hyprland_user_lua": "~/.config/caelestia/hypr-user.lua",
+    "launcher": "~/.local/bin/yesko-control",
+    "auth_broker": "~/.local/libexec/yesko-control/auth-broker",
+    "project_link": "~/YESKO-CONTROL-CENTER",
+    "shortcut": "bind = , XF86Calculator, global, caelestia:yesko"
+  },
+  "commands": {
+    "hotkeys": "../../features/hotkey-to-text/bin/thk",
+    "hotkey_module": "../../features/hotkey-to-text/lib/yesko/hotkey.py",
+    "battery": "../../features/battery/bin/bat",
+    "dns": "../doctor/06-DNS-NETWORK-CONTROL/bin/dnsctl",
+    "doctor": "../doctor/bin/doc",
+    "screen_to_text": "../../features/screen-to-text/bin/screen-to-text",
+    "four_finger_tap": "../../features/touchpad/bin/four-finger-tap-control",
+    "four_finger_runtime": "../../features/touchpad/scripts/build-four-finger-ocr",
+    "anime_learning": "../../features/anime-english/bin/anime-learning",
+    "phone_control": "../../features/terminal-hotkeys/bin/phone-control"
+  },
+  "snapshot": {
+    "root": "/mnt/work/ARCHIVE/SYSTEM/custom-layers/snapshots",
+    "paths": [
+      "~/.config/quickshell/caelestia",
+      "~/.config/caelestia",
+      "~/.config/hypr",
+      "~/.config/systemd/user",
+      "manifest.json",
+      "patches",
+      "data"
+    ]
+  }
+}

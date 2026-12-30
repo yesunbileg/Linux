@@ -1,0 +1,193 @@
+#!/usr/bin/env bash
+
+BOLD='\033[1m'
+CYAN='\033[36m'
+GREEN='\033[32m'
+YELLOW='\033[33m'
+RED='\033[31m'
+RESET='\033[0m'
+
+section() {
+    echo
+    echo -e "${BOLD}${CYAN}━━━ $1 ━━━${RESET}"
+}
+
+# ─────────────────────────────────────
+# 1. ARCH OFFICIAL REPOSITORIES
+# ─────────────────────────────────────
+section "ARCH OFFICIAL"
+
+if command -v checkupdates >/dev/null 2>&1; then
+    output="$(checkupdates 2>/dev/null || true)"
+    if [[ -n "$output" ]]; then
+        echo "$output"
+    else
+        echo -e "${GREEN}✓ Update байхгүй${RESET}"
+    fi
+else
+    echo -e "${RED}✗ pacman-contrib суулгаагүй${RESET}"
+fi
+
+
+# ─────────────────────────────────────
+# 2. AUR
+# ─────────────────────────────────────
+section "AUR"
+
+if command -v yay >/dev/null 2>&1; then
+    output="$(yay -Qua 2>/dev/null || true)"
+    if [[ -n "$output" ]]; then
+        echo "$output"
+    else
+        echo -e "${GREEN}✓ Update байхгүй${RESET}"
+    fi
+
+elif command -v paru >/dev/null 2>&1; then
+    output="$(paru -Qua 2>/dev/null || true)"
+    if [[ -n "$output" ]]; then
+        echo "$output"
+    else
+        echo -e "${GREEN}✓ Update байхгүй${RESET}"
+    fi
+else
+    echo -e "${YELLOW}— yay / paru олдсонгүй${RESET}"
+fi
+
+
+# ─────────────────────────────────────
+# 3. FLATPAK
+# ─────────────────────────────────────
+section "FLATPAK"
+
+if command -v flatpak >/dev/null 2>&1; then
+    output="$(flatpak remote-ls --updates 2>/dev/null || true)"
+    if [[ -n "$output" ]]; then
+        echo "$output"
+    else
+        echo -e "${GREEN}✓ Update байхгүй${RESET}"
+    fi
+else
+    echo -e "${YELLOW}— Flatpak ашигладаггүй${RESET}"
+fi
+
+
+# ─────────────────────────────────────
+# 4. NPM GLOBAL
+# ─────────────────────────────────────
+section "NPM GLOBAL"
+
+if command -v npm >/dev/null 2>&1; then
+    output="$(npm outdated -g --depth=0 2>/dev/null || true)"
+    if [[ -n "$output" ]]; then
+        echo "$output"
+    else
+        echo -e "${GREEN}✓ Update байхгүй${RESET}"
+    fi
+else
+    echo -e "${YELLOW}— npm олдсонгүй${RESET}"
+fi
+
+
+# ─────────────────────────────────────
+# 5. FIRMWARE / BIOS
+# ─────────────────────────────────────
+section "FIRMWARE / BIOS"
+
+if command -v fwupdmgr >/dev/null 2>&1; then
+    fwupdmgr get-updates 2>/dev/null || \
+        echo -e "${GREEN}✓ Firmware update илрээгүй${RESET}"
+else
+    echo -e "${YELLOW}— fwupd суулгаагүй${RESET}"
+fi
+
+
+# ─────────────────────────────────────
+# 6. LOCAL GIT REPOSITORIES
+# ─────────────────────────────────────
+section "GIT REPOSITORIES"
+
+found_git=0
+
+roots=(
+    "$HOME"
+    "/mnt/work"
+)
+
+while IFS= read -r gitdir; do
+    [[ -z "$gitdir" ]] && continue
+
+    repo="${gitdir%/.git}"
+    found_git=1
+
+    remote="$(git -C "$repo" remote get-url origin 2>/dev/null || true)"
+    [[ -z "$remote" ]] && continue
+
+    printf "\n${BOLD}%s${RESET}\n" "$repo"
+
+    if ! git -C "$repo" fetch --quiet --prune 2>/dev/null; then
+        echo -e "${RED}  ✗ Remote шалгаж чадсангүй${RESET}"
+        continue
+    fi
+
+    branch="$(git -C "$repo" symbolic-ref --quiet --short HEAD 2>/dev/null || true)"
+
+    if [[ -z "$branch" ]]; then
+        echo -e "${YELLOW}  — Detached HEAD${RESET}"
+        continue
+    fi
+
+    upstream="$(git -C "$repo" rev-parse --abbrev-ref '@{upstream}' 2>/dev/null || true)"
+
+    if [[ -z "$upstream" ]]; then
+        echo -e "${YELLOW}  — Upstream branch тохируулаагүй${RESET}"
+        continue
+    fi
+
+    counts="$(git -C "$repo" rev-list --left-right --count HEAD..."$upstream" 2>/dev/null || echo "0 0")"
+    ahead="$(awk '{print $1}' <<< "$counts")"
+    behind="$(awk '{print $2}' <<< "$counts")"
+
+    if (( behind > 0 )); then
+        echo -e "${YELLOW}  ↓ $behind шинэ commit байна${RESET}"
+    elif (( ahead > 0 )); then
+        echo -e "${GREEN}  ✓ Remote-оос хоцроогүй, local +$ahead commit${RESET}"
+    else
+        echo -e "${GREEN}  ✓ Latest${RESET}"
+    fi
+
+done < <(
+    find "${roots[@]}" \
+        -maxdepth 5 \
+        -type d \
+        -name .git \
+        -not -path '*/node_modules/*' \
+        -not -path '*/.cache/*' \
+        -not -path '*/.local/share/Trash/*' \
+        2>/dev/null
+)
+
+if (( found_git == 0 )); then
+    echo -e "${YELLOW}— Git repo олдсонгүй${RESET}"
+fi
+
+
+# ─────────────────────────────────────
+# 7. APPIMAGE FILES
+# ─────────────────────────────────────
+section "APPIMAGE"
+
+find "$HOME" /mnt/work \
+    -maxdepth 5 \
+    -type f \
+    \( -iname '*.AppImage' -o -iname '*.appimage' \) \
+    -printf '%p\n' 2>/dev/null |
+while IFS= read -r app; do
+    echo "• $app"
+done
+
+echo
+echo -e "${YELLOW}AppImage бүр өөр update системтэй тул дээрх файлуудын latest version-г universal аргаар 100% шалгах боломжгүй.${RESET}"
+
+
+echo
+echo -e "${BOLD}${GREEN}✓ Бүх шалгалт дууслаа${RESET}"

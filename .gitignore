@@ -2,6 +2,7 @@ __pycache__/
 *.py[cod]
 *.swp
 .DS_Store
-/01-YCC-CORE/05-SYSTEM-DOCTOR/06-DNS-NETWORK-CONTROL/state/last-dropin.state
-/04-TOUCHPAD-GESTURES/runtime/
-/04-TOUCHPAD-GESTURES/bin/four-finger-ocr
+/desktop/wallpapers/
+/core/doctor/06-DNS-NETWORK-CONTROL/state/last-dropin.state
+/features/touchpad/runtime/
+/features/touchpad/bin/four-finger-ocr

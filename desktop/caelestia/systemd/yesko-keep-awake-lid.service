@@ -1,0 +1,11 @@
+[Unit]
+Description=Caelestia timer-scoped lid and backlight guard
+After=yesko-keep-awake-sleep.timer
+PartOf=yesko-keep-awake-sleep.timer
+
+[Service]
+Type=simple
+ExecStart=/usr/bin/python -B /mnt/work/Code/Linux/desktop/caelestia/quickshell/utils/scripts/keep_awake_lid.py
+KillMode=mixed
+TimeoutStopSec=20s
+NoNewPrivileges=yes

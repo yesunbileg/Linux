@@ -1,0 +1,8 @@
+#!/usr/bin/env bash
+SIZE="$1"
+DIR="$2"
+OUT="$3"
+if [ -f "$DIR/.folder.svg" ]; then
+  exec rsvg-convert -w "$SIZE" -h "$SIZE" "$DIR/.folder.svg" -o "$OUT"
+fi
+exit 1

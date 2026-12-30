@@ -1,0 +1,26 @@
+#!/usr/bin/env bash
+set -u
+
+log="$HOME/.local/state/xarchiver-wrapper.log"
+mkdir -p -- "$(dirname -- "$log")"
+printf '\n[%s] cwd=%q args=' "$(date '+%F %T')" "$PWD" >>"$log"
+printf '%q ' "$@" >>"$log"
+printf '\n' >>"$log"
+
+if [[ "${1:-}" == "--ensure-directory" && -n "${2:-}" && "${2,,}" == *.zip ]]; then
+    archive="$2"
+    base="$(basename -- "$archive")"
+    dest="${base%.*}"
+    mkdir -p -- "$dest"
+    printf 'SAFE ZIP -> %q\n' "$PWD/$dest" >>"$log"
+    if /usr/bin/bsdtar -xf "$archive" -C "$dest" -s '/:/;/g' >>"$log" 2>&1; then
+        printf 'RESULT=PASS\n' >>"$log"
+        exit 0
+    else
+        rc=$?
+        printf 'RESULT=FAIL rc=%s\n' "$rc" >>"$log"
+        exit "$rc"
+    fi
+fi
+
+exec /usr/bin/xarchiver "$@"

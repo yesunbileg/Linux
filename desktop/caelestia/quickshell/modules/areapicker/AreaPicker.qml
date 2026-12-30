@@ -1,0 +1,1 @@
+/mnt/work/Code/Linux/Caelestia/modules/areapicker/AreaPicker.qml

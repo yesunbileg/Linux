@@ -1,0 +1,27 @@
+#!/usr/bin/env bash
+set -Eeuo pipefail
+LOG_DIR="$HOME/.cache/yesko-archive"
+mkdir -p "$LOG_DIR"
+LOG_FILE="$LOG_DIR/last-targz.log"
+exec > >(tee "$LOG_FILE") 2>&1
+notify_ok(){ command -v notify-send >/dev/null 2>&1 && notify-send "Yesko Archive" "$1" || true; }
+notify_fail(){ command -v notify-send >/dev/null 2>&1 && notify-send "Yesko Archive error" "$1" || true; }
+fail(){ echo "ERROR: $*"; notify_fail "$*"; exit 1; }
+[ "$#" -gt 0 ] || fail "No file/folder selected."
+for p in "$@"; do [ -e "$p" ] || fail "Missing path: $p"; done
+first="$1"
+parent="$(dirname -- "$first")"
+same_parent=1
+for p in "$@"; do [ "$(dirname -- "$p")" = "$parent" ] || same_parent=0; done
+if [ "$#" -eq 1 ]; then base="$(basename -- "$first")"; else base="Archive"; fi
+out="$parent/${base}.tar.gz"
+if [ -e "$out" ]; then i=1; while [ -e "$parent/${base} ($i).tar.gz" ]; do i=$((i+1)); done; out="$parent/${base} ($i).tar.gz"; fi
+if [ "$same_parent" -eq 1 ]; then
+  items=()
+  for p in "$@"; do items+=("$(basename -- "$p")"); done
+  tar -czf "$out" -C "$parent" -- "${items[@]}"
+else
+  tar -czf "$out" -- "$@"
+fi
+notify_ok "Created: $(basename -- "$out")"
+echo "Created: $out"

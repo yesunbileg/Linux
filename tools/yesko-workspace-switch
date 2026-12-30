@@ -1,0 +1,6 @@
+#!/usr/bin/env bash
+set -euo pipefail
+target="${1:?workspace number required}"
+special="$(hyprctl monitors -j | jq -r ".[] | select(.focused==true) | .specialWorkspace.name // empty")"
+[[ -n "$special" ]] && hyprctl dispatch togglespecialworkspace "${special#special:}" >/dev/null 2>&1 || true
+hyprctl dispatch workspace "$target"

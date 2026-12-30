@@ -1,0 +1,81 @@
+pragma Singleton
+pragma ComponentBehavior: Bound
+
+import QtQuick
+import Quickshell
+
+QtObject {
+    readonly property string projectRoot: Quickshell.env("YESKO_PROJECT_ROOT")
+        || (Quickshell.env("HOME") + "/YESKO-CONTROL-CENTER/01-YESKO-CORE/03-CONTROL-BACKEND")
+    readonly property string dataPath: projectRoot + "/data/other-features.json"
+
+    readonly property list<var> defaults: [
+        {
+            key: "calculator",
+            icon: "calculate",
+            title: "Calculator",
+            summary: "Super+Calculator opens the native Standard Calculator",
+            folder: "06-CALCULATOR",
+            details: "This feature is documented here for visibility. Press Super plus the dedicated keyboard Calculator key to open it; the key alone opens YCC. This card has no GUI launch button or execution control."
+        },
+        {
+            key: "screen-to-text",
+            icon: "text_snippet",
+            title: "Screen to Text",
+            summary: "Copy recognized text from a selected screen region",
+            folder: "02-SCREEN-TO-TEXT",
+            details: "This feature is documented here for visibility. OCR capture remains available from Input and the dedicated keyboard shortcut Super+Shift+T; the stationary four-finger tap can be assigned to any supported shortcut from Input."
+        },
+        {
+            key: "touchpad-gestures",
+            icon: "gesture",
+            title: "Touchpad Gestures",
+            summary: "Native workspace gestures plus configurable four-finger tap",
+            folder: "04-TOUCHPAD-GESTURES",
+            details: "3-finger up reopens the last closed special workspace when it still has windows; 3-finger down toggles special workspace. 4-finger horizontal swipes switch workspaces, 4-finger down locks the session, and a stationary 4-finger tap opens Screen to Text."
+        },
+        {
+            key: "power",
+            icon: "battery_charging_full",
+            title: "Power",
+            summary: "Choose the battery charging policy",
+            folder: "05-BATTERY-CONTROL",
+            details: "Choose Safe 80%, Full 100%, or Auto 100 to 80. The selected charging policy is applied through the battery backend."
+        },
+        {
+            key: "nextdns",
+            icon: "security",
+            title: "NextDNS",
+            summary: "Turn protected DNS on or off",
+            folder: "01-YESKO-CORE/05-SYSTEM-DOCTOR/06-DNS-NETWORK-CONTROL",
+            details: "The toggle enables encrypted NextDNS through systemd-resolved or returns to the normal system DNS configuration."
+        }
+    ]
+
+    function normalized(value: var): var {
+        const entries = Array.isArray(value) ? value : (Array.isArray(value?.features) ? value.features : []);
+        const overrides = {};
+        for (const entry of entries) {
+            const key = String(entry?.key ?? "").trim();
+            if (key.length)
+                overrides[key] = entry;
+        }
+        return defaults.map(defaultCard => {
+            const saved = overrides[defaultCard.key];
+            if (!saved)
+                return defaultCard;
+            return {
+                key: defaultCard.key,
+                icon: defaultCard.icon,
+                title: String(saved.title ?? defaultCard.title).trim() || defaultCard.title,
+                summary: String(saved.summary ?? defaultCard.summary).trim() || defaultCard.summary,
+                folder: String(saved.folder ?? defaultCard.folder).trim() || defaultCard.folder,
+                details: String(saved.details ?? defaultCard.details).trim() || defaultCard.details,
+            };
+        });
+    }
+
+    function defaultFor(key: string): var {
+        return defaults.find(card => card.key === key) ?? defaults[0];
+    }
+}

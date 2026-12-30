@@ -1,0 +1,37 @@
+#!/usr/bin/env bash
+set -u
+
+target="${1:-}"
+shift || true
+[[ "${1:-}" == "--" ]] && shift || true
+
+log="$HOME/.local/state/yesko-extract.log"
+mkdir -p -- "$(dirname -- "$log")"
+printf '\n[%s] target=%q files=%q\n' "$(date '+%F %T')" "$target" "$*" >>"$log"
+
+[[ -d "$target" && $# -gt 0 ]] || { echo "Invalid extract request" >>"$log"; exit 2; }
+cd -- "$target" || exit 2
+
+rc=0
+for archive in "$@"; do
+  case "${archive,,}" in
+    *.zip)
+      base="$(basename -- "$archive")"
+      dest="${base%.*}"
+      mkdir -p -- "$dest"
+      echo "ZIP: $archive -> $PWD/$dest" >>"$log"
+      /usr/bin/bsdtar -xf "$archive" -C "$dest" -s '/:/;/g' >>"$log" 2>&1 || rc=$?
+      ;;
+    *)
+      echo "Unsupported: $archive" >>"$log"
+      rc=3
+      ;;
+  esac
+done
+
+if (( rc == 0 )); then
+  command -v notify-send >/dev/null 2>&1 && notify-send "Extract complete" "':' → ';' safe extraction finished." || true
+else
+  command -v notify-send >/dev/null 2>&1 && notify-send "Extract failed" "See $log" || true
+fi
+exit "$rc"

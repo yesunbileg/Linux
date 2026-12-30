@@ -1,1 +1,0 @@
--- Combo shortcuts are owned by the shared Alt/Caps engine in text-hotkeys.lua.

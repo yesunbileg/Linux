@@ -1,0 +1,59 @@
+#!/usr/bin/env bash
+set -Eeuo pipefail
+LOG_DIR="$HOME/.cache/yesko-archive"
+mkdir -p "$LOG_DIR"
+LOG_FILE="$LOG_DIR/last-zip.log"
+exec > >(tee "$LOG_FILE") 2>&1
+notify_ok(){ command -v notify-send >/dev/null 2>&1 && notify-send "Yesko Archive" "$1" || true; }
+notify_fail(){ command -v notify-send >/dev/null 2>&1 && notify-send "Yesko Archive error" "$1" || true; }
+fail(){ echo "ERROR: $*"; notify_fail "$*"; exit 1; }
+[ "$#" -gt 0 ] || fail "No file/folder selected."
+python3 - "$@" <<'PY'
+import os, sys, zipfile
+paths = [os.path.abspath(p) for p in sys.argv[1:]]
+if not paths:
+    raise SystemExit("ERROR: No file/folder selected.")
+for p in paths:
+    if not os.path.exists(p):
+        raise SystemExit(f"ERROR: Missing path: {p}")
+parent = os.path.dirname(paths[0])
+same_parent = all(os.path.dirname(p) == parent for p in paths)
+base = os.path.basename(paths[0]) if len(paths) == 1 else "Archive"
+out = os.path.join(parent, base + ".zip")
+if os.path.exists(out):
+    i = 1
+    while os.path.exists(os.path.join(parent, f"{base} ({i}).zip")):
+        i += 1
+    out = os.path.join(parent, f"{base} ({i}).zip")
+try:
+    compression = zipfile.ZIP_DEFLATED
+    import zlib  # noqa: F401
+except Exception:
+    compression = zipfile.ZIP_STORED
+
+def add_path(zf, src, arc):
+    if os.path.isdir(src):
+        empty = True
+        for root, dirs, files in os.walk(src):
+            dirs.sort(); files.sort()
+            relroot = os.path.relpath(root, os.path.dirname(src))
+            if not files and not dirs:
+                zf.writestr(relroot.rstrip('/') + '/', b'')
+            for name in files:
+                full = os.path.join(root, name)
+                rel = os.path.join(relroot, name)
+                zf.write(full, rel)
+                empty = False
+        if empty:
+            zf.writestr(arc.rstrip('/') + '/', b'')
+    else:
+        zf.write(src, arc)
+with zipfile.ZipFile(out, 'w', compression=compression, allowZip64=True) as zf:
+    for p in paths:
+        arc = os.path.basename(p) if same_parent else os.path.relpath(p, os.path.commonpath(paths))
+        add_path(zf, p, arc)
+print(out)
+PY
+created="$(tail -n 1 "$LOG_FILE")"
+notify_ok "Created: $(basename -- "$created")"
+echo "Created: $created"
